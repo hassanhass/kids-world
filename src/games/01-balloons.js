@@ -32,6 +32,7 @@
     emoji: '🎈',
     colors: ['#ff7a86', '#ff3d55', '#c21d3a'],
     bg: 'linear-gradient(180deg,#6fc6ff 0%,#bfeaff 60%,#fff3cf 100%)',
+    cat: 'colors',
     start(g) {
       const NEED = 5;
       let level = 0, target = null, prev = null, got = 0, busy = false;

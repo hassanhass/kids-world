@@ -46,6 +46,7 @@
     emoji: '🦁',
     colors: ['#ffb35c', '#ff8a00', '#c76300'],
     bg: 'linear-gradient(180deg,#86d3ff 0%,#d6f4ff 52%,#a6e58a 52.2%,#6cc95a 100%)',
+    cat: 'nature',
     start(g) {
       const SET = 5;
       let round = 0, streak = 0, target = null, last = null, wrong = 0, busy = false, cards = [], askT = null;

@@ -29,6 +29,7 @@
     emoji: '🃏',
     colors: ['#4fe0d4', '#12b3a6', '#0b7f76'],
     bg: 'radial-gradient(circle at 20% 20%,rgba(255,255,255,.5) 0 10%,transparent 30%),linear-gradient(160deg,#c9f7f1 0%,#b9e6ff 100%)',
+    cat: 'logic',
     start(g) {
       let level = 0, cards = [], open = [], lock = true, found = 0, pairs = 2;
       const area = el('div', 'mm-area');

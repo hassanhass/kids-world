@@ -50,6 +50,7 @@
     emoji: '🥕',
     colors: ['#ffa07d', '#ff6a3d', '#c9431b'],
     bg: 'radial-gradient(circle at 80% 15%,#fff6c4 0 9%,transparent 10%),linear-gradient(180deg,#9fdcff 0%,#e3f7ff 60%,#fff 100%)',
+    cat: 'nature',
     start(g) {
       const SET = 5;
       let rounds = 0, streak = 0, wrong = 0, busy = false, pair = null, last = null, foods = [];

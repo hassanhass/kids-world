@@ -27,6 +27,7 @@
     emoji: '🎨',
     colors: ['#ff94d1', '#ff4fb0', '#c42682'],
     bg: 'radial-gradient(ellipse at 50% 120%,#5b2a86 0,transparent 60%),linear-gradient(180deg,#120f3a 0%,#22185a 60%,#341d6b 100%)',
+    cat: 'colors',
     start(g) {
       let tool = { kind: 'rainbow' }, W = 0, H = 0, dpr = 1, ink = 0, lastNote = 0;
       const cv = el('canvas', 'dr-canvas');

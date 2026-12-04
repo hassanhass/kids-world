@@ -56,7 +56,7 @@
 
   // ---------- sound (synthesised, no files) ----------
   const Sound = (() => {
-    let ctx = null, master = null, noiseBuf = null;
+    let ctx = null, master = null, noiseBuf = null, voiceGain = null;
     let muted = store.get('muted', false);
     function ensure() {
       if (!ctx) {
@@ -126,6 +126,11 @@
         if (master) master.gain.value = muted ? 0 : 0.85;
       },
       suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
+      voiceOut() {
+        ensure();
+        if (!voiceGain) { voiceGain = ctx.createGain(); voiceGain.gain.value = 1.25; voiceGain.connect(master); }
+        return voiceGain;
+      },
       tap() { tone({ freq: 660, dur: 0.09, vol: 0.18, slide: 990 }); },
       pop() { tone({ freq: 900, dur: 0.13, vol: 0.5, slide: 140 }); noise({ dur: 0.07, vol: 0.35, freq: 2600, q: 0.8 }); },
       ding() { tone({ freq: 1318.5, dur: 0.7, vol: 0.22 }); tone({ freq: 1975.5, dur: 0.55, vol: 0.12, delay: 0.07 }); },
@@ -157,11 +162,28 @@
   })();
   App.Sound = Sound;
 
-  // ---------- voice (Arabic text-to-speech) ----------
+  // ---------- voice: natural pre-recorded clips (voice/), device text-to-speech as fallback ----------
+  // Text is split into clauses at Arabic/Latin punctuation; each clause has its own clip keyed by its
+  // normalised text. tools/voice.py uses the exact same normalisation, so keep the two in sync.
+  const vnorm = (s) => String(s)
+    .replace(/[ً-ْٰـ]/g, '')
+    .replace(/[^؀-ۿ\s!?.…]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const vclauses = (text) => (vnorm(text).match(/[^!?.…؟،]+[!?.…؟،]*/g) || [])
+    .map((c) => c.trim())
+    .filter((c) => /[ء-ي]/.test(c));
+  App.vnorm = vnorm;
+  App.vclauses = vclauses;
+  App.voiceLog = new Set();
+
   const Voice = (() => {
     const synth = window.speechSynthesis;
-    let voice = null, token = 0;
-    function choose() {
+    let device = null, token = 0, pack = null, playing = [];
+    const BASE = 'voice/';
+    const bufs = new Map();
+
+    function chooseDevice() {
       try {
         const vs = synth.getVoices().filter((v) => /^ar/i.test(v.lang));
         if (!vs.length) return;
@@ -170,35 +192,102 @@
           (/maged|majed|laila|tarik|hamed|mariam|zariyah|salma|hoda|naayf/i.test(v.name) ? 2 : 0) +
           (/SA|001/i.test(v.lang) ? 1 : 0);
         vs.sort((a, b) => score(b) - score(a));
-        voice = vs[0];
+        device = vs[0];
       } catch (e) {}
     }
     if (synth) {
-      choose();
-      try { synth.addEventListener('voiceschanged', choose); } catch (e) { synth.onvoiceschanged = choose; }
+      chooseDevice();
+      try { synth.addEventListener('voiceschanged', chooseDevice); } catch (e) { synth.onvoiceschanged = chooseDevice; }
     }
-    function say(text, opts = {}) {
-      if (!synth || Sound.muted || !text) return;
-      const { rate = 0.88, pitch = 1.18 } = opts;
-      const my = ++token;
+
+    // the clip pack is optional: without it (or offline before first load) the device voice is used
+    fetch(BASE + 'index.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && j.files) { pack = j; setTimeout(warm, 8000); } })
+      .catch(() => {});
+
+    // download every clip once in the background so the app keeps talking offline
+    function warm() {
+      if (!pack || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+      const flag = 'voiceWarm_' + pack.v;
+      if (store.get(flag, false)) return;
+      const files = [...new Set(Object.values(pack.files))];
+      let i = 0, active = 0;
+      const next = () => {
+        while (active < 3 && i < files.length) {
+          active++;
+          fetch(BASE + files[i++]).catch(() => {}).finally(() => { active--; i >= files.length && !active ? store.set(flag, true) : next(); });
+        }
+      };
+      next();
+    }
+
+    function getBuf(file) {
+      if (bufs.has(file)) { const b = bufs.get(file); bufs.delete(file); bufs.set(file, b); return b; }
+      const c = Sound.ensure();
+      const p = fetch(BASE + file)
+        .then((r) => { if (!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); })
+        .then((ab) => new Promise((res, rej) => c.decodeAudioData(ab, res, rej)));
+      p.catch(() => bufs.delete(file));
+      bufs.set(file, p);
+      if (bufs.size > 140) bufs.delete(bufs.keys().next().value);
+      return p;
+    }
+
+    function stopAll() {
+      playing.forEach((s) => { try { s.stop(); } catch (e) {} });
+      playing = [];
+      try { synth && (synth.speaking || synth.pending) && synth.cancel(); } catch (e) {}
+    }
+
+    async function playClips(files, my, text, opts) {
+      const c = Sound.ensure();
+      if (!c) return speakDevice(text, opts, my);
+      const loads = files.map(getBuf);
+      let t = 0;
+      for (const load of loads) {
+        let buf;
+        try { buf = await load; } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
+        if (my !== token) return;
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(Sound.voiceOut());
+        t = Math.max(t, c.currentTime + 0.02);
+        src.start(t);
+        playing.push(src);
+        src.onended = () => { playing = playing.filter((x) => x !== src); };
+        t += buf.duration + 0.06;
+      }
+    }
+
+    function speakDevice(text, opts, my) {
+      if (!synth) return;
+      const { rate = 0.88, pitch = 1.18 } = opts || {};
       try {
         const u = new SpeechSynthesisUtterance(text);
-        if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'ar-SA';
+        if (device) { u.voice = device; u.lang = device.lang; } else u.lang = 'ar-SA';
         u.rate = rate; u.pitch = pitch; u.volume = 1;
         if (synth.speaking || synth.pending) {
           synth.cancel();
           setTimeout(() => { if (my === token) synth.speak(u); }, 60);
-        } else {
-          synth.speak(u);
-        }
+        } else synth.speak(u);
         if (synth.paused) synth.resume();
       } catch (e) {}
     }
-    function stop() {
-      token++;
-      try { synth && synth.cancel(); } catch (e) {}
+
+    function say(text, opts = {}) {
+      if (!text) return;
+      const parts = vclauses(text);
+      parts.forEach((c) => App.voiceLog.add(c));
+      if (Sound.muted) return;
+      const my = ++token;
+      stopAll();
+      const files = pack ? parts.map((c) => pack.files[c]) : [];
+      if (pack && parts.length && files.every(Boolean)) playClips(files, my, text, opts);
+      else speakDevice(text, opts, my);
     }
-    return { say, stop, get hasArabic() { return !!voice; } };
+    function stop() { token++; stopAll(); }
+    return { say, stop, get hasArabic() { return !!device || !!pack; }, get pack() { return pack; } };
   })();
   App.Voice = Voice;
 
@@ -564,6 +653,7 @@
     $('#stage').hidden = false;
     const root = $('#gameRoot');
     root.innerHTML = '';
+    root.removeAttribute('style'); // games set CSS variables on the root; never let them leak into the next game
     root.className = 'game-root g-' + def.id;
     root.style.background = def.bg || '#fff';
     App.progress(0, 0);
@@ -574,6 +664,7 @@
   App.home = () => {
     if (current) { current.destroy(); current = null; }
     $('#gameRoot').innerHTML = '';
+    $('#gameRoot').removeAttribute('style');
     $('#stage').hidden = true;
     $('#home').hidden = false;
     Sound.whoosh();

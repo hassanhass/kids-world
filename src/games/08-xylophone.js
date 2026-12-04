@@ -42,6 +42,7 @@
     emoji: '🎹',
     colors: ['#cf85ff', '#a63fff', '#7420c4'],
     bg: 'radial-gradient(circle at 50% 0%,rgba(255,255,255,.25) 0,transparent 55%),linear-gradient(180deg,#3a2a7a 0%,#5b3aa8 55%,#7d4fc4 100%)',
+    cat: 'music',
     start(g) {
       let mode = 'free', song = null, pos = 0;
       const songsBar = el('div', 'xy-songs');

@@ -31,6 +31,7 @@
     emoji: '🦒',
     colors: ['#6db3ff', '#2f86ff', '#1957bd'],
     bg: 'radial-gradient(circle at 50% 0%,rgba(255,255,255,.6) 0 20%,transparent 55%),linear-gradient(180deg,#ffc89a 0%,#ff9fb0 55%,#c7a6ff 100%)',
+    cat: 'logic',
     start(g) {
       let rounds = 0, placed = 0, n = 2, busy = false, pieces = [], slots = [];
       const wall = el('div', 'sd-wall');

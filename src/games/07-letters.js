@@ -37,6 +37,7 @@
     emoji: '🖍️',
     colors: ['#a08fff', '#6f57ff', '#4a33c7'],
     bg: 'radial-gradient(rgba(255,255,255,.7) 1.5px,transparent 2px) 0 0/26px 26px,linear-gradient(160deg,#f1e6ff 0%,#dcecff 100%)',
+    cat: 'words',
     start(g) {
       let idx = App.store.get('letter', 0) % LETTERS.length;
       let W = 0, H = 0, dpr = 1, fs = 100, gx = 0, gy = 0, total = 1, done = false, ready = false;

@@ -7,20 +7,74 @@
   FX.init();
   App.renderStars();
 
-  // menu tiles
+  // menu: category tabs, each showing its own grid of game tiles
+  const CATS = [
+    { id: 'colors', name: 'ألوان وفن', emoji: '🎨', c: '#ff4f8b' },
+    { id: 'numbers', name: 'أرقام', emoji: '🧮', c: '#f5a300' },
+    { id: 'words', name: 'حروف وكلمات', emoji: '📖', c: '#6f57ff' },
+    { id: 'nature', name: 'حيوانات وطبيعة', emoji: '🐾', c: '#2fae45' },
+    { id: 'logic', name: 'ذكاء وألغاز', emoji: '🧩', c: '#2f86ff' },
+    { id: 'music', name: 'موسيقى وحركة', emoji: '🎵', c: '#a63fff' },
+  ];
+  App.CATS = CATS;
   const grid = $('#grid');
-  App.games.forEach((g, i) => {
-    const b = el('button', 'tile');
-    b.style.cssText = `--c1:${g.colors[0]};--c2:${g.colors[1]};--c3:${g.colors[2]};--i:${i}`;
-    b.setAttribute('aria-label', g.name);
-    b.innerHTML = `<span class="emo">${g.emoji}</span><span class="lbl">${g.name}</span>`;
+  const catsEl = $('#cats');
+  let cat = App.store.get('cat', CATS[0].id);
+  if (!CATS.some((c) => c.id === cat)) cat = CATS[0].id;
+  const gamesIn = (id) => App.games.filter((g) => (g.cat || 'logic') === id);
+
+  const tabs = CATS.filter((c) => gamesIn(c.id).length).map((c) => {
+    const b = el('button', 'cat', `<span class="ic">${c.emoji}</span><span class="lb">${c.name}</span>`);
+    b.style.setProperty('--cc', c.c);
+    b.setAttribute('aria-label', c.name);
     b.addEventListener('click', () => {
+      if (cat === c.id) return;
       Sound.tap();
-      b.classList.add('press');
-      setTimeout(() => { b.classList.remove('press'); App.open(g); }, 180);
+      Voice.say(c.name);
+      showCat(c.id);
     });
-    grid.appendChild(b);
+    catsEl.appendChild(b);
+    return { c, b };
   });
+
+  function layoutGrid() {
+    const n = grid.children.length;
+    const W = grid.clientWidth, H = grid.clientHeight;
+    if (!n || !W) return;
+    const land = W > H;
+    const cols = land ? Math.min(n, Math.max(3, Math.ceil(n / 2))) : 2;
+    const rows = Math.ceil(n / cols);
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 16;
+    const max = Math.max(160, Math.min(W, H) * 0.55);
+    const cw = Math.min((W - gap * (cols - 1)) / cols, max);
+    const rh = Math.min((H - gap * (rows - 1)) / rows, max);
+    grid.style.gridTemplateColumns = `repeat(${cols},${cw}px)`;
+    grid.style.gridTemplateRows = `repeat(${rows},${rh}px)`;
+  }
+  function showCat(id, animate = true) {
+    cat = id;
+    App.store.set('cat', id);
+    tabs.forEach((t) => t.b.classList.toggle('on', t.c.id === id));
+    grid.innerHTML = '';
+    gamesIn(id).forEach((g, i) => {
+      const b = el('button', 'tile');
+      b.style.cssText = `--c1:${g.colors[0]};--c2:${g.colors[1]};--c3:${g.colors[2]};--i:${i}`;
+      b.setAttribute('aria-label', g.name);
+      b.innerHTML = `<span class="emo">${g.emoji}</span><span class="lbl">${g.name}</span>`;
+      b.addEventListener('click', () => {
+        Sound.tap();
+        b.classList.add('press');
+        setTimeout(() => { b.classList.remove('press'); App.open(g); }, 180);
+      });
+      grid.appendChild(b);
+      if (animate) App.popIn(b, i * 45);
+    });
+    layoutGrid();
+  }
+  addEventListener('resize', layoutGrid);
+  showCat(cat, false);
+  const goHome = App.home;
+  App.home = () => { goHome(); layoutGrid(); };
 
   // splash → menu
   let started = false;
@@ -29,9 +83,10 @@
     started = true;
     Sound.unlock();
     Sound.win();
-    Voice.say('أهلاً يا بطل! هيا نلعب ونتعلم');
+    Voice.say('أهلاً يا بطل! اختر لعبة');
     $('#splash').hidden = true;
     $('#home').hidden = false;
+    layoutGrid();
     FX.confetti(90);
   }
   $('#playBtn').addEventListener('click', start);

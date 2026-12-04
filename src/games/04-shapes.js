@@ -42,6 +42,7 @@
     emoji: '🔷',
     colors: ['#7ee07a', '#3cbf4a', '#238a30'],
     bg: 'linear-gradient(180deg,#fff1d6 0%,#ffe2b8 100%)',
+    cat: 'logic',
     start(g) {
       let rounds = 0, placed = 0, n = 2, busy = false, pieces = [], holes = [];
       const board = el('div', 'sh-board');

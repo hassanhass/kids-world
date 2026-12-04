@@ -35,6 +35,7 @@
     emoji: '🍎',
     colors: ['#ffd95c', '#ffbf00', '#c79300'],
     bg: 'radial-gradient(ellipse 80% 40% at 50% 105%,#ffe7a6 0 60%,transparent 61%),linear-gradient(180deg,#9fdcff 0%,#e6f8ff 62%,#fff1c9 100%)',
+    cat: 'numbers',
     start(g) {
       let level = 0, N = 2, thing = null, lastThing = null, count = 0, busy = false;
       let items = [], slots = [];
