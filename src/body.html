@@ -1,0 +1,34 @@
+<div id="app" dir="rtl" lang="ar">
+  <section id="splash" class="screen">
+    <div class="sky"><div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="hill h1"></div><div class="hill h2"></div></div>
+    <div class="splash-inner">
+      <div class="mascots" aria-hidden="true"><span style="--i:0">🦁</span><span style="--i:1">🐰</span><span style="--i:2">🎈</span><span style="--i:3">🐥</span></div>
+      <h1 class="logo">عالم الصغار</h1>
+      <button id="playBtn" class="play-btn" aria-label="ابدأ اللعب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></button>
+    </div>
+    <p class="parent-tip"><span>للأهل: ارفعوا الصوت وأوقفوا الوضع الصامت، وأضيفوا الصفحة إلى الشاشة الرئيسية لتعمل كتطبيق بملء الشاشة.</span></p>
+  </section>
+
+  <section id="home" class="screen" hidden>
+    <div class="sky"><div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="hill h1"></div><div class="hill h2"></div></div>
+    <header class="home-top">
+      <button id="soundBtn" class="round-btn" aria-label="تشغيل أو إيقاف الصوت">🔊</button>
+      <h1 class="logo">عالم الصغار</h1>
+      <div class="star-pill" aria-label="النجوم"><span class="st">⭐</span><b data-stars>٠</b></div>
+    </header>
+    <main id="grid" class="grid"></main>
+  </section>
+
+  <section id="stage" class="screen" hidden>
+    <div id="gameRoot" class="game-root"></div>
+    <div class="stage-top">
+      <button id="homeBtn" class="round-btn" aria-label="العودة إلى القائمة">🏠</button>
+      <div id="progress" class="progress"></div>
+      <div class="star-pill" aria-label="النجوم"><span class="st">⭐</span><b data-stars>٠</b></div>
+    </div>
+  </section>
+
+  <div id="cheer" hidden><div class="cheer-emoji"></div><div class="cheer-text"></div></div>
+  <canvas id="fx"></canvas>
+  <div id="insetProbe"></div>
+</div>
