@@ -200,11 +200,23 @@
       try { synth.addEventListener('voiceschanged', chooseDevice); } catch (e) { synth.onvoiceschanged = chooseDevice; }
     }
 
-    // the clip pack is optional: without it (or offline before first load) the device voice is used
-    fetch(BASE + 'index.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j && j.files) { pack = j; setTimeout(warm, 8000); } })
-      .catch(() => {});
+    // the clip pack is optional: without it (or offline before first load) the device voice is used.
+    // It is re-checked when the app comes back to the front and whenever a phrase has no clip, so a
+    // home-screen app that stays open in the background still picks up newly published clips.
+    let packLoad = null, lastLoad = 0;
+    function loadPack() {
+      lastLoad = Date.now();
+      packLoad = fetch(BASE + 'index.json', { cache: 'no-cache' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j && j.files && (!pack || j.v !== pack.v)) { pack = j; setTimeout(warm, 8000); }
+        })
+        .catch(() => {});
+      return packLoad;
+    }
+    loadPack();
+    const refresh = (minMs) => { if (Date.now() - lastLoad > minMs) loadPack(); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(60 * 1000); });
 
     // download every clip once in the background so the app keeps talking offline
     function warm() {
@@ -275,6 +287,12 @@
       } catch (e) {}
     }
 
+    function route(parts, text, opts, my) {
+      const files = pack ? parts.map((c) => pack.files[c]) : [];
+      if (pack && parts.length && files.every(Boolean)) return playClips(files, my, text, opts);
+      if (pack && parts.length) refresh(2 * 60 * 1000); // maybe a newer pack has this phrase
+      speakDevice(text, opts, my);
+    }
     function say(text, opts = {}) {
       if (!text) return;
       const parts = vclauses(text);
@@ -282,9 +300,12 @@
       if (Sound.muted) return;
       const my = ++token;
       stopAll();
-      const files = pack ? parts.map((c) => pack.files[c]) : [];
-      if (pack && parts.length && files.every(Boolean)) playClips(files, my, text, opts);
-      else speakDevice(text, opts, my);
+      if (!pack && packLoad) {
+        // first seconds after opening: give the clip list a moment to arrive instead of using the device voice
+        Promise.race([packLoad, new Promise((r) => setTimeout(r, 1500))]).then(() => { if (my === token) route(parts, text, opts, my); });
+        return;
+      }
+      route(parts, text, opts, my);
     }
     function stop() { token++; stopAll(); }
     return { say, stop, get hasArabic() { return !!device || !!pack; }, get pack() { return pack; } };

@@ -1,5 +1,5 @@
-// Offline cache for عالم الصغار — version 94cd16a425 (voice clips are cached as they are used)
-const CACHE = 'kids-world-94cd16a425';
+// Offline cache for عالم الصغار — version ea8ed9075b (voice clips are cached as they are used)
+const CACHE = 'kids-world-ea8ed9075b';
 const VOICE = 'kids-voice'; // clips are content-named, so they survive app updates
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -31,7 +31,8 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate' || url.pathname.endsWith('/voice/index.json')) {
     // fresh copy when online, cached copy when offline
     const key = req.mode === 'navigate' ? './index.html' : './voice/index.json';
-    e.respondWith(fetch(req).then((res) => {
+    // revalidate with the server every time (GitHub Pages lets browsers keep files for 10 minutes)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
       return res;
     }).catch(() => caches.match(key)));

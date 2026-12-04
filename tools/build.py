@@ -124,7 +124,8 @@ self.addEventListener('fetch', (e) => {{
   if (req.mode === 'navigate' || url.pathname.endsWith('/voice/index.json')) {{
     // fresh copy when online, cached copy when offline
     const key = req.mode === 'navigate' ? './index.html' : './voice/index.json';
-    e.respondWith(fetch(req).then((res) => {{
+    // revalidate with the server every time (GitHub Pages lets browsers keep files for 10 minutes)
+    e.respondWith(fetch(req, {{ cache: 'no-cache' }}).then((res) => {{
       if (res.ok) {{ const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }}
       return res;
     }}).catch(() => caches.match(key)));
