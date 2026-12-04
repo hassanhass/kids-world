@@ -1,5 +1,5 @@
-// Offline cache for عالم الصغار — version b84ea397c9 (voice clips are cached as they are used)
-const CACHE = 'kids-world-b84ea397c9';
+// Offline cache for عالم الصغار — version 94cd16a425 (voice clips are cached as they are used)
+const CACHE = 'kids-world-94cd16a425';
 const VOICE = 'kids-voice'; // clips are content-named, so they survive app updates
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 

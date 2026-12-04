@@ -156,6 +156,10 @@ NUMS = ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ست�
 DIGITS = ["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠"]
 
 
+def no_al(v):
+    return re.sub(r"(^|\s)ال", r"\1", v)
+
+
 def balanced(e):
     d = 0
     for ch in e:
@@ -222,7 +226,7 @@ def candidates(expr, tables):
     while e.startswith('(') and e.endswith(')') and balanced(e[1:-1]):
         e = e[1:-1].strip()
     strip_al = False
-    m = re.fullmatch(r"(.+)\.replace\(/\^ال/,\s*''\)", e)
+    m = re.fullmatch(r"(.+)\.replace\(/(?:\^|\(\^\|\\s\))ال/g?,\s*'(?:\$1)?'\)", e)
     if m:
         e, strip_al = m.group(1).strip(), True
     if re.fullmatch(r"(?:\w+\.)?cheer\(\)", e):
@@ -283,7 +287,7 @@ def expand_template(parts, tables, limit=600):
         if kinds == {"prop"}:
             for rec in records:
                 if all(s[1] in rec for _, s in specs):
-                    combos.append({k: (rec[s[1]][2:] if s[2] and rec[s[1]].startswith("ال") else rec[s[1]]) for k, s in specs})
+                    combos.append({k: (no_al(rec[s[1]]) if s[2] else rec[s[1]]) for k, s in specs})
         elif kinds == {"idx"}:
             for row in rows:
                 if all(len(row) > s[1] for _, s in specs):
@@ -295,7 +299,7 @@ def expand_template(parts, tables, limit=600):
             pool = list(PROPS.get(spec[1], [])) if spec[0] == "prop" else []
             if not pool and not combos:
                 pool = [v for row in rows for v in row if isinstance(v, str) and ARABIC_LETTER.search(v)]
-            combos += [{k: (v[2:] if spec[2] and v.startswith("ال") else v)} for v in dict.fromkeys(pool)]
+            combos += [{k: (no_al(v) if spec[2] else v)} for v in dict.fromkeys(pool)]
         if not combos:
             return []
         uniq = {json.dumps(c, ensure_ascii=False, sort_keys=True): c for c in combos}
@@ -323,6 +327,50 @@ def expand_template(parts, tables, limit=600):
 PROPS = {}
 
 
+def say_args(src):
+    """Arguments of every say(…) call, as text (balanced parentheses, strings skipped)."""
+    out = []
+    for m in re.finditer(r"\bsay\(", src):
+        i, depth, q = m.end(), 1, None
+        while i < len(src) and depth:
+            ch = src[i]
+            if q:
+                if ch == "\\": i += 1
+                elif ch == q: q = None
+            elif ch in "'\"`": q = ch
+            elif ch == "(": depth += 1
+            elif ch == ")": depth -= 1
+            i += 1
+        arg = src[m.end():i - 1]
+        # drop a trailing options object: say(text, { rate: … })
+        depth, q, cut = 0, None, len(arg)
+        for k, ch in enumerate(arg):
+            if q:
+                if ch == q: q = None
+                continue
+            if ch in "'\"`": q = ch
+            elif ch in "([{": depth += 1
+            elif ch in ")]}": depth -= 1
+            elif ch == "," and depth == 0: cut = k; break
+        out.append(arg[:cut].strip())
+    return out
+
+
+def split_plus(e):
+    parts, depth, q, start = [], 0, None, 0
+    for k, ch in enumerate(e):
+        if q:
+            if ch == q: q = None
+            continue
+        if ch in "'\"`": q = ch
+        elif ch in "([{": depth += 1
+        elif ch in ")]}": depth -= 1
+        elif ch == "+" and depth == 0:
+            parts.append(e[start:k]); start = k + 1
+    parts.append(e[start:])
+    return [x.strip() for x in parts]
+
+
 def collect():
     global PROPS
     clauses, skipped = {}, []
@@ -334,6 +382,27 @@ def collect():
         for k, v in re.findall(r"(\w+)\s*:\s*" + QSTR, src):
             if ARABIC_LETTER.search(v):
                 PROPS.setdefault(k, []).append(v)
+        # say(expr) where expr is not just a literal: `a.n + '!'`, `t.n`, `PAINTS[k].n` …
+        for arg in say_args(src):
+            if not arg or arg[0] in "'\"`" and len(split_plus(arg)) == 1:
+                continue
+            tparts = []
+            for piece in split_plus(arg):
+                lit = literal_value(piece)
+                if lit is not None:
+                    tparts.append(("t", lit))
+                elif piece.startswith("`"):
+                    lits = scan_literals(piece)
+                    tparts.extend(lits[0][1] if lits and lits[0][0] == "tpl" else [("e", piece)])
+                else:
+                    tparts.append(("e", piece))
+            texts = expand_template(tparts, tables)
+            if texts is None:
+                skipped.append(f"{f.name}: say({arg[:70]})")
+                continue
+            for t in texts:
+                for c in vclauses(t):
+                    clauses.setdefault(c, f.name)
         for kind, val in scan_literals(src):
             if kind == "s":
                 texts = [val]
