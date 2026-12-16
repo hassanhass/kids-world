@@ -77,6 +77,20 @@
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
       return ctx;
     }
+    // iOS can leave a context "interrupted" — or "running" but silent — after the app was in the
+    // background, or after a call, Siri or the device voice. The cure that always works is a brand-new
+    // context created inside a tap: drop the context when the app is hidden (reset), and on every tap
+    // rebuild it unless it is running (wake).
+    function reset() {
+      const old = ctx;
+      ctx = null; master = null; voiceGain = null; noiseBuf = null;
+      if (old) { try { old.close().catch(() => {}); } catch (e) {} }
+    }
+    function wake() {
+      if (ctx && ctx.state === 'running') return;
+      if (ctx) reset();
+      unlock();
+    }
     function unlock() {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       const c = ensure();
@@ -118,7 +132,9 @@
       s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.03);
     }
     return {
-      unlock, ensure, tone, noise,
+      unlock, ensure, reset, wake, tone, noise,
+      out() { ensure(); return master; },
+      get ctx() { return ctx; },
       get muted() { return muted; },
       setMuted(m) {
         muted = !!m;
@@ -261,14 +277,17 @@
         let buf;
         try { buf = await load; } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
         if (my !== token) return;
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        src.connect(Sound.voiceOut());
-        t = Math.max(t, c.currentTime + 0.02);
-        src.start(t);
-        playing.push(src);
-        src.onended = () => { playing = playing.filter((x) => x !== src); };
-        t += buf.duration + 0.06;
+        if (Sound.ctx !== c) return; // audio was rebuilt meanwhile (app went to the background)
+        try {
+          const src = c.createBufferSource();
+          src.buffer = buf;
+          src.connect(Sound.voiceOut());
+          t = Math.max(t, c.currentTime + 0.02);
+          src.start(t);
+          playing.push(src);
+          src.onended = () => { playing = playing.filter((x) => x !== src); };
+          t += buf.duration + 0.06;
+        } catch (e) { return; }
       }
     }
 

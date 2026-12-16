@@ -58,7 +58,7 @@
         lfo.connect(lg); lg.connect(osc.frequency);
         lfo.start(t); lfo.stop(t + dur + 0.05);
       }
-      osc.connect(gn); gn.connect(c.destination);
+      osc.connect(gn); gn.connect(Sound.out() || c.destination);
       osc.start(t); osc.stop(t + dur + 0.05);
     } catch (e) {}
   }

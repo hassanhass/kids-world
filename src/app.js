@@ -115,8 +115,14 @@
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  ['pointerdown', 'touchend', 'click'].forEach((t) => document.addEventListener(t, () => { if (started) Sound.ensure(); }, true));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); Sound.suspend(); } });
+  // every tap makes sure the sound engine is alive (rebuilt if iOS left it stopped or silent)
+  ['pointerdown', 'touchend', 'click'].forEach((t) => document.addEventListener(t, () => { if (started) Sound.wake(); }, true));
+  const away = () => { Voice.stop(); Sound.reset(); };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away();
+    else { try { speechSynthesis.cancel(); } catch (e) {} }
+  });
+  addEventListener('pagehide', away);
 
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   if (standalone) $('.parent-tip').hidden = true;

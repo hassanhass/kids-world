@@ -259,6 +259,20 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
       return ctx;
     }
+    // iOS can leave a context "interrupted" — or "running" but silent — after the app was in the
+    // background, or after a call, Siri or the device voice. The cure that always works is a brand-new
+    // context created inside a tap: drop the context when the app is hidden (reset), and on every tap
+    // rebuild it unless it is running (wake).
+    function reset() {
+      const old = ctx;
+      ctx = null; master = null; voiceGain = null; noiseBuf = null;
+      if (old) { try { old.close().catch(() => {}); } catch (e) {} }
+    }
+    function wake() {
+      if (ctx && ctx.state === 'running') return;
+      if (ctx) reset();
+      unlock();
+    }
     function unlock() {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       const c = ensure();
@@ -300,7 +314,9 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.03);
     }
     return {
-      unlock, ensure, tone, noise,
+      unlock, ensure, reset, wake, tone, noise,
+      out() { ensure(); return master; },
+      get ctx() { return ctx; },
       get muted() { return muted; },
       setMuted(m) {
         muted = !!m;
@@ -443,14 +459,17 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
         let buf;
         try { buf = await load; } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
         if (my !== token) return;
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        src.connect(Sound.voiceOut());
-        t = Math.max(t, c.currentTime + 0.02);
-        src.start(t);
-        playing.push(src);
-        src.onended = () => { playing = playing.filter((x) => x !== src); };
-        t += buf.duration + 0.06;
+        if (Sound.ctx !== c) return; // audio was rebuilt meanwhile (app went to the background)
+        try {
+          const src = c.createBufferSource();
+          src.buffer = buf;
+          src.connect(Sound.voiceOut());
+          t = Math.max(t, c.currentTime + 0.02);
+          src.start(t);
+          playing.push(src);
+          src.onended = () => { playing = playing.filter((x) => x !== src); };
+          t += buf.duration + 0.06;
+        } catch (e) { return; }
       }
     }
 
@@ -14296,7 +14315,7 @@ ${arm('l')}${arm('r')}
         lfo.connect(lg); lg.connect(osc.frequency);
         lfo.start(t); lfo.stop(t + dur + 0.05);
       }
-      osc.connect(gn); gn.connect(c.destination);
+      osc.connect(gn); gn.connect(Sound.out() || c.destination);
       osc.start(t); osc.stop(t + dur + 0.05);
     } catch (e) {}
   }
@@ -15546,8 +15565,14 @@ ${arm('l')}${arm('r')}
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  ['pointerdown', 'touchend', 'click'].forEach((t) => document.addEventListener(t, () => { if (started) Sound.ensure(); }, true));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); Sound.suspend(); } });
+  // every tap makes sure the sound engine is alive (rebuilt if iOS left it stopped or silent)
+  ['pointerdown', 'touchend', 'click'].forEach((t) => document.addEventListener(t, () => { if (started) Sound.wake(); }, true));
+  const away = () => { Voice.stop(); Sound.reset(); };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away();
+    else { try { speechSynthesis.cancel(); } catch (e) {} }
+  });
+  addEventListener('pagehide', away);
 
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   if (standalone) $('.parent-tip').hidden = true;
