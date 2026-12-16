@@ -8,7 +8,7 @@ All sounds come from [Freesound](https://freesound.org) under Creative Commons 0
 - **lion** — “lion.wav” by SGAK: https://freesound.org/people/SGAK/sounds/467762/
 - **sheep** — “Sheep baaing 5 - Norwegian sheep expressing itself concisely” by michaelperfect: https://freesound.org/people/michaelperfect/sounds/710300/
 - **duck** — “single quack from a duck” by Mikes-MultiMedia: https://freesound.org/people/Mikes-MultiMedia/sounds/418509/
-- **hen** — “Chicken Single Alarm Call” by Rudmer_Rotteveel: https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/
+- **hen** — “Chicken” by D4XX: https://freesound.org/people/D4XX/sounds/607245/
 - **rooster** — “Rooster chicken calls_2.wav” by AGFX: https://freesound.org/people/AGFX/sounds/43382/
 - **chick** — “Baby Chicks Chirp.boaay” by BOAAY: https://freesound.org/people/BOAAY/sounds/519193/
 - **frog** — “Frog.ogg” by egomassive: https://freesound.org/people/egomassive/sounds/536759/
@@ -19,7 +19,7 @@ All sounds come from [Freesound](https://freesound.org) under Creative Commons 0
 - **owl** — “Owl Hoot” by Breviceps: https://freesound.org/people/Breviceps/sounds/465697/
 - **bird** — “Happy Bird Singing” by se2001: https://freesound.org/people/se2001/sounds/511094/
 - **car_horn** — “car horn.wav” by keweldog: https://freesound.org/people/keweldog/sounds/182474/
-- **bus_horn** — “Industrial Air Horn” by mcpable: https://freesound.org/people/mcpable/sounds/131930/
+- **bus_horn** — “BusHorn_LAURENPOND.wav” by LaurenPonder: https://freesound.org/people/LaurenPonder/sounds/635681/
 - **ambulance** — “Ambulance siren” by sofialomba: https://freesound.org/people/sofialomba/sounds/469412/
 - **police** — “police2.wav” by guitarguy1985: https://freesound.org/people/guitarguy1985/sounds/70938/
 - **firetruck** — “German fire engine” by Breviceps: https://freesound.org/people/Breviceps/sounds/465700/

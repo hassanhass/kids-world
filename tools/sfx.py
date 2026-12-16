@@ -8,6 +8,7 @@ Reads FREESOUND_KEY from ~/.kids-world-freesound.env (never printed). Only sound
 Creative Commons 0 are considered, so no attribution is legally required; docs/sfx/CREDITS.md
 still names every author and links the original.
 """
+import hashlib
 import json
 import pathlib
 import re
@@ -33,7 +34,7 @@ SOUNDS = {
     "lion": (["lion roar"], 3.0, "زئير أسد"),
     "sheep": (["sheep bleat", "sheep baa"], 2.0, "ثغاء خروف"),
     "duck": (["duck quack", "duck quacking"], 2.0, "بطة"),
-    "hen": (["hen clucking", "chicken cluck"], 2.5, "دجاجة"),
+    "hen": (["hen clucking", "chicken clucking", "hens clucking"], 2.5, "دجاجة"),
     "rooster": (["rooster crow", "rooster crowing"], 3.0, "صياح ديك"),
     "chick": (["chick peep", "baby chicks chirping"], 2.0, "صوص"),
     "frog": (["frog croak", "frog croaking"], 2.0, "نقيق ضفدع"),
@@ -44,7 +45,7 @@ SOUNDS = {
     "owl": (["owl hoot", "owl hooting"], 2.5, "بومة"),
     "bird": (["bird chirp", "sparrow chirping"], 2.5, "عصفور"),
     "car_horn": (["car horn", "car horn honk"], 1.5, "بوق سيارة"),
-    "bus_horn": (["bus horn", "truck horn"], 2.0, "بوق حافلة"),
+    "bus_horn": (["bus horn", "city bus horn", "bus honk"], 2.0, "بوق حافلة"),
     "ambulance": (["ambulance siren"], 3.5, "صفارة إسعاف"),
     "police": (["police siren"], 3.5, "صفارة شرطة"),
     "firetruck": (["fire truck siren", "fire engine siren"], 3.5, "صفارة إطفاء"),
@@ -69,7 +70,7 @@ DRUM_BAN = ["loop", "reverse", "roll", "fill", "kit", "beat", "riser", "drop", "
 RULES = {
     "cat": (["meow", "miaow"], ANIMAL_BAN), "dog": (["bark"], ANIMAL_BAN), "cow": (["moo", "cow"], ANIMAL_BAN),
     "lion": (["lion"], ANIMAL_BAN + ["sea lion"]), "sheep": (["sheep", "baa", "bleat"], ANIMAL_BAN),
-    "duck": (["quack", "duck"], ANIMAL_BAN), "hen": (["hen", "chicken", "cluck"], ANIMAL_BAN + ["rooster"]),
+    "duck": (["quack", "duck"], ANIMAL_BAN), "hen": (["cluck"], ANIMAL_BAN + ["rooster", "alarm", "crow", "scream", "squawk"]),
     "rooster": (["rooster", "cock"], ANIMAL_BAN), "chick": (["chick"], ANIMAL_BAN + ["chicken alarm"]),
     "frog": (["frog", "croak"], ANIMAL_BAN + ["toad"]), "elephant": (["elephant"], ANIMAL_BAN),
     "horse": (["neigh", "whinny", "horse"], ANIMAL_BAN + ["gallop", "hooves", "trot"]),
@@ -77,7 +78,7 @@ RULES = {
     "bee": (["bee"], ANIMAL_BAN + ["beep", "beer"]), "owl": (["owl"], ANIMAL_BAN + ["howl"]),
     "bird": (["sparrow", "songbird", "chirp", "tweet"], ANIMAL_BAN + ["crow", "raven", "seagull", "parrot"]),
     "car_horn": (["car horn", "horn"], ["air horn", "train", "ship", "music", "loop", "brass", "trumpet"]),
-    "bus_horn": (["bus", "truck"], ["engine idle", "music", "loop"]),
+    "bus_horn": (["bus"], ["truck", "air horn", "airhorn", "industrial", "train", "ship", "engine idle", "music", "loop", "interior", "door"]),
     "ambulance": (["ambulance"], ["music", "loop", "synth"]), "police": (["police"], ["music", "loop", "synth", "radio"]),
     "firetruck": (["fire"], ["fireworks", "fireplace", "gun", "music", "loop", "synth", "crackl"]),
     "train": (["train"], ["music", "loop", "synth", "toy", "station announcement"]),
@@ -127,10 +128,12 @@ def get(url, token=None, binary=False):
     raise RuntimeError("Freesound kept failing")
 
 
-def search():
+def search(only=None):
     tok = key()
-    picks = {}
+    picks = json.loads(PICKS.read_text(encoding="utf-8")) if only and PICKS.exists() else {}
     for name, (queries, maxd, ar) in SOUNDS.items():
+        if only and name not in only:
+            continue
         best = {}
         for q in queries:
             params = {
@@ -171,7 +174,7 @@ def fetch():
         if not raw.exists():
             raw.write_bytes(get(c["preview"], binary=True))
             time.sleep(0.5)
-        out = OUT / f"{name}.mp3"
+        out = tmp / f"{name}.out.mp3"
         maxd = p["max"]
         # trim leading silence, keep at most maxd seconds, fade out, even loudness, mono 44.1 kHz
         af = (f"silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.02,"
@@ -181,13 +184,29 @@ def fetch():
                         "-c:a", "libmp3lame", "-b:a", "80k", str(out)], check=True)
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
                                    capture_output=True, text=True, check=True).stdout.strip())
+        # name the file after its content, so devices that cached an older recording fetch the new one
+        data = out.read_bytes()
+        final = OUT / f"{name}-{hashlib.sha1(data).hexdigest()[:8]}.mp3"
+        final.write_bytes(data)
+        out.unlink()
+        out = final
         index[name] = {"f": out.name, "d": round(dur, 2)}
         credits.append(f"- **{name}** — “{c['name']}” by {c['user']}: {c['url']}")
         print(f"{name:11} {dur:4.1f}s {out.stat().st_size // 1024} KB", flush=True)
+    keep = {v["f"] for v in index.values()}
+    for f in OUT.glob("*.mp3"):
+        if f.name not in keep:
+            f.unlink()
     (OUT / "index.json").write_text(json.dumps({"files": index}, separators=(",", ":")), encoding="utf-8")
     (OUT / "CREDITS.md").write_text("\n".join(credits) + "\n", encoding="utf-8")
     print(f"{len(index)} sounds ready in docs/sfx/")
 
 
 if __name__ == "__main__":
-    {"search": search, "fetch": fetch}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    cmd, names = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if cmd == "search":
+        search(set(names) or None)
+    elif cmd == "fetch":
+        fetch()
+    else:
+        sys.exit(__doc__)

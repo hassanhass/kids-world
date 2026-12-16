@@ -256,18 +256,6 @@
   "max": 2.5,
   "choices": [
    {
-    "id": 316920,
-    "name": "Chicken Single Alarm Call",
-    "user": "Rudmer_Rotteveel",
-    "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/",
-    "dur": 1.2,
-    "rating": 4.620915032679738,
-    "ratings": 153,
-    "downloads": 25192,
-    "preview": "https://cdn.freesound.org/previews/316/316920_4921277-hq.mp3",
-    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
-   },
-   {
     "id": 607245,
     "name": "Chicken",
     "user": "D4XX",
@@ -289,6 +277,18 @@
     "ratings": 24,
     "downloads": 1948,
     "preview": "https://cdn.freesound.org/previews/118/118960_1990695-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 455905,
+    "name": "chicken.wav",
+    "user": "JhennaSide",
+    "url": "https://freesound.org/people/JhennaSide/sounds/455905/",
+    "dur": 4.7,
+    "rating": 3.7,
+    "ratings": 20,
+    "downloads": 700,
+    "preview": "https://cdn.freesound.org/previews/455/455905_2468652-hq.mp3",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/"
    }
   ]
@@ -694,39 +694,39 @@
   "max": 2.0,
   "choices": [
    {
-    "id": 131930,
-    "name": "Industrial Air Horn",
-    "user": "mcpable",
-    "url": "https://freesound.org/people/mcpable/sounds/131930/",
-    "dur": 2.6,
-    "rating": 4.51685393258427,
-    "ratings": 89,
-    "downloads": 9064,
-    "preview": "https://cdn.freesound.org/previews/131/131930_1542102-hq.mp3",
+    "id": 635681,
+    "name": "BusHorn_LAURENPOND.wav",
+    "user": "LaurenPonder",
+    "url": "https://freesound.org/people/LaurenPonder/sounds/635681/",
+    "dur": 4.5,
+    "rating": 3.4,
+    "ratings": 5,
+    "downloads": 724,
+    "preview": "https://cdn.freesound.org/previews/635/635681_5685306-hq.mp3",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/"
    },
    {
-    "id": 546528,
-    "name": "powerfull horn",
-    "user": "trezz77",
-    "url": "https://freesound.org/people/trezz77/sounds/546528/",
-    "dur": 2.5,
-    "rating": 4.633333333333334,
-    "ratings": 60,
-    "downloads": 3003,
-    "preview": "https://cdn.freesound.org/previews/546/546528_5637404-hq.mp3",
-    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
-   },
-   {
-    "id": 465700,
-    "name": "German fire engine",
-    "user": "Breviceps",
-    "url": "https://freesound.org/people/Breviceps/sounds/465700/",
-    "dur": 3.5,
+    "id": 862311,
+    "name": "SYT-Vehicle Alert 1",
+    "user": "CAT-FOX_ALEX",
+    "url": "https://freesound.org/people/CAT-FOX_ALEX/sounds/862311/",
+    "dur": 5.6,
     "rating": 4.5,
-    "ratings": 34,
-    "downloads": 2731,
-    "preview": "https://cdn.freesound.org/previews/465/465700_9159316-hq.mp3",
+    "ratings": 2,
+    "downloads": 50,
+    "preview": "https://cdn.freesound.org/previews/862/862311_17675683-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 405573,
+    "name": "Brighton Bus - Warning Chirp",
+    "user": "matt47522",
+    "url": "https://freesound.org/people/matt47522/sounds/405573/",
+    "dur": 5.8,
+    "rating": 5.0,
+    "ratings": 1,
+    "downloads": 91,
+    "preview": "https://cdn.freesound.org/previews/405/405573_7911720-hq.mp3",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/"
    }
   ]
