@@ -67,6 +67,8 @@
     synth({ type: 'square', vol: v * 0.2, pts, dur, release: 0.25 });
   };
 
+  const REAL = { horn: 'car_horn', bus: 'bus_horn', fire: 'firetruck', amb: 'ambulance', police: 'police', tractor: 'tractor',
+    bell: 'bike_bell', train: 'train', plane: 'airplane', heli: 'helicopter', boat: 'boat' };
   const SFX = {
     horn() {
       [0, 0.27].forEach((d) => {
@@ -354,8 +356,10 @@
         const k = o.kind;
         const c = App.center(o.node.getBoundingClientRect());
         if (now >= o.sndUntil) {
-          SFX[k.snd]();
-          o.sndUntil = now + k.sd;
+          // a real recording when there is one, otherwise the synthesised sound
+          const d = App.SFX.play(REAL[k.snd], { vol: 0.9 });
+          if (!d) SFX[k.snd]();
+          o.sndUntil = now + (d || k.sd);
           if (k.siren) flash(o.node, 'siren', k.sd * 1000);
         }
         flash(o.node, 'bump', 650);

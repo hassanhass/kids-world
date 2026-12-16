@@ -238,9 +238,12 @@
         e.preventDefault();
         poke();
         duck.classList.remove('quack'); void duck.offsetWidth; duck.classList.add('quack');
-        Sound.tone({ freq: 520, type: 'square', dur: 0.12, vol: 0.07, slide: 360 });
-        Sound.tone({ freq: 500, type: 'square', dur: 0.14, vol: 0.07, slide: 330, delay: 0.17 });
-        g.say('كواك كواك!');
+        // a real duck; the synthesised quack and spoken «كواك» only if the recording is missing
+        if (!App.SFX.play('duck')) {
+          Sound.tone({ freq: 520, type: 'square', dur: 0.12, vol: 0.07, slide: 360 });
+          Sound.tone({ freq: 500, type: 'square', dur: 0.14, vol: 0.07, slide: 330, delay: 0.17 });
+          g.say('كواك كواك!');
+        }
         const rr = g.root.getBoundingClientRect(), r = duck.getBoundingClientRect();
         for (let i = 0; i < 4; i++) {
           g.timeout(() => spawnBlown(r.left - rr.left + r.width * 0.75, r.top - rr.top + r.height * 0.2, rand(60, 200), rand(-200, -80)), i * 120);

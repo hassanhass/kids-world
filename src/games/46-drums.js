@@ -69,6 +69,11 @@
 @keyframes drums-talk{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.15)}}
 `);
 
+  // ----- real recorded drums (toms are the bass drum played higher); synthesised if a recording is missing -----
+  const REAL = {
+    kick: ['kick', { vol: 0.6 }], snare: ['snare'], tom1: ['kick', { vol: 0.7, rate: 2.2 }], tom2: ['kick', { vol: 0.7, rate: 1.6 }],
+    cym: ['cymbal', { vol: 0.8 }], tamb: ['tambourine'],
+  };
   // ----- synthesised percussion -----
   const SND = {
     kick() {
@@ -207,7 +212,7 @@
 
       function strike(i, x, y) {
         const p = pads[i], d = PADS[i];
-        SND[d.k]();
+        if (!App.SFX.play(...(REAL[d.k] || []))) SND[d.k]();
         flash(p.node, 'hit', 420);
         const r = p.inst.getBoundingClientRect();
         const px = x != null ? x : r.left + r.width / 2;

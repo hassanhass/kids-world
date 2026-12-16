@@ -1,11 +1,11 @@
-// Offline cache for عالم الصغار — version eb97746e18 (voice clips are cached as they are used)
-const CACHE = 'kids-world-eb97746e18';
+// Offline cache for عالم الصغار — version 5fe7307fb2 (voice clips are cached as they are used)
+const CACHE = 'kids-world-5fe7307fb2';
 const VOICE = 'kids-voice'; // clips are content-named, so they survive app updates
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
-    .then((c) => c.addAll(ASSETS).then(() => c.add('./voice/index.json').catch(() => {})))
+    .then((c) => c.addAll(ASSETS).then(() => Promise.all(['./voice/index.json', './sfx/index.json'].map((u) => c.add(u).catch(() => {})))))
     .then(() => self.skipWaiting()));
 });
 
@@ -28,9 +28,9 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' || url.pathname.endsWith('/voice/index.json')) {
+  if (req.mode === 'navigate' || /\/(voice|sfx)\/index\.json$/.test(url.pathname)) {
     // fresh copy when online, cached copy when offline
-    const key = req.mode === 'navigate' ? './index.html' : './voice/index.json';
+    const key = req.mode === 'navigate' ? './index.html' : './' + url.pathname.split('/').slice(-2).join('/');
     // revalidate with the server every time (GitHub Pages lets browsers keep files for 10 minutes)
     e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(key)));
     return;
   }
-  if (url.origin === location.origin && /\/voice\/[^/]+\.mp3$/.test(url.pathname)) {
+  if (url.origin === location.origin && /\/(voice|sfx)\/[^/]+\.mp3$/.test(url.pathname)) {
     e.respondWith(cacheFirst(req, VOICE));
     return;
   }

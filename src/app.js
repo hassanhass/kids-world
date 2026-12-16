@@ -83,6 +83,7 @@
     started = true;
     Sound.unlock();
     Sound.win();
+    setTimeout(() => App.SFX.preload(), 1500);
     Voice.say('أهلاً يا بطل! اختر لعبة');
     $('#splash').hidden = true;
     $('#home').hidden = false;

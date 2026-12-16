@@ -21,4 +21,5 @@
 - `python3 tools/build.py` يجمع كل شيء في `docs/` (الصفحة + manifest + service worker)، وهو المجلد الذي تنشره GitHub Pages.
 - `swift tools/icon.swift docs/icons` يعيد رسم أيقونات الشاشة الرئيسية.
 - المؤثرات الصوتية مولّدة بـ Web Audio. الكلام مقاطع مسجّلة مسبقاً في `docs/voice/` (صوت Azure «حامد»)، ومع أي عبارة ليس لها مقطع يُستخدم صوت الجهاز.
+- أصوات الحيوانات والمركبات والطبول تسجيلات حقيقية من [Freesound](https://freesound.org) برخصة CC0 في `docs/sfx/` (المصادر في `docs/sfx/CREDITS.md`). `python3 tools/sfx.py search` ثم `fetch` يعيد اختيارها وتنزيلها (المفتاح في `~/.kids-world-freesound.env`).
 - `python3 tools/voice.py` يجمع كل العبارات من الكود ويولّد المقاطع الناقصة فقط. يقرأ المفتاح من `~/.kids-world-azure.env` (`AZURE_TTS_KEY`, `AZURE_TTS_REGION`). أضف عبارات ديناميكية إضافية في `tools/voice-harvest.json`، وتصحيحات النطق في `tools/voice-lexicon.json` (كلمة ← كلمة مشكّلة).

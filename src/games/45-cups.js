@@ -68,7 +68,7 @@
         return cup;
       });
 
-      const chirp = (n = 3) => { for (let i = 0; i < n; i++) Sound.tone({ freq: 2300 + i * 140, slide: 3200 + i * 90, dur: 0.07, vol: 0.13, delay: i * 0.12 }); };
+      const chirp = (n = 3) => { if (App.SFX.play('chick', { vol: 0.8 })) return; for (let i = 0; i < n; i++) Sound.tone({ freq: 2300 + i * 140, slide: 3200 + i * 90, dur: 0.07, vol: 0.13, delay: i * 0.12 }); };
       const thump = () => { Sound.tone({ freq: 190, slide: 90, type: 'triangle', dur: 0.16, vol: 0.32 }); Sound.noise({ dur: 0.08, vol: 0.18, freq: 500, q: 0.8, type: 'lowpass' }); };
       const liftSnd = () => Sound.tone({ freq: 420, slide: 760, dur: 0.22, type: 'triangle', vol: 0.15 });
       const setPos = (cup) => { cup.node.style.transform = `translate(${slotX[cup.slot]}px,${baseY}px)`; };

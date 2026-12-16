@@ -119,6 +119,8 @@
     horse() { for (let i = 0; i < 6; i++) Sound.tone({ freq: 1000 - i * 90, type: 'triangle', dur: 0.08, vol: 0.12, delay: i * 0.07 }); },
     bee() { Sound.tone({ freq: 210, type: 'sawtooth', dur: 0.7, vol: 0.045, slide: 250 }); Sound.tone({ freq: 217, type: 'sawtooth', dur: 0.7, vol: 0.035, slide: 240 }); },
   };
+  // the real recorded cry when there is one, otherwise the synthesised one; returns its length
+  const cry = (c) => App.SFX.play(c) || (CRY[c](), 0);
   const ANIMALS = [
     { e: '🐱', n: 'القطة', s: 'مياو مياو', c: 'cat' },
     { e: '🐶', n: 'الكلب', s: 'هاو هاو', c: 'dog' },
@@ -252,8 +254,9 @@
       function ask() {
         const first = times === 0;
         setQ(first ? 'من يختبئ؟' : `أين ${animal.n}؟`);
-        CRY[animal.c]();
-        g.timeout(() => g.say(first ? `${animal.s}! من يختبئ؟` : `${animal.s}! أين ${animal.n}؟`), 500);
+        const d = cry(animal.c);
+        if (d) g.timeout(() => g.say(first ? 'من يختبئ؟' : `أين ${animal.n}؟`), d * 1000 + 100);
+        else g.timeout(() => g.say(first ? `${animal.s}! من يختبئ؟` : `${animal.s}! أين ${animal.n}؟`), 500);
       }
 
       function wiggle(o) {
@@ -266,7 +269,7 @@
         poke();
         if (busy) return;
         if (o.open) {
-          if (o === hideAt) CRY[animal.c]();
+          if (o === hideAt) cry(animal.c);
           else Sound.tap();
           return;
         }
@@ -287,7 +290,7 @@
         const c = { x: r.left + r.width / 2, y: r.top + r.height * 0.32 };
         g.timeout(() => {
           Sound.good();
-          CRY[animal.c]();
+          cry(animal.c);
           FX.burst(c.x, c.y, { count: 30 });
           FX.burst(c.x, c.y, { emojis: ['💖', '✨', '⭐'], count: 8, speed: 400, g: 300 });
         }, 250);
@@ -315,7 +318,7 @@
         const f = o.item;
         g.timeout(() => { if (o.open) { o.c.classList.add(f.a); funnySound(f.a); } }, 280);
         g.say(f.s);
-        if (misses >= 2) g.timeout(() => { wiggle(hideAt); CRY[animal.c](); }, 1500);
+        if (misses >= 2) g.timeout(() => { wiggle(hideAt); cry(animal.c); }, 1500);
         if (misses >= 3 && hideAt) hideAt.el.classList.add('hint');
       }
 

@@ -65,15 +65,15 @@
 
   const FRIENDS = [
     null,
-    { e: '🐱', n: 'القطة', s: 'مياو' },
-    { e: '🐶', n: 'الكلب', s: 'هاو هاو' },
-    { e: '🐮', n: 'البقرة', s: 'مووو' },
-    { e: '🦁', n: 'الأسد', s: 'غرررر' },
-    { e: '🐸', n: 'الضفدع', s: 'نق نق' },
-    { e: '🐑', n: 'الخروف', s: 'ماااء' },
-    { e: '🦆', n: 'البطة', s: 'كواك كواك' },
-    { e: '🐔', n: 'الدجاجة', s: 'كاك كاك' },
-    { e: '🐵', n: 'القرد', s: 'أو أو آ آ' },
+    { e: '🐱', n: 'القطة', x: 'cat', s: 'مياو' },
+    { e: '🐶', n: 'الكلب', x: 'dog', s: 'هاو هاو' },
+    { e: '🐮', n: 'البقرة', x: 'cow', s: 'مووو' },
+    { e: '🦁', n: 'الأسد', x: 'lion', s: 'غرررر' },
+    { e: '🐸', n: 'الضفدع', x: 'frog', s: 'نق نق' },
+    { e: '🐑', n: 'الخروف', x: 'sheep', s: 'ماااء' },
+    { e: '🦆', n: 'البطة', x: 'duck', s: 'كواك كواك' },
+    { e: '🐔', n: 'الدجاجة', x: 'hen', s: 'كاك كاك' },
+    { e: '🐵', n: 'القرد', x: 'monkey', s: 'أو أو آ آ' },
   ];
   const DTMF_R = [697, 770, 852, 941], DTMF_C = [1209, 1336, 1477];
   const HANDSET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
@@ -292,11 +292,13 @@
         showTalk(F);
         Sound.tone({ freq: 880, dur: 0.08, vol: 0.15 });
         Sound.good();
-        g.say(`${F.s}! مرحباً!`);
+        // the friend answers with its real voice, then says hello
+        const d = App.SFX.play(F.x);
+        g.timeout(() => g.say(d ? 'مرحباً!' : `${F.s}! مرحباً!`), d ? d * 1000 + 100 : 0);
         const c = App.center(screen.getBoundingClientRect());
         FX.burst(c.x, c.y, { emojis: ['💖', '✨', '💕'], count: 8, speed: 380, g: 300 });
         FX.burst(c.x, c.y, { count: 20, speed: 420 });
-        g.timeout(() => { if (my === tok) hangUp(F, counts); }, 3000);
+        g.timeout(() => { if (my === tok) hangUp(F, counts); }, 3000 + d * 1000);
       }
 
       function hangUp(F, counts) {

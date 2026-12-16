@@ -160,7 +160,9 @@
     at: [50, 75, 0.4], anim: 'bob',
   };
 
-  // ---------- little synthesised animal voices ----------
+  // ---------- animal voices: real recordings where we have one, otherwise synthesised ----------
+  const REAL = { bird: 'bird', bee: 'bee', dog: 'dog', monkey: 'monkey', bear: 'lion', cow: 'cow' };
+  const cry = (c) => (REAL[c] && App.SFX.play(REAL[c], { vol: c === 'bear' ? 0.7 : 1 })) || (CRY[c] && CRY[c](), 0);
   const CRY = {
     bird() { for (let i = 0; i < 3; i++) Sound.tone({ freq: 2300, slide: 3400, dur: 0.09, vol: 0.12, delay: i * 0.12 }); },
     bee() { Sound.tone({ freq: 210, type: 'sawtooth', dur: 0.6, vol: 0.045, slide: 250 }); Sound.tone({ freq: 217, type: 'sawtooth', dur: 0.6, vol: 0.035, slide: 240 }); },
@@ -272,7 +274,7 @@
             onStart: () => {
               poke();
               pc.classList.remove('hint');
-              CRY[p.c]();
+              cry(p.c);
               g.say(p.n);
             },
             onDrop: (pt, st) => drop(it, pt, st),
@@ -325,7 +327,7 @@
           home.inn.append(el('span', 'a ' + it.p.home.anim, it.p.a));
           home.h.classList.add('done');
           App.anim(home.h, 'yay', 650);
-          CRY[it.p.c]();
+          cry(it.p.c);
           Sound.good();
           FX.burst(tp.x, tp.y, { count: 26 });
           FX.burst(tp.x, tp.y, { emojis: ['💖', '✨'], count: 6, speed: 380, g: 300 });
@@ -344,7 +346,7 @@
       function tapHome(o) {
         poke();
         if (o.done) {
-          CRY[o.p.c]();
+          cry(o.p.c);
           g.say(o.p.say);
         } else {
           Sound.tap();

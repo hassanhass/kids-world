@@ -1,0 +1,1280 @@
+{
+ "cat": {
+  "ar": "مواء قطة",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 110011,
+    "name": "cat meow",
+    "user": "tuberatanka",
+    "url": "https://freesound.org/people/tuberatanka/sounds/110011/",
+    "dur": 1.5,
+    "rating": 4.3104477611940295,
+    "ratings": 335,
+    "downloads": 48039,
+    "preview": "https://cdn.freesound.org/previews/110/110011_1537422-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 333916,
+    "name": "Cat Meowing",
+    "user": "lextrack",
+    "url": "https://freesound.org/people/lextrack/sounds/333916/",
+    "dur": 1.4,
+    "rating": 4.635869565217392,
+    "ratings": 184,
+    "downloads": 20146,
+    "preview": "https://cdn.freesound.org/previews/333/333916_4930786-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 412017,
+    "name": "cat meow short",
+    "user": "skymary",
+    "url": "https://freesound.org/people/skymary/sounds/412017/",
+    "dur": 1.8,
+    "rating": 4.778947368421052,
+    "ratings": 190,
+    "downloads": 17462,
+    "preview": "https://cdn.freesound.org/previews/412/412017_3652520-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "dog": {
+  "ar": "نباح كلب",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 155312,
+    "name": "Dog Barking",
+    "user": "Jace",
+    "url": "https://freesound.org/people/Jace/sounds/155312/",
+    "dur": 5.5,
+    "rating": 4.1891891891891895,
+    "ratings": 74,
+    "downloads": 11775,
+    "preview": "https://cdn.freesound.org/previews/155/155312_60285-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 277058,
+    "name": "Single Dog Bark",
+    "user": "kwahmah_02",
+    "url": "https://freesound.org/people/kwahmah_02/sounds/277058/",
+    "dur": 0.4,
+    "rating": 4.588235294117647,
+    "ratings": 68,
+    "downloads": 5487,
+    "preview": "https://cdn.freesound.org/previews/277/277058_4486188-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 625496,
+    "name": "Animal Dog Bark 21.wav",
+    "user": "abhisheky948",
+    "url": "https://freesound.org/people/abhisheky948/sounds/625496/",
+    "dur": 1.8,
+    "rating": 4.857142857142857,
+    "ratings": 35,
+    "downloads": 1944,
+    "preview": "https://cdn.freesound.org/previews/625/625496_13366994-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "cow": {
+  "ar": "خوار بقرة",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 401636,
+    "name": "cows_mooing_mono_4824.wav",
+    "user": "Mystikuum",
+    "url": "https://freesound.org/people/Mystikuum/sounds/401636/",
+    "dur": 5.5,
+    "rating": 4.6521739130434785,
+    "ratings": 46,
+    "downloads": 4439,
+    "preview": "https://cdn.freesound.org/previews/401/401636_1643758-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 700378,
+    "name": "Moo 1 - Moo Moo the Cow",
+    "user": "manofham",
+    "url": "https://freesound.org/people/manofham/sounds/700378/",
+    "dur": 2.1,
+    "rating": 4.74,
+    "ratings": 50,
+    "downloads": 2373,
+    "preview": "https://cdn.freesound.org/previews/700/700378_13818935-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 700379,
+    "name": "Moo 2 - Moo Moo the Cow",
+    "user": "manofham",
+    "url": "https://freesound.org/people/manofham/sounds/700379/",
+    "dur": 3.2,
+    "rating": 4.714285714285714,
+    "ratings": 42,
+    "downloads": 2187,
+    "preview": "https://cdn.freesound.org/previews/700/700379_13818935-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "lion": {
+  "ar": "زئير أسد",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 467762,
+    "name": "lion.wav",
+    "user": "SGAK",
+    "url": "https://freesound.org/people/SGAK/sounds/467762/",
+    "dur": 1.4,
+    "rating": 4.590909090909091,
+    "ratings": 66,
+    "downloads": 4577,
+    "preview": "https://cdn.freesound.org/previews/467/467762_371166-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 684527,
+    "name": "lion.wav",
+    "user": "shakezerz",
+    "url": "https://freesound.org/people/shakezerz/sounds/684527/",
+    "dur": 1.5,
+    "rating": 4.580645161290323,
+    "ratings": 31,
+    "downloads": 1471,
+    "preview": "https://cdn.freesound.org/previews/684/684527_14372820-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 410343,
+    "name": "Roar.wav",
+    "user": "waxsocks",
+    "url": "https://freesound.org/people/waxsocks/sounds/410343/",
+    "dur": 5.9,
+    "rating": 4.7407407407407405,
+    "ratings": 27,
+    "downloads": 2078,
+    "preview": "https://cdn.freesound.org/previews/410/410343_1766049-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "sheep": {
+  "ar": "ثغاء خروف",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 710300,
+    "name": "Sheep baaing 5 - Norwegian sheep expressing itself concisely",
+    "user": "michaelperfect",
+    "url": "https://freesound.org/people/michaelperfect/sounds/710300/",
+    "dur": 1.8,
+    "rating": 4.857142857142857,
+    "ratings": 28,
+    "downloads": 1386,
+    "preview": "https://cdn.freesound.org/previews/710/710300_201532-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 171151,
+    "name": "sheep 2.mp3",
+    "user": "esperar",
+    "url": "https://freesound.org/people/esperar/sounds/171151/",
+    "dur": 1.1,
+    "rating": 3.793103448275862,
+    "ratings": 29,
+    "downloads": 2322,
+    "preview": "https://cdn.freesound.org/previews/171/171151_377731-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 669872,
+    "name": "bah bala oveja/baa bleat sheep.WAV",
+    "user": "SergioJbs",
+    "url": "https://freesound.org/people/SergioJbs/sounds/669872/",
+    "dur": 1.8,
+    "rating": 4.583333333333333,
+    "ratings": 24,
+    "downloads": 932,
+    "preview": "https://cdn.freesound.org/previews/669/669872_8392567-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "duck": {
+  "ar": "بطة",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 418509,
+    "name": "single quack from a duck",
+    "user": "Mikes-MultiMedia",
+    "url": "https://freesound.org/people/Mikes-MultiMedia/sounds/418509/",
+    "dur": 0.8,
+    "rating": 4.734375,
+    "ratings": 64,
+    "downloads": 3765,
+    "preview": "https://cdn.freesound.org/previews/418/418509_5632532-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 607226,
+    "name": "Ducks",
+    "user": "D4XX",
+    "url": "https://freesound.org/people/D4XX/sounds/607226/",
+    "dur": 3.2,
+    "rating": 4.453125,
+    "ratings": 64,
+    "downloads": 4515,
+    "preview": "https://cdn.freesound.org/previews/607/607226_887696-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 515408,
+    "name": "Duck Quack - Sound Effect (HD).mp3",
+    "user": "Tabby+Gus.",
+    "url": "https://freesound.org/people/Tabby+Gus./sounds/515408/",
+    "dur": 3.1,
+    "rating": 4.555555555555555,
+    "ratings": 72,
+    "downloads": 3102,
+    "preview": "https://cdn.freesound.org/previews/515/515408_10319640-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "hen": {
+  "ar": "دجاجة",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 316920,
+    "name": "Chicken Single Alarm Call",
+    "user": "Rudmer_Rotteveel",
+    "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/",
+    "dur": 1.2,
+    "rating": 4.620915032679738,
+    "ratings": 153,
+    "downloads": 25192,
+    "preview": "https://cdn.freesound.org/previews/316/316920_4921277-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 607245,
+    "name": "Chicken",
+    "user": "D4XX",
+    "url": "https://freesound.org/people/D4XX/sounds/607245/",
+    "dur": 1.9,
+    "rating": 5.0,
+    "ratings": 32,
+    "downloads": 1368,
+    "preview": "https://cdn.freesound.org/previews/607/607245_887696-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 118960,
+    "name": "Chickens.wav",
+    "user": "esperri",
+    "url": "https://freesound.org/people/esperri/sounds/118960/",
+    "dur": 4.0,
+    "rating": 3.0833333333333335,
+    "ratings": 24,
+    "downloads": 1948,
+    "preview": "https://cdn.freesound.org/previews/118/118960_1990695-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "rooster": {
+  "ar": "صياح ديك",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 43382,
+    "name": "Rooster chicken calls_2.wav",
+    "user": "AGFX",
+    "url": "https://freesound.org/people/AGFX/sounds/43382/",
+    "dur": 3.0,
+    "rating": 4.362359550561798,
+    "ratings": 178,
+    "downloads": 10932,
+    "preview": "https://cdn.freesound.org/previews/43/43382_50975-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 435508,
+    "name": "Rooster Crow 1",
+    "user": "BenjaminNelan",
+    "url": "https://freesound.org/people/BenjaminNelan/sounds/435508/",
+    "dur": 2.2,
+    "rating": 4.775700934579439,
+    "ratings": 107,
+    "downloads": 4666,
+    "preview": "https://cdn.freesound.org/previews/435/435508_1196020-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 435506,
+    "name": "Rooster Crow 3",
+    "user": "BenjaminNelan",
+    "url": "https://freesound.org/people/BenjaminNelan/sounds/435506/",
+    "dur": 2.2,
+    "rating": 4.785714285714286,
+    "ratings": 56,
+    "downloads": 3670,
+    "preview": "https://cdn.freesound.org/previews/435/435506_1196020-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "chick": {
+  "ar": "صوص",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 519193,
+    "name": "Baby Chicks Chirp.boaay",
+    "user": "BOAAY",
+    "url": "https://freesound.org/people/BOAAY/sounds/519193/",
+    "dur": 1.8,
+    "rating": 4.5,
+    "ratings": 10,
+    "downloads": 547,
+    "preview": "https://cdn.freesound.org/previews/519/519193_11452660-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "frog": {
+  "ar": "نقيق ضفدع",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 536759,
+    "name": "Frog.ogg",
+    "user": "egomassive",
+    "url": "https://freesound.org/people/egomassive/sounds/536759/",
+    "dur": 0.6,
+    "rating": 4.8264462809917354,
+    "ratings": 121,
+    "downloads": 6622,
+    "preview": "https://cdn.freesound.org/previews/536/536759_1415754-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 354132,
+    "name": "Frog croaking sound effect",
+    "user": "betterchinese",
+    "url": "https://freesound.org/people/betterchinese/sounds/354132/",
+    "dur": 2.0,
+    "rating": 4.7894736842105265,
+    "ratings": 38,
+    "downloads": 3790,
+    "preview": "https://cdn.freesound.org/previews/354/354132_5462031-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 361117,
+    "name": "frog_quak.mp3",
+    "user": "katzlbt",
+    "url": "https://freesound.org/people/katzlbt/sounds/361117/",
+    "dur": 1.4,
+    "rating": 4.826086956521739,
+    "ratings": 23,
+    "downloads": 1962,
+    "preview": "https://cdn.freesound.org/previews/361/361117_914016-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "elephant": {
+  "ar": "نفير فيل",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 527845,
+    "name": "Elephant Trumpets Growls.flac",
+    "user": "D.jones",
+    "url": "https://freesound.org/people/D.jones/sounds/527845/",
+    "dur": 2.0,
+    "rating": 4.653061224489796,
+    "ratings": 147,
+    "downloads": 10101,
+    "preview": "https://cdn.freesound.org/previews/527/527845_11431915-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 139052,
+    "name": "Elephant scream.wav",
+    "user": "Jasher70",
+    "url": "https://freesound.org/people/Jasher70/sounds/139052/",
+    "dur": 1.5,
+    "rating": 4.478260869565218,
+    "ratings": 69,
+    "downloads": 7977,
+    "preview": "https://cdn.freesound.org/previews/139/139052_2539008-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 507467,
+    "name": "Angry Elephant.aiff",
+    "user": "Danjocross",
+    "url": "https://freesound.org/people/Danjocross/sounds/507467/",
+    "dur": 6.7,
+    "rating": 4.615384615384615,
+    "ratings": 65,
+    "downloads": 3460,
+    "preview": "https://cdn.freesound.org/previews/507/507467_2977885-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "horse": {
+  "ar": "صهيل حصان",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 149024,
+    "name": "Horse_Whinny.wav",
+    "user": "foxen10",
+    "url": "https://freesound.org/people/foxen10/sounds/149024/",
+    "dur": 6.9,
+    "rating": 4.316939890710382,
+    "ratings": 183,
+    "downloads": 30725,
+    "preview": "https://cdn.freesound.org/previews/149/149024_2581089-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 269571,
+    "name": "horse neigh shortened.wav",
+    "user": "shadoWisp",
+    "url": "https://freesound.org/people/shadoWisp/sounds/269571/",
+    "dur": 1.5,
+    "rating": 4.4605263157894735,
+    "ratings": 76,
+    "downloads": 5818,
+    "preview": "https://cdn.freesound.org/previews/269/269571_4564240-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 826753,
+    "name": "Renill de cavall / Horse Neigh",
+    "user": "Salsero_classic",
+    "url": "https://freesound.org/people/Salsero_classic/sounds/826753/",
+    "dur": 2.1,
+    "rating": 4.758620689655173,
+    "ratings": 29,
+    "downloads": 676,
+    "preview": "https://cdn.freesound.org/previews/826/826753_3339822-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "monkey": {
+  "ar": "قرد",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 67361,
+    "name": "Affen schreit.mp3",
+    "user": "Bidone",
+    "url": "https://freesound.org/people/Bidone/sounds/67361/",
+    "dur": 3.3,
+    "rating": 4.204545454545454,
+    "ratings": 66,
+    "downloads": 7170,
+    "preview": "https://cdn.freesound.org/previews/67/67361_706955-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 674253,
+    "name": "monkey noises.mp3",
+    "user": "CrazyGreenFluff",
+    "url": "https://freesound.org/people/CrazyGreenFluff/sounds/674253/",
+    "dur": 3.6,
+    "rating": 4.655172413793103,
+    "ratings": 29,
+    "downloads": 1062,
+    "preview": "https://cdn.freesound.org/previews/674/674253_12614600-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 67355,
+    "name": "Gibbon Monkey.mp3",
+    "user": "Bidone",
+    "url": "https://freesound.org/people/Bidone/sounds/67355/",
+    "dur": 7.4,
+    "rating": 4.105263157894737,
+    "ratings": 38,
+    "downloads": 5307,
+    "preview": "https://cdn.freesound.org/previews/67/67355_706955-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "bee": {
+  "ar": "طنين نحلة",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 481647,
+    "name": "Bee Buzzing",
+    "user": "JonCon_Library",
+    "url": "https://freesound.org/people/JonCon_Library/sounds/481647/",
+    "dur": 2.5,
+    "rating": 4.412698412698413,
+    "ratings": 63,
+    "downloads": 6957,
+    "preview": "https://cdn.freesound.org/previews/481/481647_9580304-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 265247,
+    "name": "Civilian Stun Gun 1/2 second zap",
+    "user": "AnthonyChan0",
+    "url": "https://freesound.org/people/AnthonyChan0/sounds/265247/",
+    "dur": 3.6,
+    "rating": 4.53125,
+    "ratings": 32,
+    "downloads": 2437,
+    "preview": "https://cdn.freesound.org/previews/265/265247_2886479-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 103047,
+    "name": "BEE_buzzin_02.wav",
+    "user": "Department64",
+    "url": "https://freesound.org/people/Department64/sounds/103047/",
+    "dur": 2.7,
+    "rating": 4.153061224489796,
+    "ratings": 49,
+    "downloads": 5687,
+    "preview": "https://cdn.freesound.org/previews/103/103047_861714-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "owl": {
+  "ar": "بومة",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 465697,
+    "name": "Owl Hoot",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/465697/",
+    "dur": 4.4,
+    "rating": 4.691428571428571,
+    "ratings": 175,
+    "downloads": 15799,
+    "preview": "https://cdn.freesound.org/previews/465/465697_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 398734,
+    "name": "owl.wav",
+    "user": "Anthousai",
+    "url": "https://freesound.org/people/Anthousai/sounds/398734/",
+    "dur": 4.0,
+    "rating": 4.73202614379085,
+    "ratings": 153,
+    "downloads": 10380,
+    "preview": "https://cdn.freesound.org/previews/398/398734_5923045-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 558397,
+    "name": "owl_hooting_000102_0145S3 002-070 000-002 037-044.wav",
+    "user": "Gerent",
+    "url": "https://freesound.org/people/Gerent/sounds/558397/",
+    "dur": 4.4,
+    "rating": 4.606060606060606,
+    "ratings": 33,
+    "downloads": 1600,
+    "preview": "https://cdn.freesound.org/previews/558/558397_556505-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "bird": {
+  "ar": "عصفور",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 511094,
+    "name": "Happy Bird Singing",
+    "user": "se2001",
+    "url": "https://freesound.org/people/se2001/sounds/511094/",
+    "dur": 2.6,
+    "rating": 4.6,
+    "ratings": 25,
+    "downloads": 1502,
+    "preview": "https://cdn.freesound.org/previews/511/511094_8472935-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 233255,
+    "name": "Single Bird Chirp",
+    "user": "alegemaate",
+    "url": "https://freesound.org/people/alegemaate/sounds/233255/",
+    "dur": 0.3,
+    "rating": 4.428571428571429,
+    "ratings": 21,
+    "downloads": 2441,
+    "preview": "https://cdn.freesound.org/previews/233/233255_2531187-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 517736,
+    "name": "Bird Sound #1",
+    "user": "danlucaz",
+    "url": "https://freesound.org/people/danlucaz/sounds/517736/",
+    "dur": 3.5,
+    "rating": 4.6875,
+    "ratings": 16,
+    "downloads": 811,
+    "preview": "https://cdn.freesound.org/previews/517/517736_9996727-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "car_horn": {
+  "ar": "بوق سيارة",
+  "max": 1.5,
+  "choices": [
+   {
+    "id": 182474,
+    "name": "car horn.wav",
+    "user": "keweldog",
+    "url": "https://freesound.org/people/keweldog/sounds/182474/",
+    "dur": 4.3,
+    "rating": 4.479768786127168,
+    "ratings": 173,
+    "downloads": 34979,
+    "preview": "https://cdn.freesound.org/previews/182/182474_3153523-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 434878,
+    "name": "Car Honking",
+    "user": "MicktheMicGuy",
+    "url": "https://freesound.org/people/MicktheMicGuy/sounds/434878/",
+    "dur": 0.9,
+    "rating": 4.651162790697675,
+    "ratings": 86,
+    "downloads": 13296,
+    "preview": "https://cdn.freesound.org/previews/434/434878_3388578-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 461679,
+    "name": "05 Horn.wav",
+    "user": "15HPanska_Ruttner_Jan",
+    "url": "https://freesound.org/people/15HPanska_Ruttner_Jan/sounds/461679/",
+    "dur": 3.5,
+    "rating": 4.746478873239437,
+    "ratings": 71,
+    "downloads": 11612,
+    "preview": "https://cdn.freesound.org/previews/461/461679_9679617-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "bus_horn": {
+  "ar": "بوق حافلة",
+  "max": 2.0,
+  "choices": [
+   {
+    "id": 131930,
+    "name": "Industrial Air Horn",
+    "user": "mcpable",
+    "url": "https://freesound.org/people/mcpable/sounds/131930/",
+    "dur": 2.6,
+    "rating": 4.51685393258427,
+    "ratings": 89,
+    "downloads": 9064,
+    "preview": "https://cdn.freesound.org/previews/131/131930_1542102-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 546528,
+    "name": "powerfull horn",
+    "user": "trezz77",
+    "url": "https://freesound.org/people/trezz77/sounds/546528/",
+    "dur": 2.5,
+    "rating": 4.633333333333334,
+    "ratings": 60,
+    "downloads": 3003,
+    "preview": "https://cdn.freesound.org/previews/546/546528_5637404-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 465700,
+    "name": "German fire engine",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/465700/",
+    "dur": 3.5,
+    "rating": 4.5,
+    "ratings": 34,
+    "downloads": 2731,
+    "preview": "https://cdn.freesound.org/previews/465/465700_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "ambulance": {
+  "ar": "صفارة إسعاف",
+  "max": 3.5,
+  "choices": [
+   {
+    "id": 469412,
+    "name": "Ambulance siren",
+    "user": "sofialomba",
+    "url": "https://freesound.org/people/sofialomba/sounds/469412/",
+    "dur": 8.8,
+    "rating": 4.225806451612903,
+    "ratings": 31,
+    "downloads": 5332,
+    "preview": "https://cdn.freesound.org/previews/469/469412_9715821-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 58018,
+    "name": "hilo.wav",
+    "user": "guitarguy1985",
+    "url": "https://freesound.org/people/guitarguy1985/sounds/58018/",
+    "dur": 6.0,
+    "rating": 4.425925925925926,
+    "ratings": 27,
+    "downloads": 1785,
+    "preview": "https://cdn.freesound.org/previews/58/58018_533680-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 541595,
+    "name": "German Ambulance #2",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/541595/",
+    "dur": 13.9,
+    "rating": 4.708333333333333,
+    "ratings": 24,
+    "downloads": 1468,
+    "preview": "https://cdn.freesound.org/previews/541/541595_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "police": {
+  "ar": "صفارة شرطة",
+  "max": 3.5,
+  "choices": [
+   {
+    "id": 70938,
+    "name": "police2.wav",
+    "user": "guitarguy1985",
+    "url": "https://freesound.org/people/guitarguy1985/sounds/70938/",
+    "dur": 4.3,
+    "rating": 4.504545454545455,
+    "ratings": 440,
+    "downloads": 57635,
+    "preview": "https://cdn.freesound.org/previews/70/70938_533680-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 469411,
+    "name": "Police siren",
+    "user": "sofialomba",
+    "url": "https://freesound.org/people/sofialomba/sounds/469411/",
+    "dur": 13.3,
+    "rating": 4.3097345132743365,
+    "ratings": 113,
+    "downloads": 24297,
+    "preview": "https://cdn.freesound.org/previews/469/469411_9715821-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 156868,
+    "name": "Police Siren Yelp.mp3",
+    "user": "MultiMax2121",
+    "url": "https://freesound.org/people/MultiMax2121/sounds/156868/",
+    "dur": 8.6,
+    "rating": 4.694444444444445,
+    "ratings": 36,
+    "downloads": 4480,
+    "preview": "https://cdn.freesound.org/previews/156/156868_2538033-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "firetruck": {
+  "ar": "صفارة إطفاء",
+  "max": 3.5,
+  "choices": [
+   {
+    "id": 465700,
+    "name": "German fire engine",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/465700/",
+    "dur": 3.5,
+    "rating": 4.5,
+    "ratings": 34,
+    "downloads": 2731,
+    "preview": "https://cdn.freesound.org/previews/465/465700_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 139324,
+    "name": "Parisian fire truck siren",
+    "user": "Mxsmanic",
+    "url": "https://freesound.org/people/Mxsmanic/sounds/139324/",
+    "dur": 5.8,
+    "rating": 4.9,
+    "ratings": 10,
+    "downloads": 1804,
+    "preview": "https://cdn.freesound.org/previews/139/139324_630368-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 520194,
+    "name": "Fire Truck (Siren)",
+    "user": "Latranz",
+    "url": "https://freesound.org/people/Latranz/sounds/520194/",
+    "dur": 11.1,
+    "rating": 4.5,
+    "ratings": 2,
+    "downloads": 258,
+    "preview": "https://cdn.freesound.org/previews/520/520194_6767177-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "train": {
+  "ar": "قطار",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 71778,
+    "name": "Steam Whistle.mp3",
+    "user": "Bidone",
+    "url": "https://freesound.org/people/Bidone/sounds/71778/",
+    "dur": 3.2,
+    "rating": 4.474489795918367,
+    "ratings": 98,
+    "downloads": 9535,
+    "preview": "https://cdn.freesound.org/previews/71/71778_706955-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 9922,
+    "name": "steam_locomotive_close.aif",
+    "user": "Heigh-hoo",
+    "url": "https://freesound.org/people/Heigh-hoo/sounds/9922/",
+    "dur": 11.7,
+    "rating": 4.067901234567901,
+    "ratings": 81,
+    "downloads": 3968,
+    "preview": "https://cdn.freesound.org/previews/9/9922_21830-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 591841,
+    "name": "Train Horn 28 (Whistle-Like).mp3",
+    "user": "FunWithSound",
+    "url": "https://freesound.org/people/FunWithSound/sounds/591841/",
+    "dur": 7.0,
+    "rating": 4.72,
+    "ratings": 25,
+    "downloads": 1887,
+    "preview": "https://cdn.freesound.org/previews/591/591841_6456158-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "tractor": {
+  "ar": "جرار",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 707745,
+    "name": "tractor engine on",
+    "user": "lauderson",
+    "url": "https://freesound.org/people/lauderson/sounds/707745/",
+    "dur": 1.3,
+    "rating": 4.846153846153846,
+    "ratings": 13,
+    "downloads": 211,
+    "preview": "https://cdn.freesound.org/previews/707/707745_9745622-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 339167,
+    "name": "Tractor whirring",
+    "user": "vonis22",
+    "url": "https://freesound.org/people/vonis22/sounds/339167/",
+    "dur": 4.3,
+    "rating": 4.454545454545454,
+    "ratings": 11,
+    "downloads": 1481,
+    "preview": "https://cdn.freesound.org/previews/339/339167_1906450-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 707744,
+    "name": "tractor engine start",
+    "user": "lauderson",
+    "url": "https://freesound.org/people/lauderson/sounds/707744/",
+    "dur": 2.0,
+    "rating": 4.545454545454546,
+    "ratings": 11,
+    "downloads": 217,
+    "preview": "https://cdn.freesound.org/previews/707/707744_9745622-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "airplane": {
+  "ar": "طائرة",
+  "max": 3.5,
+  "choices": [
+   {
+    "id": 145365,
+    "name": "Low Airplane Fly By",
+    "user": "Snipperbes",
+    "url": "https://freesound.org/people/Snipperbes/sounds/145365/",
+    "dur": 13.1,
+    "rating": 4.478260869565218,
+    "ratings": 23,
+    "downloads": 2777,
+    "preview": "https://cdn.freesound.org/previews/145/145365_1058441-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 707869,
+    "name": "Airplane passes out 1",
+    "user": "NoteSwiper",
+    "url": "https://freesound.org/people/NoteSwiper/sounds/707869/",
+    "dur": 10.0,
+    "rating": 4.818181818181818,
+    "ratings": 22,
+    "downloads": 1305,
+    "preview": "https://cdn.freesound.org/previews/707/707869_12340115-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 392486,
+    "name": "Plane flying overhead.wav",
+    "user": "gpag1",
+    "url": "https://freesound.org/people/gpag1/sounds/392486/",
+    "dur": 13.7,
+    "rating": 4.636363636363637,
+    "ratings": 22,
+    "downloads": 1520,
+    "preview": "https://cdn.freesound.org/previews/392/392486_3268195-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "helicopter": {
+  "ar": "طائرة مروحية",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 232818,
+    "name": "helicopter.wav",
+    "user": "lezaarth",
+    "url": "https://freesound.org/people/lezaarth/sounds/232818/",
+    "dur": 8.3,
+    "rating": 4.340909090909091,
+    "ratings": 44,
+    "downloads": 4298,
+    "preview": "https://cdn.freesound.org/previews/232/232818_2023214-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 497848,
+    "name": "Helicopter Sound",
+    "user": "amaida1",
+    "url": "https://freesound.org/people/amaida1/sounds/497848/",
+    "dur": 10.6,
+    "rating": 4.555555555555555,
+    "ratings": 27,
+    "downloads": 1843,
+    "preview": "https://cdn.freesound.org/previews/497/497848_10660020-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 88464,
+    "name": "Helicoptere.wav",
+    "user": "davidou",
+    "url": "https://freesound.org/people/davidou/sounds/88464/",
+    "dur": 2.9,
+    "rating": 3.761904761904762,
+    "ratings": 21,
+    "downloads": 1184,
+    "preview": "https://cdn.freesound.org/previews/88/88464_1254234-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "boat": {
+  "ar": "بوق سفينة",
+  "max": 3.0,
+  "choices": [
+   {
+    "id": 328541,
+    "name": "Deep Horn",
+    "user": "Vendarro",
+    "url": "https://freesound.org/people/Vendarro/sounds/328541/",
+    "dur": 10.8,
+    "rating": 4.542056074766355,
+    "ratings": 107,
+    "downloads": 10663,
+    "preview": "https://cdn.freesound.org/previews/328/328541_4519159-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 346108,
+    "name": "Boat Horn",
+    "user": "PearceWilsonKing",
+    "url": "https://freesound.org/people/PearceWilsonKing/sounds/346108/",
+    "dur": 4.2,
+    "rating": 4.493975903614458,
+    "ratings": 83,
+    "downloads": 9581,
+    "preview": "https://cdn.freesound.org/previews/346/346108_3906011-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 507471,
+    "name": "Long Distant Foghorn.aiff",
+    "user": "Danjocross",
+    "url": "https://freesound.org/people/Danjocross/sounds/507471/",
+    "dur": 8.2,
+    "rating": 5.0,
+    "ratings": 40,
+    "downloads": 1696,
+    "preview": "https://cdn.freesound.org/previews/507/507471_2977885-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "bike_bell": {
+  "ar": "جرس دراجة",
+  "max": 1.5,
+  "choices": [
+   {
+    "id": 378911,
+    "name": "bell.wav",
+    "user": "13gkopeckak",
+    "url": "https://freesound.org/people/13gkopeckak/sounds/378911/",
+    "dur": 4.6,
+    "rating": 4.725,
+    "ratings": 40,
+    "downloads": 4055,
+    "preview": "https://cdn.freesound.org/previews/378/378911_7026513-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 383631,
+    "name": "bicycle-bell_19.wav",
+    "user": "newagesoup",
+    "url": "https://freesound.org/people/newagesoup/sounds/383631/",
+    "dur": 3.4,
+    "rating": 4.931034482758621,
+    "ratings": 29,
+    "downloads": 1171,
+    "preview": "https://cdn.freesound.org/previews/383/383631_4067257-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 81875,
+    "name": "Bike Bell.wav",
+    "user": "bsumusictech",
+    "url": "https://freesound.org/people/bsumusictech/sounds/81875/",
+    "dur": 1.8,
+    "rating": 4.172413793103448,
+    "ratings": 29,
+    "downloads": 3507,
+    "preview": "https://cdn.freesound.org/previews/81/81875_791247-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "kick": {
+  "ar": "طبل كبير",
+  "max": 1.0,
+  "choices": [
+   {
+    "id": 339437,
+    "name": "super low bass hit kick drum wAv",
+    "user": "phluidbox",
+    "url": "https://freesound.org/people/phluidbox/sounds/339437/",
+    "dur": 0.3,
+    "rating": 4.6,
+    "ratings": 30,
+    "downloads": 2613,
+    "preview": "https://cdn.freesound.org/previews/339/339437_2908654-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 410149,
+    "name": "Kick Drum",
+    "user": "Poligonstudio",
+    "url": "https://freesound.org/people/Poligonstudio/sounds/410149/",
+    "dur": 1.0,
+    "rating": 4.344827586206897,
+    "ratings": 29,
+    "downloads": 2576,
+    "preview": "https://cdn.freesound.org/previews/410/410149_7383104-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 132584,
+    "name": "Kick Drum E-1",
+    "user": "Rob10",
+    "url": "https://freesound.org/people/Rob10/sounds/132584/",
+    "dur": 0.7,
+    "rating": 4.4375,
+    "ratings": 16,
+    "downloads": 1741,
+    "preview": "https://cdn.freesound.org/previews/132/132584_2409787-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "snare": {
+  "ar": "طبل صغير",
+  "max": 1.0,
+  "choices": [
+   {
+    "id": 165209,
+    "name": "Rpeople_Snare1.wav",
+    "user": "rhythmpeople",
+    "url": "https://freesound.org/people/rhythmpeople/sounds/165209/",
+    "dur": 0.5,
+    "rating": 4.583333333333333,
+    "ratings": 12,
+    "downloads": 2817,
+    "preview": "https://cdn.freesound.org/previews/165/165209_2997898-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 614402,
+    "name": "SNARE_natural_full_strong_hit_1.wav",
+    "user": "jannevse",
+    "url": "https://freesound.org/people/jannevse/sounds/614402/",
+    "dur": 0.6,
+    "rating": 4.857142857142857,
+    "ratings": 7,
+    "downloads": 220,
+    "preview": "https://cdn.freesound.org/previews/614/614402_5819399-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 434861,
+    "name": "Snare-0001.wav",
+    "user": "mikobuntu",
+    "url": "https://freesound.org/people/mikobuntu/sounds/434861/",
+    "dur": 1.1,
+    "rating": 4.714285714285714,
+    "ratings": 7,
+    "downloads": 300,
+    "preview": "https://cdn.freesound.org/previews/434/434861_1428489-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "cymbal": {
+  "ar": "صنج",
+  "max": 2.5,
+  "choices": [
+   {
+    "id": 264532,
+    "name": "crash - china cymbal 1.wav",
+    "user": "Logicogonist",
+    "url": "https://freesound.org/people/Logicogonist/sounds/264532/",
+    "dur": 3.2,
+    "rating": 4.214285714285714,
+    "ratings": 28,
+    "downloads": 5029,
+    "preview": "https://cdn.freesound.org/previews/264/264532_3797507-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 545240,
+    "name": "China Trash Cymbal",
+    "user": "Sassaby",
+    "url": "https://freesound.org/people/Sassaby/sounds/545240/",
+    "dur": 6.2,
+    "rating": 4.882352941176471,
+    "ratings": 17,
+    "downloads": 672,
+    "preview": "https://cdn.freesound.org/previews/545/545240_2771755-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 807998,
+    "name": "crash Zildjian 16 inches bassized very long",
+    "user": "Logicogonist",
+    "url": "https://freesound.org/people/Logicogonist/sounds/807998/",
+    "dur": 5.6,
+    "rating": 3.6,
+    "ratings": 15,
+    "downloads": 403,
+    "preview": "https://cdn.freesound.org/previews/807/807998_3797507-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "tambourine": {
+  "ar": "دف",
+  "max": 1.2,
+  "choices": [
+   {
+    "id": 148933,
+    "name": "Tambourine Hit.wav",
+    "user": "HUMANOISEMAKER",
+    "url": "https://freesound.org/people/HUMANOISEMAKER/sounds/148933/",
+    "dur": 1.4,
+    "rating": 4.421052631578948,
+    "ratings": 19,
+    "downloads": 2992,
+    "preview": "https://cdn.freesound.org/previews/148/148933_2259717-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 219266,
+    "name": "Tambourine_Single_Hit_1.wav",
+    "user": "radiopassiveboy",
+    "url": "https://freesound.org/people/radiopassiveboy/sounds/219266/",
+    "dur": 1.2,
+    "rating": 4.785714285714286,
+    "ratings": 14,
+    "downloads": 3692,
+    "preview": "https://cdn.freesound.org/previews/219/219266_170215-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 78988,
+    "name": "hometambsample.wav",
+    "user": "snowdaymusic",
+    "url": "https://freesound.org/people/snowdaymusic/sounds/78988/",
+    "dur": 0.7,
+    "rating": 4.6,
+    "ratings": 15,
+    "downloads": 1711,
+    "preview": "https://cdn.freesound.org/previews/78/78988_642174-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ }
+}

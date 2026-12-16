@@ -170,6 +170,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
         Sound.noise({ dur: 0.09, vol: v * 0.9, freq: 320, type: 'lowpass' });
       }
       function whistle(long) {
+        if (long && App.SFX.play('train', { vol: 0.8 })) return; // the real steam whistle when the train leaves
         const parts = long ? [[0, 0.32], [0.45, 0.75]] : [[0, 0.3]];
         parts.forEach(([dl, d]) => {
           [740, 932, 1109].forEach((f) => Sound.tone({ freq: f, dur: d, vol: 0.08, attack: 0.04, delay: dl, slide: f * 1.02 }));

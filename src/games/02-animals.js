@@ -14,27 +14,27 @@
 `);
 
   const ANIMALS = [
-    { e: '🐱', n: 'القطة', f: 1, s: 'مياو مياو' },
-    { e: '🐶', n: 'الكلب', s: 'هاو هاو' },
-    { e: '🐮', n: 'البقرة', f: 1, s: 'مووو' },
-    { e: '🦁', n: 'الأسد', s: 'غرررر' },
-    { e: '🐑', n: 'الخروف', s: 'مااااء' },
-    { e: '🦆', n: 'البطة', f: 1, s: 'كواك كواك' },
-    { e: '🐔', n: 'الدجاجة', f: 1, s: 'كاك كاك' },
-    { e: '🐸', n: 'الضفدع', s: 'نق نق' },
-    { e: '🐘', n: 'الفيل', s: 'بووووو' },
-    { e: '🐴', n: 'الحصان', s: 'هيهيهي' },
-    { e: '🐵', n: 'القرد', s: 'أو أو آ آ' },
-    { e: '🐝', n: 'النحلة', f: 1, s: 'بززززز' },
-    { e: '🦉', n: 'البومة', f: 1, s: 'هوو هوو' },
-    { e: '🐯', n: 'النمر', s: 'غرررر' },
+    { e: '🐱', n: 'القطة', x: 'cat', f: 1, s: 'مياو مياو' },
+    { e: '🐶', n: 'الكلب', x: 'dog', s: 'هاو هاو' },
+    { e: '🐮', n: 'البقرة', x: 'cow', f: 1, s: 'مووو' },
+    { e: '🦁', n: 'الأسد', x: 'lion', s: 'غرررر' },
+    { e: '🐑', n: 'الخروف', x: 'sheep', s: 'مااااء' },
+    { e: '🦆', n: 'البطة', x: 'duck', f: 1, s: 'كواك كواك' },
+    { e: '🐔', n: 'الدجاجة', x: 'hen', f: 1, s: 'كاك كاك' },
+    { e: '🐸', n: 'الضفدع', x: 'frog', s: 'نق نق' },
+    { e: '🐘', n: 'الفيل', x: 'elephant', s: 'بووووو' },
+    { e: '🐴', n: 'الحصان', x: 'horse', s: 'هيهيهي' },
+    { e: '🐵', n: 'القرد', x: 'monkey', s: 'أو أو آ آ' },
+    { e: '🐝', n: 'النحلة', x: 'bee', f: 1, s: 'بززززز' },
+    { e: '🦉', n: 'البومة', x: 'owl', f: 1, s: 'هوو هوو' },
+    { e: '🐯', n: 'النمر', x: 'lion', s: 'غرررر' },
     { e: '🐰', n: 'الأرنب' },
     { e: '🦒', n: 'الزرافة', f: 1 },
     { e: '🐧', n: 'البطريق' },
     { e: '🐢', n: 'السلحفاة', f: 1 },
     { e: '🐟', n: 'السمكة', f: 1, s: 'بلب بلب' },
     { e: '🐪', n: 'الجمل' },
-    { e: '🐻', n: 'الدب', s: 'غرر' },
+    { e: '🐻', n: 'الدب', x: 'lion', s: 'غرر' },
     { e: '🦓', n: 'الحمار الوحشي' },
     { e: '🐊', n: 'التمساح' },
     { e: '🦋', n: 'الفراشة', f: 1 },
@@ -102,21 +102,22 @@
           const p = App.center(c.getBoundingClientRect());
           Sound.good();
           FX.burst(p.x, p.y, { count: 30 });
-          g.say(a.s ? `${a.s}! نعم، ${a.n}!` : `نعم! ${a.n}! ${g.cheer()}`);
+          // the animal's real cry first, then its name
+          const d = g.sound(a.x, () => g.say(App.SFX.has(a.x) || !a.s ? `نعم! ${a.n}! ${g.cheer()}` : `${a.s}! نعم، ${a.n}!`));
           g.progress(streak, SET);
           if (streak >= SET) {
             streak = 0;
-            g.timeout(() => g.celebrate({ emoji: a.e, then: () => { g.progress(0, SET); next(); } }), 1600);
+            g.timeout(() => g.celebrate({ emoji: a.e, then: () => { g.progress(0, SET); next(); } }), 1600 + d * 1000);
           } else {
-            g.timeout(next, 2300);
+            g.timeout(next, 2300 + d * 1000);
           }
         } else {
           wrong++;
           App.anim(c, 'shake', 550);
           Sound.oops();
           const w = a.f ? 'هذه' : 'هذا';
-          g.say(a.s ? `${w} ${a.n}، ${a.s}` : `${w} ${a.n}`);
-          askT = g.timeout(ask, 1900);
+          const d = g.sound(a.x, () => g.say(App.SFX.has(a.x) || !a.s ? `${w} ${a.n}` : `${w} ${a.n}، ${a.s}`));
+          askT = g.timeout(ask, 1900 + d * 1000);
           if (wrong >= 2) {
             const t = cards.find((o) => o.a === target);
             if (t) t.c.classList.add('pulse');

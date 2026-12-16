@@ -331,6 +331,50 @@
   })();
   App.Voice = Voice;
 
+  // ---------- real recorded sounds (sfx/): animals, vehicles, drums ----------
+  // App.SFX.play(name) starts a recording and returns its length in seconds, or 0 when there is no
+  // recording (the caller then uses its synthesised sound). Lengths come from sfx/index.json so a game
+  // can time the next phrase without waiting.
+  const SFX = (() => {
+    let list = null;
+    const bufs = new Map();
+    fetch('sfx/index.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && j.files) list = j.files; })
+      .catch(() => {});
+    const has = (name) => !!(list && list[name]);
+    function load(name) {
+      if (bufs.has(name)) return bufs.get(name);
+      const c = Sound.ensure();
+      const p = fetch('sfx/' + list[name].f)
+        .then((r) => { if (!r.ok) throw new Error('sfx ' + r.status); return r.arrayBuffer(); })
+        .then((ab) => new Promise((res, rej) => c.decodeAudioData(ab, res, rej)));
+      p.catch(() => bufs.delete(name));
+      bufs.set(name, p);
+      return p;
+    }
+    function play(name, opts = {}) {
+      if (!has(name) || Sound.muted) return 0;
+      const { vol = 1, rate = 1, delay = 0 } = opts;
+      load(name).then((buf) => {
+        const c = Sound.ctx;
+        if (!c || Sound.muted) return;
+        try {
+          const src = c.createBufferSource(), gn = c.createGain();
+          src.buffer = buf;
+          src.playbackRate.value = rate;
+          gn.gain.value = vol;
+          src.connect(gn); gn.connect(Sound.out());
+          src.start(c.currentTime + delay + 0.01);
+        } catch (e) {}
+      }).catch(() => {});
+      return list[name].d / rate + delay;
+    }
+    function preload() { if (list) Object.keys(list).forEach((n) => load(n).catch(() => {})); }
+    return { has, play, preload };
+  })();
+  App.SFX = SFX;
+
   // ---------- particle effects on one overlay canvas ----------
   const FX = (() => {
     let cv, c, W = 0, H = 0, dpr = 1, running = false, last = 0;
@@ -647,6 +691,12 @@
       this.on(window, 'resize', () => { if (id) this.clear(id); id = this.timeout(fn, 200); });
     }
     say(text, o) { if (this.alive) Voice.say(text, o); }
+    // play a real recording (App.SFX) and call `then` once it has finished; returns its length (0 = none)
+    sound(name, then, opts) {
+      const d = name ? App.SFX.play(name, opts) : 0;
+      if (then) this.timeout(then, d ? d * 1000 + 120 : 0);
+      return d;
+    }
     // calls fn after `ms` of no activity (and again every `ms` while idle); returns poke() to reset
     idle(ms, fn) {
       let id = null;
