@@ -39,6 +39,14 @@
           armMax *= 1 - Math.min(1, dt * 0.05);
           const arm = Math.max(sw * 1.25, Math.min(sw * 1.8, armMax));
           t = { x: S.sh.mid.x, y: S.sh.mid.y + sw * 0.1, rx: sw * 0.5 + arm * 0.92, ry: arm * 0.92, r: Math.max(m * 0.05, Math.min(m * 0.1, sw * 0.3)) };
+          // several children: one wide arc around the whole group, so each can reach the animals at their side
+          const G = S.people.filter((P) => P.ok && P.sh && P.sh.mid);
+          if (G.length > 1) {
+            const xs = G.map((P) => P.sh.mid.x), lo = Math.min(...xs), hi = Math.max(...xs);
+            const ys = G.map((P) => P.sh.mid.y), big = Math.max(...G.map((P) => P.sh.w));
+            t.x = (lo + hi) / 2; t.y = ys.reduce((a, b) => a + b, 0) / ys.length + big * 0.1;
+            t.rx = (hi - lo) / 2 + big * 0.5 + arm * 0.92;
+          }
         } else t = { x: S.W / 2, y: S.H * 0.76, rx: S.W * 0.4, ry: S.H * 0.46, r: m * 0.075 };
         // keep the whole arc on the screen: near an edge it first narrows (to 70 %), then slides inwards;
         // under the top of the screen it first flattens (to 60 %), then slides down
@@ -90,7 +98,7 @@
         onFrame(dt, S, ctx, now) {
           place(S, dt);
           if (S.mode === 'pose' && S.ok && S.sh && S.sh.mid) {
-            const edge = S.sh.mid.x < S.W * 0.25 || S.sh.mid.x > S.W * 0.75;
+            const edge = S.people.length < 2 && (S.sh.mid.x < S.W * 0.25 || S.sh.mid.x > S.W * 0.75);
             offT = edge ? offT + dt : 0;
             if (offT > 4 && now - offSaid > 15000) { offSaid = now; g.say('تعال إلى الوسط!'); }
           }

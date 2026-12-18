@@ -110,7 +110,8 @@
     cat: 'camera',
     rank: 3,
     start(g) {
-      let idx = 0, cool = 0, wasUp = false, changes = 0, shown = 0;
+      let idx = 0, cool = 0, changes = 0, shown = 0;
+      const wasUp = new Map();
       const ask = el('button', 'mo-ask', '<span class="ic">✋</span><span class="t">ارفع يدك!</span>');
       g.root.append(ask);
       ask.addEventListener('click', () => { Sound.tap(); nextItem(); });
@@ -139,8 +140,9 @@
         onFrame(dt, S, ctx) {
           cool = Math.max(0, cool - dt);
           shown += dt;
-          const L = S.lm, eL = L[2], eR = L[5], nose = L[0];
-          if (S.ok && eL && eR && nose) {
+          (S.mode === 'pose' ? S.people : []).forEach((P) => {
+          const L = P.lm, eL = L[2], eR = L[5], nose = L[0];
+          if (P.ok && eL && eR && nose) {
             const u = Math.max(8, Math.hypot(eR.x - eL.x, eR.y - eL.y));
             const ang = Math.atan2(eR.y - eL.y, eR.x - eL.x);
             ctx.save();
@@ -152,10 +154,15 @@
             ITEMS[idx].draw(ctx, u);
             ctx.restore();
           }
-          // a raised hand (not held up) changes the accessory
-          const up = !!S.is.handUp;
-          if (up && !wasUp) nextItem();
-          wasUp = up;
+          });
+          // a raised hand (not held up) changes the accessory — anyone's
+          let raised = false;
+          (S.mode === 'pose' ? S.people : []).forEach((P) => {
+            const up = !!(P.is && P.is.handUp);
+            if (up && !wasUp.get(P.pid)) raised = true;
+            wasUp.set(P.pid, up);
+          });
+          if (raised) nextItem();
           if (S.touches.length && cool <= 0) nextItem();
         },
       });

@@ -23,7 +23,8 @@
     cat: 'camera',
     rank: 8,
     start(g) {
-      let T = null, last = null, side = 0, hold = 0, done = 0, busy = false, pulse = 0;
+      let T = null, last = null, side = 0, done = 0, busy = false, pulse = 0;
+      const holds = new Map(); // each child's own touch
       const ask = el('button', 'mo-ask', '<span class="ic">👆</span><span class="t"></span>');
       g.root.append(ask);
       ask.addEventListener('click', () => { Sound.tap(); if (T) g.say(T.say); });
@@ -33,7 +34,7 @@
         T = pick(ok.length ? ok : PARTS.filter((p) => p.k === 'head' || p.act));
         last = T;
         side = Math.random() < 0.5 ? 0 : 1;
-        hold = 0; busy = false;
+        holds.clear(); busy = false;
         ask.querySelector('.ic').textContent = T.act === 'up' ? '🙌' : T.act === 'clap' ? '👏' : '👆';
         ask.querySelector('.t').textContent = T.say;
         g.say(T.say);
@@ -65,15 +66,19 @@
             if ((T.act === 'up' && S.is.up) || (T.act === 'clap' && S.events.clap)) win(S, S.W / 2, S.H * 0.35);
             return;
           }
-          const p = T.at(S, side);
+          let won = null;
+          S.people.forEach((P) => {
+          if (won || !P.ok) return;
+          const p = T.at(P, side);
           if (!p) return;
-          const R = S.scale * T.r;
-          const near = S.hands.some((h) => Math.hypot(h.x - p.x, h.y - p.y) < R * 1.1);
-          hold = near ? hold + dt : Math.max(0, hold - dt * 2);
+          const R = P.scale * T.r;
+          const near = P.hands.some((h) => Math.hypot(h.x - p.x, h.y - p.y) < R * 1.1);
+          const hold = near ? (holds.get(P.pid) || 0) + dt : Math.max(0, (holds.get(P.pid) || 0) - dt * 2);
+          holds.set(P.pid, hold);
           // the glowing target on the child's body
           const s = R * (1 + 0.12 * Math.sin(pulse * 6));
           ctx.save();
-          ctx.lineWidth = Math.max(5, S.scale * 0.05);
+          ctx.lineWidth = Math.max(5, P.scale * 0.05);
           ctx.strokeStyle = near ? 'rgba(255,230,90,.95)' : 'rgba(255,255,255,.95)';
           ctx.shadowColor = near ? '#ffd23f' : '#ff8fd1';
           ctx.shadowBlur = 18;
@@ -83,7 +88,9 @@
             ctx.beginPath(); ctx.arc(p.x, p.y, s + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, hold / 0.3)); ctx.stroke();
           }
           ctx.restore();
-          if (hold >= 0.3) win(S, p.x, p.y);
+          if (hold >= 0.3) won = p;
+          });
+          if (won) win(S, won.x, won.y);
         },
       });
       const poke = g.idle(9000, () => { if (T && !busy && cam.mode === 'pose') g.say(T.say); });
