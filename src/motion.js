@@ -46,6 +46,20 @@
     if (stopTimer) clearTimeout(stopTimer);
     stopTimer = setTimeout(() => { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; stopTimer = null; }, 15000);
   }
+  // keep the screen on while a camera game runs: the child plays without touching it (often watching a TV the
+  // iPad is mirrored to), so auto-lock would otherwise switch the screen, and the camera, off mid-game
+  let wakeLock = null, wakeWanted = false;
+  async function keepAwake(on) {
+    wakeWanted = on;
+    try {
+      if (on && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+        const l = await navigator.wakeLock.request('screen');
+        if (!wakeWanted) { l.release(); return; }
+        wakeLock = l;
+        l.addEventListener('release', () => { if (wakeLock === l) wakeLock = null; });
+      } else if (!on && wakeLock) { const l = wakeLock; wakeLock = null; await l.release(); }
+    } catch (e) {}
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
   });
@@ -187,6 +201,7 @@
         App.Motion._granted = true;
         wrap.classList.remove('nocam');
         mode = 'motion';
+        keepAwake(true);
         message('loading');
         // the first time, wait for the body tracker (it loads once, then is instant); never more than 9 s
         const tracked = await Promise.race([loadTracker().then(() => true, () => false), new Promise((r) => setTimeout(() => r(null), 9000))]);
@@ -488,7 +503,7 @@
     layout();
     g.onResize(layout);
     const prev = g.cleanup;
-    g.cleanup = () => { if (prev) prev(); video.srcObject = null; if (!sim) releaseCamera(); };
+    g.cleanup = () => { if (prev) prev(); video.srcObject = null; keepAwake(false); if (!sim) releaseCamera(); };
 
     // first time: a big start button (also needed so iOS asks for the camera from a tap)
     if (sim) { wrap.classList.add('nocam'); begin(); }
