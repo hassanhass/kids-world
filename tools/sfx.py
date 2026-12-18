@@ -60,6 +60,11 @@ SOUNDS = {
     "tom": (["tom drum one shot", "tom hit"], 1.2, "طبل متوسط"),
     "cymbal": (["crash cymbal one shot", "crash cymbal"], 2.5, "صنج"),
     "tambourine": (["tambourine hit", "tambourine shake"], 1.2, "دف"),
+    "squeak": (["squeaky toy", "rubber toy squeak", "dog toy squeak"], 0.8, "صرير لعبة مطاطية"),
+    "slime": (["slime squish", "slime squelch", "squelch"], 0.6, "سلايم"),
+    "popit": (["pop it fidget", "pop it toy", "silicone pop"], 0.35, "فقاعة بوب إت"),
+    "bubblewrap": (["bubble wrap pop", "bubble wrap single"], 0.3, "فقاعة تغليف"),
+    "dough": (["play dough squish", "dough squish", "clay squish"], 0.6, "عجين"),
 }
 
 
@@ -90,6 +95,11 @@ RULES = {
     "kick": (["kick", "bass drum"], DRUM_BAN), "snare": (["snare"], DRUM_BAN),
     "tom": (["tom"], DRUM_BAN + ["tomato", "tomb", "custom", "bottom", "atom"]),
     "cymbal": (["cymbal", "crash"], DRUM_BAN + ["car crash", "glass"]), "tambourine": (["tambourine"], DRUM_BAN),
+    "squeak": (["squeak"], ["door", "shoe", "floor", "mouse", "brake", "chair", "bed", "loop", "music", "hinge", "wood"]),
+    "slime": (["slime", "squelch", "squish"], ["monster", "zombie", "gore", "body", "loop", "music", "foot", "mud walk"]),
+    "popit": (["pop it", "popit", "fidget"], ["music", "loop"]),
+    "bubblewrap": (["bubble wrap", "bubblewrap"], ["loop", "music", "many", "lots", "sequence"]),
+    "dough": (["dough", "clay", "plasticine", "squish"], ["bread", "kneading machine", "monster", "gore", "loop", "music"]),
 }
 
 

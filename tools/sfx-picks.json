@@ -1276,5 +1276,89 @@
     "license": "http://creativecommons.org/publicdomain/zero/1.0/"
    }
   ]
+ },
+ "squeak": {
+  "ar": "صرير لعبة مطاطية",
+  "max": 0.8,
+  "choices": [
+   {
+    "id": 468443,
+    "name": "Squeaky Toy #1",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/468443/",
+    "dur": 0.4,
+    "rating": 4.755102040816326,
+    "ratings": 98,
+    "downloads": 6137,
+    "preview": "https://cdn.freesound.org/previews/468/468443_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 24731,
+    "name": "SQUEAK3.WAV",
+    "user": "propthis",
+    "url": "https://freesound.org/people/propthis/sounds/24731/",
+    "dur": 0.9,
+    "rating": 4.422297297297297,
+    "ratings": 148,
+    "downloads": 9406,
+    "preview": "https://cdn.freesound.org/previews/24/24731_167020-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 24730,
+    "name": "SQUEAK2.WAV",
+    "user": "propthis",
+    "url": "https://freesound.org/people/propthis/sounds/24730/",
+    "dur": 0.9,
+    "rating": 4.394736842105263,
+    "ratings": 57,
+    "downloads": 2616,
+    "preview": "https://cdn.freesound.org/previews/24/24730_167020-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
+ },
+ "dough": {
+  "ar": "عجين",
+  "max": 0.6,
+  "choices": [
+   {
+    "id": 445109,
+    "name": "Mud Splat",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/445109/",
+    "dur": 0.4,
+    "rating": 4.699186991869919,
+    "ratings": 123,
+    "downloads": 15333,
+    "preview": "https://cdn.freesound.org/previews/445/445109_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 445117,
+    "name": "Cartoon Splat",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/445117/",
+    "dur": 0.5,
+    "rating": 4.62962962962963,
+    "ratings": 108,
+    "downloads": 9978,
+    "preview": "https://cdn.freesound.org/previews/445/445117_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   },
+   {
+    "id": 445118,
+    "name": "Cartoon - Splat!",
+    "user": "Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/445118/",
+    "dur": 0.8,
+    "rating": 4.684210526315789,
+    "ratings": 57,
+    "downloads": 4952,
+    "preview": "https://cdn.freesound.org/previews/445/445118_9159316-hq.mp3",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/"
+   }
+  ]
  }
 }
