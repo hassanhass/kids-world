@@ -70,7 +70,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .cat .lb{font-weight:800;font-size:clamp(12px,2vmin,19px);line-height:1.5;color:var(--ink);white-space:nowrap;background:rgba(255,255,255,.8);padding:0 .6em;border-radius:999px;transition:background .2s,color .2s}
 .cat.on .ic{background:var(--cc);transform:scale(1.12);box-shadow:0 0 0 .6vmin #fff,0 .7vmin 0 .6vmin rgba(42,34,87,.2)}
 .cat.on .lb{background:var(--cc);color:#fff}
-@media (max-width:640px){.cat .lb{display:none}}
+@media (max-width:940px){.cat .lb{display:none}}
 .home-top .logo{font-size:clamp(28px,6.4vmin,60px)}
 .grid{flex:1;min-height:0;display:grid;gap:2.6vmin;justify-content:center;align-content:center}
 .tile{position:relative;min-width:0;min-height:0;border-radius:clamp(18px,4vmin,38px);background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 1vmin 0 var(--c3),0 2vmin 3vmin rgba(42,34,87,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;transition:transform .12s,box-shadow .12s}

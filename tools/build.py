@@ -20,7 +20,7 @@ FONTS = (
 
 css = (SRC / "style.css").read_text(encoding="utf-8")
 body = (SRC / "body.html").read_text(encoding="utf-8")
-js_parts = [SRC / "core.js", SRC / "squish.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
+js_parts = [SRC / "core.js", SRC / "squish.js", SRC / "motion.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
 js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts)
 assert "</script" not in js.lower(), "script text must not contain a closing script tag"
 
@@ -94,6 +94,7 @@ manifest = {
 sw = f"""// Offline cache for {NAME} — version {version} (voice clips are cached as they are used)
 const CACHE = 'kids-world-{version}';
 const VOICE = 'kids-voice'; // clips are content-named, so they survive app updates
+const ML = 'kids-ml'; // body-tracking library and model (pinned versions)
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {{
@@ -105,7 +106,7 @@ self.addEventListener('install', (e) => {{
 self.addEventListener('activate', (e) => {{
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE && k !== ML).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 }});
@@ -129,6 +130,10 @@ self.addEventListener('fetch', (e) => {{
       if (res.ok) {{ const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }}
       return res;
     }}).catch(() => caches.match(key)));
+    return;
+  }}
+  if (/^https:\\/\\/(cdn\\.jsdelivr\\.net\\/npm\\/@mediapipe\\/tasks-vision@|storage\\.googleapis\\.com\\/mediapipe-models\\/)/.test(req.url)) {{
+    e.respondWith(cacheFirst(req, ML));
     return;
   }}
   if (url.origin === location.origin && /\\/(voice|sfx)\\/[^/]+\\.mp3$/.test(url.pathname)) {{

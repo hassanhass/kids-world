@@ -89,7 +89,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .cat .lb{font-weight:800;font-size:clamp(12px,2vmin,19px);line-height:1.5;color:var(--ink);white-space:nowrap;background:rgba(255,255,255,.8);padding:0 .6em;border-radius:999px;transition:background .2s,color .2s}
 .cat.on .ic{background:var(--cc);transform:scale(1.12);box-shadow:0 0 0 .6vmin #fff,0 .7vmin 0 .6vmin rgba(42,34,87,.2)}
 .cat.on .lb{background:var(--cc);color:#fff}
-@media (max-width:640px){.cat .lb{display:none}}
+@media (max-width:940px){.cat .lb{display:none}}
 .home-top .logo{font-size:clamp(28px,6.4vmin,60px)}
 .grid{flex:1;min-height:0;display:grid;gap:2.6vmin;justify-content:center;align-content:center}
 .tile{position:relative;min-width:0;min-height:0;border-radius:clamp(18px,4vmin,38px);background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 1vmin 0 var(--c3),0 2vmin 3vmin rgba(42,34,87,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;transition:transform .12s,box-shadow .12s}
@@ -1684,6 +1684,455 @@ void main(){
   }
 
   App.Squish = { create, thumb, collection, P, MATS };
+})();
+
+/* عالم الصغار — camera engine (App.Motion).
+   A mirror view of the child, body tracking (MediaPipe Pose, which runs on the device: the picture never
+   leaves it), and a cheap motion map (frame difference) that works even before the tracker has loaded.
+   Every frame a game gets the child's hands, head, shoulders, hips, knees… in screen pixels, plus ready
+   moves: jump, crouch, arms up, arms wide, clap, flap, standing still. Without a camera the games can be
+   played by touch: fingers act as hands. */
+(function () {
+  const { el, Sound, Voice } = App;
+  const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const GW = 64, GH = 48; // motion map size
+
+  App.style(`
+.mo-wrap{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,#5b3fa8 0,#2a1d63 70%);touch-action:none}
+.mo-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:saturate(1.15) contrast(1.04) brightness(1.06)}
+.mo-wrap.nocam .mo-video{display:none}
+.mo-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mo-frame{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1.2vmin rgba(255,255,255,.55),inset 0 0 8vmin rgba(42,34,87,.35)}
+.mo-msg{position:absolute;z-index:20;left:50%;top:55%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1.4vmin;padding:2.4vmin 4vmin;border-radius:5vmin;background:rgba(255,255,255,.94);box-shadow:0 1.4vmin 0 rgba(42,34,87,.18),0 3vmin 6vmin rgba(42,34,87,.25);text-align:center;max-width:86%;pointer-events:auto}
+.mo-msg .ic{font-size:clamp(54px,13vmin,120px);line-height:1;animation:mo-bob 1.6s ease-in-out infinite}
+.mo-msg .tx{font-weight:800;font-size:clamp(20px,4.6vmin,40px);line-height:1.35;color:#2a2257}
+.mo-msg .note{font-weight:500;font-size:clamp(12px,2vmin,17px);line-height:1.6;color:#5a5480;max-width:34em}
+.mo-msg .row{display:flex;gap:2vmin;flex-wrap:wrap;justify-content:center}
+.mo-btn{min-width:clamp(120px,24vmin,220px);padding:.35em 1em;border-radius:999px;font-weight:800;font-size:clamp(20px,4.4vmin,38px);color:#fff;background:radial-gradient(circle at 35% 30%,#9dffbf,#2fd16b 55%,#169c48);box-shadow:0 1vmin 0 #0f7a37}
+.mo-btn.alt{background:radial-gradient(circle at 35% 30%,#ffe1a8,#ffb03a 55%,#d07d12);box-shadow:0 1vmin 0 #a35e08}
+.mo-btn:active{transform:translateY(.6vmin)}
+@keyframes mo-bob{50%{transform:translateY(-1.2vmin) scale(1.06)}}
+.mo-ask{position:absolute;z-index:6;top:var(--top);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.4em;white-space:nowrap;background:rgba(255,255,255,.94);border-radius:999px;padding:.12em .9em .12em .7em;font-weight:800;font-size:clamp(20px,4.8vmin,42px);box-shadow:0 .9vmin 0 rgba(42,34,87,.16),0 2vmin 4vmin rgba(42,34,87,.2);max-width:92%}
+.mo-ask:active{transform:translateX(-50%) scale(.96)}
+.mo-ask .ic{font-size:1.15em;line-height:1}
+.mo-ask .dot{width:1em;height:1em;border-radius:50%;background:var(--c,#ccc);box-shadow:inset 0 -.12em .2em rgba(0,0,0,.2)}
+`);
+
+  // ---------------------------------------------------------------- shared camera + tracker
+  let lastTs = 0;
+  const stamp = () => (lastTs = Math.max(lastTs + 1, performance.now()));
+  let stream = null, stopTimer = null, landmarkerP = null, landmarker = null, delegate = 'GPU', wantGPU = true, trackerFailed = false;
+  async function getCamera() {
+    if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+    if (stream && stream.getVideoTracks().some((t) => t.readyState === 'live')) return stream;
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+    return stream;
+  }
+  // keep the camera a little after leaving a camera game (the next one starts at once), then switch it off
+  function releaseCamera() {
+    if (stopTimer) clearTimeout(stopTimer);
+    stopTimer = setTimeout(() => { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; stopTimer = null; }, 15000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  });
+  function loadTracker() {
+    if (!landmarkerP) {
+      landmarkerP = (async () => {
+        const vision = await import(CDN + '/vision_bundle.mjs');
+        const files = await vision.FilesetResolver.forVisionTasks(CDN + '/wasm');
+        const make = (d) => vision.PoseLandmarker.createFromOptions(files, {
+          baseOptions: { modelAssetPath: MODEL, delegate: d },
+          runningMode: 'VIDEO', numPoses: 1,
+          minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45,
+        });
+        let lm = null;
+        if (wantGPU) { try { lm = await make('GPU'); delegate = 'GPU'; } catch (e) { wantGPU = false; } }
+        if (!lm) { lm = await make('CPU'); delegate = 'CPU'; }
+        await new Promise((r) => setTimeout(r, 60)); // let the "one moment" message paint first
+        try {
+          const c = document.createElement('canvas');
+          c.width = 320; c.height = 240;
+          c.getContext('2d').fillRect(0, 0, 320, 240);
+          lm.detectForVideo(c, stamp());
+        } catch (e) {}
+        landmarker = lm;
+        return landmarker;
+      })().then((l) => { trackerFailed = false; return l; }).catch((e) => { landmarkerP = null; trackerFailed = true; throw e; });
+    }
+    return landmarkerP;
+  }
+
+  // ---------------------------------------------------------------- one camera game
+  function start(g, opts = {}) {
+    const wrap = el('div', 'mo-wrap');
+    const video = document.createElement('video');
+    video.className = 'mo-video';
+    video.setAttribute('playsinline', '');
+    video.muted = true; video.autoplay = true; video.playsInline = true;
+    const cv = el('canvas', 'mo-fx');
+    const frame = el('div', 'mo-frame');
+    wrap.append(video, cv, frame);
+    g.root.prepend(wrap);
+    const ctx = cv.getContext('2d');
+    const sim = App.Motion.sim;
+    let mode = sim ? 'pose' : 'start', W = 1, H = 1, dpr = 1, lastVideoTime = -1, detectMs = 0, skip = 0, errors = 0;
+    let msgEl = null, msgKind = '', noPersonFor = 0, notFullFor = 0, lastNag = -9999, started = false;
+
+    // motion map (frame difference), works with any camera image
+    const small = document.createElement('canvas');
+    small.width = GW; small.height = GH;
+    const sctx = small.getContext('2d', { willReadFrequently: true });
+    let prevGray = null;
+    const motion = new Float32Array(GW * GH);
+
+    // state handed to the game every frame
+    const S = {
+      mode: 'start', ok: false, full: false, W: 1, H: 1, scale: 0, energy: 0,
+      hands: [], touches: [], pokers: [], head: null, nose: null, sh: null, hip: null, knees: [], ankles: [],
+      lm: new Array(33).fill(null), is: {}, events: {}, counts: { jump: 0, clap: 0, flap: 0 },
+      motionAt, toScreen,
+    };
+    const raw = new Array(33).fill(null);
+
+    function layout() {
+      const r = wrap.getBoundingClientRect();
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      S.W = W; S.H = H;
+    }
+    // video (normalised, as the camera sees it) → screen (mirrored, like object-fit: cover)
+    function cover() {
+      const vw = video.videoWidth || 4, vh = video.videoHeight || 3;
+      const s = Math.max(W / vw, H / vh);
+      return { vw, vh, s, ox: (W - vw * s) / 2, oy: (H - vh * s) / 2 };
+    }
+    function toScreen(nx, ny) {
+      if (sim) return { x: (1 - nx) * W, y: ny * H };
+      const c = cover();
+      return { x: W - (c.ox + nx * c.vw * c.s), y: c.oy + ny * c.vh * c.s };
+    }
+    function toVideo(x, y) {
+      if (sim) return { nx: 1 - x / W, ny: y / H };
+      const c = cover();
+      return { nx: (W - x - c.ox) / (c.vw * c.s), ny: (y - c.oy) / (c.vh * c.s) };
+    }
+    // how much movement there is around a screen point (0..1)
+    function motionAt(x, y, r) {
+      const a = toVideo(x - r, y - r), b = toVideo(x + r, y + r);
+      // mirrored: the motion map is drawn mirrored too, so screen-left is map-left
+      const gx0 = Math.max(0, Math.floor((1 - Math.max(a.nx, b.nx)) * GW)), gx1 = Math.min(GW - 1, Math.ceil((1 - Math.min(a.nx, b.nx)) * GW));
+      const gy0 = Math.max(0, Math.floor(Math.min(a.ny, b.ny) * GH)), gy1 = Math.min(GH - 1, Math.ceil(Math.max(a.ny, b.ny) * GH));
+      let sum = 0, n = 0;
+      for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { sum += motion[gy * GW + gx]; n++; }
+      return n ? Math.min(1, (sum / n) * 3) : 0;
+    }
+
+    // ---- messages for the child (big picture + words) and for the parent (small note)
+    function message(kind) {
+      if (kind === msgKind) return;
+      msgKind = kind;
+      if (msgEl) { msgEl.remove(); msgEl = null; }
+      if (!kind) return;
+      const M = {
+        start: { ic: '📷', tx: 'هيا نلعب بالكاميرا!', note: 'للأهل: ضعوا الجهاز على حامل أو طاولة. الكاميرا ترى حركة الطفل فقط، والصورة تبقى على الجهاز ولا تُرسل ولا تُحفظ.', btn: 'ابدأ' },
+        loading: { ic: '🪄', tx: 'لحظة… أجهّز السحر' },
+        denied: { ic: '🙈', tx: 'الكاميرا مغلقة', note: 'للأهل: اسمحوا للكاميرا من الإعدادات ← Safari ← الكاميرا، ثم اضغطوا «حاول مرة ثانية». أو العبوا باللمس.', btn: 'حاول مرة ثانية', alt: 'العب باللمس' },
+        nocam: { ic: '🙈', tx: 'لا توجد كاميرا', note: 'يمكنكم اللعب باللمس.', alt: 'العب باللمس' },
+        noperson: { ic: '👋', tx: 'قف أمام الكاميرا!' },
+        back: { ic: '🚶', tx: 'ارجع للخلف قليلاً حتى أرى قدميك' },
+        nopose: { ic: '📶', tx: 'أحتاج الإنترنت أول مرة', note: 'للأهل: هذه اللعبة تحمّل أداة تتبّع الحركة مرة واحدة (حوالي ١٥ ميغابايت)، ثم تعمل بدون إنترنت.', btn: 'حاول مرة ثانية', alt: 'العب باللمس' },
+      }[kind];
+      msgEl = el('div', 'mo-msg', `<div class="ic">${M.ic}</div><div class="tx">${M.tx}</div>${M.note ? `<div class="note">${M.note}</div>` : ''}<div class="row"></div>`);
+      const row = msgEl.querySelector('.row');
+      if (M.btn) { const b = el('button', 'mo-btn', M.btn); b.addEventListener('click', () => { Sound.tap(); begin(); }); row.append(b); }
+      if (M.alt && opts.touch !== false) { const b = el('button', 'mo-btn alt', M.alt); b.addEventListener('click', () => { Sound.tap(); touchMode(); }); row.append(b); }
+      if (M.alt && opts.touch === false) msgEl.querySelector('.tx').textContent += ' — هذه اللعبة تحتاج الكاميرا';
+      if (kind === 'noperson' || kind === 'back' || kind === 'loading') msgEl.style.pointerEvents = 'none';
+      if (kind === 'noperson' || kind === 'back') { msgEl.style.top = '22%'; msgEl.style.padding = '1.4vmin 3vmin'; }
+      wrap.append(msgEl);
+    }
+    function nag(text) {
+      const now = performance.now();
+      if (now - lastNag < 7000) return;
+      lastNag = now;
+      g.say(text);
+    }
+
+    async function begin() {
+      if (sim) { mode = 'pose'; message(''); ready(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mode = 'touch'; message('nocam'); return; }
+      message('loading');
+      try {
+        const st = await getCamera();
+        if (!g.alive) return;
+        video.srcObject = st;
+        await video.play().catch(() => {});
+        App.Motion._granted = true;
+        wrap.classList.remove('nocam');
+        mode = 'motion';
+        message('loading');
+        // the first time, wait for the body tracker (it loads once, then is instant); never more than 9 s
+        const tracked = await Promise.race([loadTracker().then(() => true, () => false), new Promise((r) => setTimeout(() => r(null), 9000))]);
+        if (!g.alive) return;
+        if (tracked) mode = 'pose';
+        else if (tracked === null) loadTracker().then(() => { if (g.alive && mode === 'motion') mode = 'pose'; }).catch(() => {});
+        ready();
+      } catch (e) {
+        if (!g.alive) return;
+        mode = 'touch';
+        message(e && e.name === 'NotFoundError' ? 'nocam' : 'denied');
+      }
+    }
+    function touchMode() {
+      mode = 'touch';
+      wrap.classList.add('nocam');
+      message('');
+      ready();
+    }
+    function ready() {
+      if (!msgKind || msgKind === 'loading' || msgKind === 'start') message('');
+      if (!started) { started = true; if (opts.onReady) g.timeout(() => opts.onReady(mode), 0); }
+    }
+
+    // ---- touches (fingers work as hands everywhere, and are the only hands in touch mode)
+    const touches = new Map();
+    const tp = (e) => { const r = wrap.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    g.on(wrap, 'pointerdown', (e) => { if (e.target.closest('button')) return; const p = tp(e); touches.set(e.pointerId, { x: p.x, y: p.y, px: p.x, py: p.y, id: 't' + e.pointerId }); });
+    g.on(wrap, 'pointermove', (e) => { const t = touches.get(e.pointerId); if (t) { const p = tp(e); t.x = p.x; t.y = p.y; } });
+    const tu = (e) => touches.delete(e.pointerId);
+    g.on(wrap, 'pointerup', tu);
+    g.on(wrap, 'pointercancel', tu);
+
+    // ---- per-frame tracking
+    function updateMotion() {
+      if (mode === 'touch' || sim || video.readyState < 2) return;
+      sctx.save();
+      sctx.translate(GW, 0); sctx.scale(-1, 1);
+      sctx.drawImage(video, 0, 0, GW, GH);
+      sctx.restore();
+      const d = sctx.getImageData(0, 0, GW, GH).data;
+      const gray = new Float32Array(GW * GH);
+      let tot = 0;
+      for (let i = 0; i < GW * GH; i++) {
+        gray[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+        const diff = prevGray ? Math.abs(gray[i] - prevGray[i]) : 0;
+        const v = diff > 14 ? Math.min(1, (diff - 14) / 50) : 0;
+        motion[i] = Math.max(motion[i] * 0.8, v);
+        tot += motion[i];
+      }
+      prevGray = gray;
+      S.flow = tot / (GW * GH);
+    }
+    function detect(now) {
+      if (sim) {
+        const L = sim(now / 1000);
+        for (let i = 0; i < 33; i++) raw[i] = L && L[i] ? L[i] : null;
+        return;
+      }
+      if (mode !== 'pose' || !landmarker || video.readyState < 2) { raw.fill(null); return; }
+      if (video.currentTime === lastVideoTime) return;
+      if (detectMs > 45 && (skip = (skip + 1) % 2)) return;
+      lastVideoTime = video.currentTime;
+      const t0 = performance.now();
+      try {
+        const res = landmarker.detectForVideo(video, stamp());
+        const L = res && res.landmarks && res.landmarks[0];
+        for (let i = 0; i < 33; i++) raw[i] = L ? L[i] : null;
+        errors = 0;
+      } catch (e) {
+        if (++errors > 5 && delegate === 'GPU') { landmarkerP = null; landmarker = null; wantGPU = false; mode = 'motion'; loadTracker().then(() => { if (g.alive) mode = 'pose'; }).catch(() => {}); }
+      }
+      detectMs = detectMs * 0.8 + (performance.now() - t0) * 0.2;
+    }
+
+    // smoothed screen points
+    const sm = new Array(33).fill(null);
+    let prevC = null, base = null, air = false, airT = 0, stillT = 0, clapOpen = false, flapUp = false, crouched = false;
+    const vis = (p) => p && p.v > 0.5;
+    function updateBody(dt) {
+      let seen = 0;
+      for (let i = 0; i < 33; i++) {
+        const r = raw[i];
+        if (!r || (r.visibility != null && r.visibility < 0.35)) { if (sm[i]) sm[i].v *= 0.8; continue; }
+        const p = toScreen(r.x, r.y);
+        const a = i >= 11 && i <= 22 ? 0.6 : 0.45;
+        if (!sm[i] || sm[i].v < 0.3) sm[i] = { x: p.x, y: p.y, vx: 0, vy: 0, v: r.visibility == null ? 1 : r.visibility };
+        else {
+          const nx = sm[i].x + (p.x - sm[i].x) * a, ny = sm[i].y + (p.y - sm[i].y) * a;
+          sm[i].vx = (nx - sm[i].x) / Math.max(dt, 0.008); sm[i].vy = (ny - sm[i].y) / Math.max(dt, 0.008);
+          sm[i].x = nx; sm[i].y = ny; sm[i].v = r.visibility == null ? 1 : r.visibility;
+        }
+        seen++;
+      }
+      for (let i = 0; i < 33; i++) S.lm[i] = vis(sm[i]) ? sm[i] : null;
+      const L = S.lm;
+      S.ok = !!(L[11] && L[12]) || !!(L[0] && (L[11] || L[12]));
+      const ev = S.events = {};
+      if (!S.ok) { S.hands = []; S.head = null; S.full = false; S.is = {}; S.energy *= 0.9; return; }
+      // shoulders, hips, scale
+      const ls = L[11], rs = L[12];
+      const shMid = ls && rs ? { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 } : (ls || rs);
+      let sw = ls && rs ? Math.hypot(ls.x - rs.x, ls.y - rs.y) : (L[7] && L[8] ? Math.hypot(L[7].x - L[8].x, L[7].y - L[8].y) * 2.2 : 120);
+      sw = Math.max(30, sw);
+      S.scale = sw;
+      S.sh = { l: ls, r: rs, mid: shMid, w: sw };
+      const lh = L[23], rh = L[24];
+      const hipMid = lh && rh ? { x: (lh.x + rh.x) / 2, y: (lh.y + rh.y) / 2 } : null;
+      S.hip = hipMid ? { l: lh, r: rh, mid: hipMid } : null;
+      S.knees = [L[25], L[26]].filter(Boolean);
+      S.ankles = [L[27], L[28]].filter(Boolean);
+      S.full = !!(hipMid && S.knees.length);
+      // head
+      const nose = L[0];
+      S.nose = nose;
+      if (nose) {
+        const r = Math.max(sw * 0.42, L[7] && L[8] ? Math.hypot(L[7].x - L[8].x, L[7].y - L[8].y) * 0.75 : 0);
+        S.head = { x: nose.x, y: nose.y - r * 0.25, r, tilt: L[2] && L[5] ? Math.atan2(L[2].y - L[5].y, L[2].x - L[5].x) : 0 };
+      } else S.head = null;
+      // hands: a little beyond the wrist, towards the fingers
+      S.hands = [];
+      [[15, 19, 'L'], [16, 20, 'R']].forEach(([w, f, id]) => {
+        const a = L[w];
+        if (!a) return;
+        const b = L[f];
+        const x = b ? a.x + (b.x - a.x) * 1.2 : a.x, y = b ? a.y + (b.y - a.y) * 1.2 : a.y;
+        S.hands.push({ x, y, vx: a.vx, vy: a.vy, speed: Math.hypot(a.vx, a.vy) / sw, id });
+      });
+      // ---- moves
+      const torso = hipMid ? Math.max(sw * 0.8, Math.hypot(hipMid.x - shMid.x, hipMid.y - shMid.y)) : sw * 1.5;
+      const cy = hipMid ? (shMid.y + hipMid.y) / 2 : shMid.y + torso * 0.5;
+      const vy = prevC == null ? 0 : (cy - prevC) / Math.max(dt, 0.008);
+      prevC = cy;
+      if (base == null) base = cy;
+      const rise = (base - cy) / torso, drop = (cy - base) / torso;
+      if (Math.abs(vy) < torso * 0.6 && Math.abs(cy - base) < torso * 0.15 && !air) base += (cy - base) * Math.min(1, dt * 1.2);
+      if (!air && rise > 0.13 && vy < -torso * 0.4) { air = true; airT = 0; ev.jump = true; S.counts.jump++; }
+      if (air) { airT += dt; if (rise < 0.05 || airT > 1.4) air = false; }
+      S.is = S.is || {};
+      S.is.air = air;
+      const nowCrouch = drop > (crouched ? 0.16 : 0.26);
+      if (nowCrouch && !crouched) ev.crouch = true;
+      crouched = nowCrouch;
+      S.is.crouch = crouched;
+      const wL = L[15], wR = L[16];
+      const topRef = nose ? nose.y : shMid.y - sw * 0.6;
+      S.is.handUp = !!((wL && wL.y < topRef - sw * 0.1) || (wR && wR.y < topRef - sw * 0.1));
+      S.is.up = !!(wL && wR && wL.y < topRef - sw * 0.1 && wR.y < topRef - sw * 0.1);
+      S.is.wide = !!(wL && wR && Math.abs(wL.x - wR.x) > sw * 2.3 && Math.abs((wL.y + wR.y) / 2 - shMid.y) < torso * 0.75);
+      if (wL && wR) {
+        const d = Math.hypot(wL.x - wR.x, wL.y - wR.y);
+        if (d > sw * 1.0) clapOpen = true;
+        if (clapOpen && d < sw * 0.45) { clapOpen = false; ev.clap = true; S.counts.clap++; }
+        const avg = (wL.y + wR.y) / 2;
+        if (avg < shMid.y - sw * 0.25 && !flapUp) flapUp = true;
+        if (avg > shMid.y + sw * 0.35 && flapUp) { flapUp = false; ev.flap = true; S.counts.flap++; }
+      }
+      // energy: how much the body moves (0 still … 1 dancing)
+      let sp = 0, n = 0;
+      [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26].forEach((i) => { const p = L[i]; if (p) { sp += Math.hypot(p.vx, p.vy) / sw; n++; } });
+      const e = n ? Math.min(1, sp / n / 2.2) : 0;
+      S.energy += (e - S.energy) * Math.min(1, dt * 6);
+      stillT = S.energy < 0.12 ? stillT + dt : 0;
+      S.is.still = stillT > 0.5;
+      S.stillT = stillT;
+    }
+
+    // magic glow on the hands so the child sees what is "touching"
+    const trail = [];
+    function drawHands(now) {
+      if (opts.hands === false) return;
+      S.pokers.forEach((h) => {
+        if (h.touch) return;
+        trail.push({ x: h.x, y: h.y, t: now, c: h.id === 'L' ? '255,150,220' : '140,220,255' });
+      });
+      while (trail.length && now - trail[0].t > 380) trail.shift();
+      trail.forEach((p) => {
+        const k = 1 - (now - p.t) / 380;
+        ctx.fillStyle = `rgba(${p.c},${0.35 * k})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 6 + 16 * k, 0, Math.PI * 2); ctx.fill();
+      });
+      S.pokers.forEach((h) => {
+        if (h.touch) return;
+        const r = Math.max(22, S.scale * 0.22);
+        const gr = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, r * 1.6);
+        gr.addColorStop(0, 'rgba(255,255,255,.95)');
+        gr.addColorStop(0.35, h.id === 'L' ? 'rgba(255,140,220,.7)' : 'rgba(120,210,255,.7)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.arc(h.x, h.y, r * 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    // with only motion (tracker not ready / unavailable): the strongest moving spots act as hands
+    function motionPokers() {
+      const out = [];
+      const used = new Uint8Array(GW * GH);
+      for (let k = 0; k < 3; k++) {
+        let best = 0.35, bi = -1;
+        for (let i = 0; i < GW * GH; i++) if (!used[i] && motion[i] > best) { best = motion[i]; bi = i; }
+        if (bi < 0) break;
+        const gx = bi % GW, gy = Math.floor(bi / GW);
+        for (let y = Math.max(0, gy - 6); y <= Math.min(GH - 1, gy + 6); y++) for (let x = Math.max(0, gx - 6); x <= Math.min(GW - 1, gx + 6); x++) used[y * GW + x] = 1;
+        const p = toScreen(1 - (gx + 0.5) / GW, (gy + 0.5) / GH);
+        out.push({ x: p.x, y: p.y, id: 'm' + k, speed: best, motion: true });
+      }
+      return out;
+    }
+
+    g.loop((dt, now) => {
+      if (!g.alive) return;
+      ctx.clearRect(0, 0, W, H);
+      if (mode === 'start' || mode === 'loading') return;
+      updateMotion();
+      detect(now);
+      if (mode === 'pose') updateBody(dt); else { S.ok = false; S.events = {}; S.hands = []; S.energy += ((S.flow || 0) * 4 - S.energy) * Math.min(1, dt * 4); S.is = S.is || {}; stillT = S.energy < 0.12 ? stillT + dt : 0; S.is.still = stillT > 0.5; S.stillT = stillT; }
+      S.mode = mode;
+      S.touches = [...touches.values()].map((t) => ({ x: t.x, y: t.y, id: t.id, touch: true, speed: 1 }));
+      S.pokers = (mode === 'pose' ? S.hands : mode === 'motion' ? motionPokers() : []).concat(S.touches);
+      // the camera stops when the app goes to the background: offer to start it again
+      if (!sim && (mode === 'pose' || mode === 'motion') && (!stream || !stream.active)) { mode = 'start'; message('start'); return; }
+      if (opts.needPose && mode === 'motion') message(trackerFailed ? 'nopose' : 'loading');
+      else if (mode === 'pose' && (msgKind === 'loading' || msgKind === 'nopose')) message('');
+      // guidance
+      if (mode === 'pose') {
+        noPersonFor = S.ok ? 0 : noPersonFor + dt;
+        notFullFor = !opts.body || S.full || !S.ok ? 0 : notFullFor + dt;
+        if (noPersonFor > 1.6) { message('noperson'); nag('قف أمام الكاميرا!'); }
+        else if (notFullFor > 2.5) { message('back'); nag('ارجع للخلف قليلاً!'); }
+        else if (msgKind === 'noperson' || msgKind === 'back') message('');
+      }
+      if (opts.onFrame) opts.onFrame(dt, S, ctx, now);
+      drawHands(now);
+      if (opts.debug && mode === 'pose') {
+        ctx.fillStyle = '#fff';
+        S.lm.forEach((p) => { if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); } });
+      }
+    });
+
+    layout();
+    g.onResize(layout);
+    const prev = g.cleanup;
+    g.cleanup = () => { if (prev) prev(); video.srcObject = null; if (!sim) releaseCamera(); };
+
+    // first time: a big start button (also needed so iOS asks for the camera from a tap)
+    if (sim) { wrap.classList.add('nocam'); begin(); }
+    else if (App.Motion._granted && stream) begin();
+    else { mode = 'start'; message('start'); g.say('هيا نلعب بالكاميرا!'); }
+
+    const api = {
+      S, ctx, wrap, video,
+      get mode() { return mode; },
+      toScreen,
+      message,
+    };
+    App.Motion.last = api;
+    return api;
+  }
+
+  App.Motion = { start, sim: null, _granted: false, loadTracker, get delegate() { return delegate; } };
 })();
 
 /* 1 — بالونات الألوان: pop the balloons of the colour that is asked for */
@@ -17790,6 +18239,972 @@ ${arm('l')}${arm('r')}
   });
 })();
 
+/* 58 — فقاعات سحرية: bubbles float over the child's mirror image; pop them with your hands.
+   After some free popping it asks for a colour («فرقع الفقاعات الزرقاء!»). */
+(() => {
+  const { el, rand, pick, Sound, FX } = App;
+  const COLORS = [
+    { n: 'الحمراء', c: '255,70,95' }, { n: 'الزرقاء', c: '60,140,255' }, { n: 'الصفراء', c: '255,205,40' },
+    { n: 'الخضراء', c: '50,200,100' }, { n: 'البنفسجية', c: '165,105,255' }, { n: 'البرتقالية', c: '255,145,40' },
+  ];
+
+  function drawBubble(ctx, b, glow) {
+    const { x, y, r } = b, c = b.col.c;
+    const gr = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,.4)');
+    gr.addColorStop(0.55, `rgba(${c},.16)`);
+    gr.addColorStop(0.9, `rgba(${c},.6)`);
+    gr.addColorStop(1, `rgba(${c},.08)`);
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = Math.max(2, r * 0.06);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.7, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.38, r * 0.07, 0, Math.PI * 2); ctx.fill();
+    if (glow) {
+      ctx.strokeStyle = `rgba(${c},.95)`;
+      ctx.lineWidth = 4 + 2.5 * Math.sin(b.t * 7);
+      ctx.beginPath(); ctx.arc(x, y, r + 6, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  App.register({
+    id: 'cambubbles',
+    name: 'فقاعات سحرية',
+    emoji: '✨',
+    colors: ['#a8e7ff', '#4fb8ff', '#2276c9'],
+    bg: 'linear-gradient(180deg,#3a2a7a,#7d4fc4)',
+    cat: 'camera',
+    rank: 1,
+    start(g) {
+      const GOAL = 6;
+      let bubbles = [], target = null, last = null, got = 0, pops = 0, spawnT = 0, busy = false;
+      const ask = el('button', 'mo-ask', '<span class="dot" hidden></span><span class="t">فرقع الفقاعات بيديك!</span>');
+      g.root.append(ask);
+      const say = () => g.say(target ? `فرقع الفقاعات ${target.n}!` : 'فرقع الفقاعات بيديك!');
+      ask.addEventListener('click', () => { Sound.tap(); say(); });
+
+      function newTarget() {
+        target = pick(COLORS.filter((c) => c !== last));
+        last = target;
+        got = 0;
+        busy = false;
+        const dot = ask.querySelector('.dot');
+        dot.hidden = false;
+        dot.style.setProperty('--c', `rgb(${target.c})`);
+        ask.querySelector('.t').textContent = `الفقاعات ${target.n}`;
+        g.progress(0, GOAL);
+        say();
+      }
+      function spawn(S) {
+        const m = Math.min(S.W, S.H), r = m * rand(0.065, 0.1);
+        const col = target && Math.random() < 0.5 ? target : pick(COLORS);
+        bubbles.push({ x: rand(r * 1.2, S.W - r * 1.2), y: S.H + r, r, vx: rand(-18, 18), vy: -rand(45, 75) * (m / 700), col, t: rand(0, 6) });
+      }
+      function popIt(b) {
+        b.pop = true;
+        pops++;
+        poke();
+        Sound.pop();
+        Sound.tone({ freq: 1400 - b.r * 6, slide: 500, dur: 0.08, vol: 0.12 });
+        FX.burst(b.x + rect.left, b.y + rect.top, { colors: [`rgb(${b.col.c})`, '#ffffff'], count: 18, speed: 420 });
+        FX.ring(b.x + rect.left, b.y + rect.top, `rgb(${b.col.c})`, b.r * 1.4);
+        if (!target) {
+          if (pops === 8) g.timeout(newTarget, 600);
+          return;
+        }
+        if (b.col === target && !busy) {
+          got++;
+          g.progress(got, GOAL);
+          Sound.ding();
+          if (got >= GOAL) {
+            busy = true;
+            g.timeout(() => g.celebrate({ emoji: '🫧', then: newTarget }), 500);
+          } else if (got % 2 === 0) g.say(g.cheer());
+        }
+      }
+
+      let rect = { left: 0, top: 0 };
+      const cam = App.Motion.start(g, {
+        onReady() { say(); },
+        onFrame(dt, S, ctx) {
+          rect = g.root.getBoundingClientRect();
+          spawnT -= dt;
+          if (spawnT <= 0 && bubbles.length < 9) { spawn(S); spawnT = rand(0.45, 0.85); }
+          for (const b of bubbles) {
+            b.t += dt;
+            b.x += (b.vx + Math.sin(b.t * 1.7) * 22) * dt;
+            b.y += b.vy * dt;
+            if (b.pop) continue;
+            for (const p of S.pokers) {
+              if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + Math.max(18, S.scale * 0.14)) { popIt(b); break; }
+            }
+          }
+          bubbles = bubbles.filter((b) => !b.pop && b.y > -b.r * 2);
+          bubbles.forEach((b) => drawBubble(ctx, b, target && b.col === target));
+        },
+      });
+      const poke = g.idle(9000, () => { if (cam.mode !== 'start') say(); });
+    },
+  });
+})();
+
+/* 59 — النافذة الضبابية: the mirror is covered in frost. Wave your hands to wipe it — you appear, and an
+   animal is hiding next to you. When the window is clear the animal says hello (its real voice). */
+(() => {
+  const { el, rand, pick, shuffle, Sound, FX } = App;
+  const ANIMALS = [
+    { e: '🐱', n: 'قطة', x: 'cat' }, { e: '🐶', n: 'كلب', x: 'dog' }, { e: '🐮', n: 'بقرة', x: 'cow' }, { e: '🦁', n: 'أسد', x: 'lion' },
+    { e: '🐑', n: 'خروف', x: 'sheep' }, { e: '🦆', n: 'بطة', x: 'duck' }, { e: '🐔', n: 'دجاجة', x: 'hen' }, { e: '🐸', n: 'ضفدع', x: 'frog' },
+    { e: '🐘', n: 'فيل', x: 'elephant' }, { e: '🐴', n: 'حصان', x: 'horse' }, { e: '🐵', n: 'قرد', x: 'monkey' }, { e: '🦉', n: 'بومة', x: 'owl' },
+  ];
+  const K = 4; // fog is kept at a quarter of the screen size: soft edges for free
+
+  App.register({
+    id: 'camwindow',
+    name: 'النافذة الضبابية',
+    emoji: '🪟',
+    colors: ['#d9f1ff', '#8fd0ff', '#4a9fe0'],
+    bg: 'linear-gradient(180deg,#2c4a86,#6aa7e8)',
+    cat: 'camera',
+    rank: 2,
+    start(g) {
+      let order = shuffle(ANIMALS), idx = 0, A = null, ax = 0, ay = 0, clear = 0, check = 0, busy = false, found = 0, fogA = 1, revealT = 0;
+      let FW = 1, FH = 1, sw = 0, sh = 0;
+      const fog = document.createElement('canvas');
+      const fx = fog.getContext('2d', { willReadFrequently: true });
+      const ask = el('button', 'mo-ask', '<span class="ic">👋</span><span class="t">امسح النافذة بيديك!</span>');
+      g.root.append(ask);
+      ask.addEventListener('click', () => { Sound.tap(); g.say('امسح النافذة بيديك!'); });
+
+      function paintFog() {
+        fx.globalCompositeOperation = 'source-over';
+        fx.clearRect(0, 0, FW, FH);
+        const gr = fx.createLinearGradient(0, 0, 0, FH);
+        gr.addColorStop(0, 'rgba(235,246,255,.97)');
+        gr.addColorStop(1, 'rgba(205,228,250,.97)');
+        fx.fillStyle = gr;
+        fx.fillRect(0, 0, FW, FH);
+        // frost speckles and a few snowflakes painted into the fog
+        for (let i = 0; i < 260; i++) {
+          fx.fillStyle = `rgba(255,255,255,${rand(0.4, 0.9)})`;
+          fx.beginPath(); fx.arc(rand(0, FW), rand(0, FH), rand(0.4, 1.6), 0, Math.PI * 2); fx.fill();
+        }
+        fx.font = `${Math.round(Math.min(FW, FH) * 0.09)}px sans-serif`;
+        fx.textAlign = 'center';
+        fx.fillStyle = 'rgba(170,205,240,.55)';
+        for (let i = 0; i < 7; i++) fx.fillText('❄', rand(0, FW), rand(0, FH));
+      }
+      function setup(S) {
+        if (sw === S.W && sh === S.H) return;
+        sw = S.W; sh = S.H;
+        FW = Math.ceil(S.W / K); FH = Math.ceil(S.H / K);
+        fog.width = FW; fog.height = FH;
+        paintFog();
+      }
+      function next(S) {
+        A = order[idx++ % order.length];
+        if (idx % order.length === 0) order = shuffle(ANIMALS);
+        ax = rand(0.2, 0.8) * S.W;
+        ay = rand(0.4, 0.72) * S.H;
+        busy = false; clear = 0;
+        paintFog();
+        fogA = 0;
+        g.progress(0, 0);
+      }
+      function wipe(x, y, r) {
+        fx.globalCompositeOperation = 'destination-out';
+        const gx = x / K, gy = y / K, gr = r / K;
+        const grd = fx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        grd.addColorStop(0, 'rgba(0,0,0,1)');
+        grd.addColorStop(0.6, 'rgba(0,0,0,.85)');
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        fx.fillStyle = grd;
+        fx.beginPath(); fx.arc(gx, gy, gr, 0, Math.PI * 2); fx.fill();
+        fx.globalCompositeOperation = 'source-over';
+      }
+      function measure() {
+        const d = fx.getImageData(0, 0, FW, FH).data;
+        let a = 0;
+        for (let i = 3; i < d.length; i += 16) a += d[i];
+        return 1 - a / (255 * (d.length / 16));
+      }
+      let lastSqueak = 0;
+      function reveal() {
+        busy = true;
+        revealT = 0;
+        found++;
+        Sound.sparkle();
+        const r = g.root.getBoundingClientRect();
+        FX.burst(r.left + ax, r.top + ay, { count: 40, speed: 600 });
+        g.timeout(() => {
+          const d = App.SFX.play(A.x);
+          g.timeout(() => g.say(`${A.n}!`), d ? d * 1000 + 100 : 0);
+        }, 500);
+        g.timeout(() => App.addStar(r.left + ax, r.top + ay), 1400);
+        g.timeout(() => {
+          if (found % 3 === 0) g.celebrate({ emoji: A.e, text: 'نافذة نظيفة!', say: 'رائع! نظّفت النافذة', then: () => { next(cam.S); g.say('نافذة جديدة!'); } });
+          else { next(cam.S); g.say('من يختبئ هنا؟'); }
+        }, 3200);
+      }
+
+      const cam = App.Motion.start(g, {
+        onReady() { g.say('امسح النافذة بيديك!'); },
+        onFrame(dt, S, ctx, now) {
+          setup(S);
+          if (!A) next(S);
+          // the hidden animal (under the fog)
+          const m = Math.min(S.W, S.H), size = m * (busy ? 0.3 + 0.04 * Math.sin(revealT * 8) : 0.28);
+          if (busy) revealT += dt;
+          const bob = Math.sin(now / 400) * m * 0.01;
+          ctx.drawImage(FX.emojiImg(A.e), ax - size / 2, ay - size / 2 + bob, size, size);
+          if (!busy) {
+            const R = Math.max(60, (S.scale || m * 0.2) * 1.0);
+            let wiped = false;
+            S.pokers.forEach((p) => { if (p.touch || p.motion || p.speed > 0.4) { wipe(p.x, p.y, p.touch ? m * 0.11 : R); wiped = true; } });
+            if (S.mode !== 'touch') {
+              // waving anywhere wipes a little: forgiving for small arms
+              const step = m / 9;
+              for (let y = step / 2; y < S.H; y += step) for (let x = step / 2; x < S.W; x += step) if (S.motionAt(x, y, step / 2) > 0.55) { wipe(x, y, step * 0.75); wiped = true; }
+            }
+            if (wiped && now - lastSqueak > 160) { lastSqueak = now; Sound.noise({ dur: 0.1, vol: 0.05, freq: rand(2500, 4200), q: 3 }); poke(); }
+            check += dt;
+            if (check > 0.35) {
+              check = 0;
+              clear = measure();
+              g.progress(Math.min(10, Math.round(clear / 0.058)), 10);
+              if (clear > 0.58) reveal();
+            }
+          }
+          // the fog fades in when a new window starts and melts away when the animal is found
+          fogA += ((busy ? 0 : 1) - fogA) * Math.min(1, dt * (busy ? 2.5 : 1.6));
+          ctx.globalAlpha = fogA;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(fog, 0, 0, S.W, S.H);
+          ctx.globalAlpha = 1;
+        },
+      });
+      const poke = g.idle(9000, () => { if (cam.mode !== 'start' && !busy) g.say('امسح النافذة بيديك!'); });
+    },
+  });
+})();
+
+/* 60 — المرآة السحرية: a magic mirror that dresses the child up — crown, bunny ears, cat face, sunglasses,
+   flower crown, party hat, lion mane, moustache, space helmet. Raise a hand (or tap) for the next one. */
+(() => {
+  const { el, FX, Sound } = App;
+  App.style('.g-cammirror .mo-ask{top:auto;bottom:calc(var(--bot) + 1vmin)}');
+
+  // every accessory draws in "face units": origin between the eyes, x to the child's right on screen,
+  // y down, u = distance between the eyes
+  const emoji = (ctx, e, x, y, s, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(FX.emojiImg(e), -s / 2, -s / 2, s, s); ctx.restore(); };
+  const ITEMS = [
+    { n: 'تاج', draw(c, u) { emoji(c, '👑', 0, -2.55 * u, 2.9 * u); } },
+    {
+      n: 'أذنا أرنب',
+      draw(c, u) {
+        [-1, 1].forEach((s) => {
+          c.save(); c.translate(s * 0.85 * u, -3.0 * u); c.rotate(s * 0.18);
+          c.fillStyle = '#fff'; c.strokeStyle = 'rgba(120,90,140,.5)'; c.lineWidth = u * 0.06;
+          c.beginPath(); c.ellipse(0, 0, 0.5 * u, 1.55 * u, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#ffb3cf';
+          c.beginPath(); c.ellipse(0, 0.1 * u, 0.26 * u, 1.15 * u, 0, 0, Math.PI * 2); c.fill();
+          c.restore();
+        });
+      },
+    },
+    {
+      n: 'وجه قطة',
+      draw(c, u) {
+        [-1, 1].forEach((s) => {
+          c.fillStyle = '#ffcf7a';
+          c.beginPath(); c.moveTo(s * 0.55 * u, -1.75 * u); c.lineTo(s * 1.55 * u, -3.0 * u); c.lineTo(s * 1.75 * u, -1.45 * u); c.closePath(); c.fill();
+          c.fillStyle = '#ffa6c1';
+          c.beginPath(); c.moveTo(s * 0.85 * u, -1.8 * u); c.lineTo(s * 1.5 * u, -2.6 * u); c.lineTo(s * 1.6 * u, -1.65 * u); c.closePath(); c.fill();
+          c.strokeStyle = 'rgba(60,40,50,.75)'; c.lineWidth = u * 0.06; c.lineCap = 'round';
+          [[1.25, 1.1, 2.5, 0.85], [1.25, 1.32, 2.55, 1.4]].forEach(([a, b, d, e]) => { c.beginPath(); c.moveTo(s * a * u, b * u); c.lineTo(s * d * u, e * u); c.stroke(); });
+        });
+        c.fillStyle = '#ff7fa8';
+        c.beginPath(); c.moveTo(-0.22 * u, 0.98 * u); c.lineTo(0.22 * u, 0.98 * u); c.lineTo(0, 1.25 * u); c.closePath(); c.fill();
+      },
+    },
+    { n: 'نظارة شمسية', draw(c, u) { emoji(c, '🕶️', 0, 0.12 * u, 2.6 * u); } },
+    {
+      n: 'إكليل زهور',
+      draw(c, u) {
+        const F = ['🌸', '🌼', '🌷', '🌺', '🌸', '🌼', '🌷'];
+        F.forEach((f, i) => { const a = -0.95 + (i / (F.length - 1)) * 1.9; emoji(c, f, Math.sin(a) * 2.2 * u, -Math.cos(a) * 2.2 * u - 0.15 * u, 1.0 * u, a * 0.4); });
+      },
+    },
+    {
+      n: 'قبعة حفلة',
+      draw(c, u) {
+        c.save(); c.translate(0, -1.9 * u); c.rotate(-0.08);
+        const gr = c.createLinearGradient(-u, 0, u, 0); gr.addColorStop(0, '#ff5fa2'); gr.addColorStop(1, '#ffb347');
+        c.fillStyle = gr;
+        c.beginPath(); c.moveTo(-1.0 * u, 0); c.lineTo(1.0 * u, 0); c.lineTo(0, -2.7 * u); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 0.18 * u;
+        [0.55, 1.2, 1.85].forEach((h) => { const w = 1.0 * (1 - h / 2.7); c.beginPath(); c.moveTo(-w * u, -h * u); c.lineTo(w * u, -h * u); c.stroke(); });
+        c.fillStyle = '#7fd7ff'; c.beginPath(); c.arc(0, -2.75 * u, 0.32 * u, 0, Math.PI * 2); c.fill();
+        c.restore();
+      },
+    },
+    {
+      n: 'أسد',
+      draw(c, u) {
+        // a mane around the face, leaving the face itself visible
+        c.save(); c.translate(0, 0.9 * u);
+        const outer = new Path2D();
+        for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2, r = (i % 2 ? 3.0 : 3.5) * u; i ? outer.lineTo(Math.cos(a) * r, Math.sin(a) * r * 1.08) : outer.moveTo(Math.cos(a) * r, Math.sin(a) * r * 1.08); }
+        outer.closePath();
+        outer.ellipse(0, 0, 1.95 * u, 2.25 * u, 0, 0, Math.PI * 2);
+        const gr = c.createRadialGradient(0, 0, 1.9 * u, 0, 0, 3.5 * u); gr.addColorStop(0, '#d9822b'); gr.addColorStop(1, '#f5b544');
+        c.fillStyle = gr; c.fill(outer, 'evenodd');
+        c.restore();
+        [-1, 1].forEach((s) => { c.fillStyle = '#c96f1f'; c.beginPath(); c.arc(s * 1.55 * u, -1.65 * u, 0.48 * u, 0, Math.PI * 2); c.fill(); });
+      },
+    },
+    {
+      n: 'شارب',
+      draw(c, u) {
+        c.save(); c.translate(0, 1.5 * u); c.fillStyle = '#3b2a20';
+        c.beginPath();
+        c.moveTo(0, -0.1 * u);
+        c.bezierCurveTo(-0.4 * u, -0.45 * u, -1.2 * u, -0.25 * u, -1.35 * u, 0.15 * u);
+        c.bezierCurveTo(-1.0 * u, 0.0, -0.45 * u, 0.25 * u, 0, 0.05 * u);
+        c.bezierCurveTo(0.45 * u, 0.25 * u, 1.0 * u, 0.0, 1.35 * u, 0.15 * u);
+        c.bezierCurveTo(1.2 * u, -0.25 * u, 0.4 * u, -0.45 * u, 0, -0.1 * u);
+        c.fill(); c.restore();
+      },
+    },
+    {
+      n: 'خوذة فضاء',
+      draw(c, u) {
+        c.save(); c.translate(0, 0.85 * u);
+        c.strokeStyle = 'rgba(235,240,255,.95)'; c.lineWidth = 0.42 * u;
+        c.beginPath(); c.arc(0, 0, 2.75 * u, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(160,200,255,.18)'; c.beginPath(); c.arc(0, 0, 2.55 * u, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 0.22 * u; c.lineCap = 'round';
+        c.beginPath(); c.arc(0, 0, 2.15 * u, Math.PI * 1.12, Math.PI * 1.4); c.stroke();
+        c.restore();
+        emoji(c, '⭐', 2.6 * u, -1.8 * u, 0.8 * u);
+      },
+    },
+  ];
+
+  App.register({
+    id: 'cammirror',
+    name: 'المرآة السحرية',
+    emoji: '👑',
+    colors: ['#ffe9a8', '#ffc83d', '#d99a00'],
+    bg: 'linear-gradient(180deg,#4a2a7a,#a85bc4)',
+    cat: 'camera',
+    rank: 3,
+    start(g) {
+      let idx = 0, cool = 0, wasUp = false, changes = 0, shown = 0;
+      const ask = el('button', 'mo-ask', '<span class="ic">✋</span><span class="t">ارفع يدك!</span>');
+      g.root.append(ask);
+      ask.addEventListener('click', () => { Sound.tap(); nextItem(); });
+
+      function nextItem() {
+        if (cool > 0) return;
+        cool = 1.1;
+        idx = (idx + 1) % ITEMS.length;
+        changes++;
+        shown = 0;
+        Sound.sparkle();
+        Sound.whoosh();
+        g.say(`${ITEMS[idx].n}!`);
+        ask.querySelector('.t').textContent = ITEMS[idx].n;
+        if (changes % 5 === 0) { const r = g.root.getBoundingClientRect(); App.addStar(r.left + r.width / 2, r.top + r.height / 2); }
+        poke();
+      }
+      const cam = App.Motion.start(g, {
+        needPose: true,
+        touch: false,
+        hands: false,
+        onReady(mode) {
+          ask.querySelector('.t').textContent = ITEMS[idx].n;
+          g.say(mode === 'touch' ? 'المس الشاشة لتغيّر!' : 'انظر إلى المرآة السحرية! ارفع يدك');
+        },
+        onFrame(dt, S, ctx) {
+          cool = Math.max(0, cool - dt);
+          shown += dt;
+          const L = S.lm, eL = L[2], eR = L[5], nose = L[0];
+          if (S.ok && eL && eR && nose) {
+            const u = Math.max(8, Math.hypot(eR.x - eL.x, eR.y - eL.y));
+            const ang = Math.atan2(eR.y - eL.y, eR.x - eL.x);
+            ctx.save();
+            ctx.translate((eL.x + eR.x) / 2, (eL.y + eR.y) / 2);
+            ctx.rotate(ang);
+            // pop-in for a fresh accessory
+            const k = Math.min(1, shown / 0.35), z = k < 1 ? 0.6 + 0.5 * Math.sin(k * Math.PI * 0.8) : 1;
+            ctx.scale(z, z);
+            ITEMS[idx].draw(ctx, u);
+            ctx.restore();
+          }
+          // a raised hand (not held up) changes the accessory
+          const up = !!S.is.handUp;
+          if (up && !wasUp) nextItem();
+          wasUp = up;
+          if (S.touches.length && cool <= 0) nextItem();
+        },
+      });
+      const poke = g.idle(10000, () => { if (cam.mode !== 'start') g.say(cam.mode === 'touch' ? 'المس الشاشة لتغيّر!' : 'ارفع يدك!'); });
+    },
+  });
+})();
+
+/* 61 — الحيوانات المغنية: six singing animals float in an arc around the child. Touch one with a hand and it
+   sings its note. After free play, a glow shows which one to touch next to play a little tune. */
+(() => {
+  const { el, FX, Sound } = App;
+  const PADS = [
+    { e: '🐞', c: '255,80,95', f: 523.25 }, { e: '🦊', c: '255,150,50', f: 587.33 }, { e: '🐥', c: '255,210,50', f: 659.25 },
+    { e: '🐸', c: '70,205,105', f: 783.99 }, { e: '🐳', c: '70,150,255', f: 880 }, { e: '🦄', c: '170,110,255', f: 1046.5 },
+  ];
+  const SONG = [0, 0, 2, 2, 3, 3, 2, 1, 1, 0, 0, 2, 4, 4, 3];
+
+  App.register({
+    id: 'cambells',
+    name: 'الحيوانات المغنية',
+    emoji: '🎵',
+    colors: ['#c9b3ff', '#8a5cff', '#5b2fd0'],
+    bg: 'linear-gradient(180deg,#2a1d63,#5b3aa8)',
+    cat: 'camera',
+    rank: 4,
+    start(g) {
+      let hits = 0, mode = 'free', pos = 0, busy = false;
+      const inside = new Set();
+      const pads = PADS.map((p) => Object.assign({ x: 0, y: 0, r: 40, hit: 0, cool: 0 }, p));
+      const ask = el('button', 'mo-ask', '<span class="ic">🎶</span><span class="t">المس الحيوانات لتغني!</span>');
+      g.root.append(ask);
+      ask.addEventListener('click', () => { Sound.tap(); g.say(mode === 'song' ? 'المس الحيوان الذي يلمع!' : 'المس الحيوانات بيديك لتغني!'); });
+
+      function place(S) {
+        const cx = S.W / 2, cy = S.H * 0.76, rx = S.W * 0.4, ry = S.H * 0.46, m = Math.min(S.W, S.H);
+        pads.forEach((p, i) => {
+          const a = Math.PI * (1.06 + (i / (pads.length - 1)) * 0.88);
+          p.x = cx + Math.cos(a) * rx; p.y = cy + Math.sin(a) * ry; p.r = m * 0.075;
+        });
+      }
+      function play(p, i) {
+        p.hit = 1; p.cool = 0.25;
+        Sound.note(p.f, 0.42);
+        const r = g.root.getBoundingClientRect();
+        FX.burst(r.left + p.x, r.top + p.y, { colors: [`rgb(${p.c})`, '#ffffff'], count: 14, speed: 360 });
+        FX.floatUp(r.left + p.x, r.top + p.y, ['🎵', '🎶'], 1);
+        hits++;
+        poke();
+        if (mode === 'free' && hits === 18) g.timeout(startSong, 800);
+        if (mode === 'song' && !busy && i === SONG[pos]) {
+          pos++;
+          g.progress(pos, SONG.length);
+          if (pos >= SONG.length) {
+            busy = true;
+            g.timeout(() => g.celebrate({ emoji: '🎵', text: 'غناء رائع!', say: 'واو! غناء رائع!', then: () => { mode = 'free'; hits = 0; busy = false; g.progress(0, 0); ask.querySelector('.t').textContent = 'المس الحيوانات لتغني!'; } }), 600);
+          }
+        }
+      }
+      function startSong() {
+        mode = 'song'; pos = 0;
+        g.progress(0, SONG.length);
+        ask.querySelector('.t').textContent = 'المس الحيوان الذي يلمع!';
+        g.say('لنغنِّ أغنية! المس الحيوان الذي يلمع');
+      }
+
+      const cam = App.Motion.start(g, {
+        onReady() { g.say('المس الحيوانات بيديك لتغني!'); },
+        onFrame(dt, S, ctx, now) {
+          place(S);
+          pads.forEach((p, i) => {
+            p.hit = Math.max(0, p.hit - dt * 3);
+            p.cool = Math.max(0, p.cool - dt);
+            // a hand entering the circle plays it once
+            S.pokers.forEach((h) => {
+              const key = h.id + ':' + i, inn = Math.hypot(h.x - p.x, h.y - p.y) < p.r * 1.25;
+              if (inn && !inside.has(key) && p.cool <= 0) play(p, i);
+              if (inn) inside.add(key); else inside.delete(key);
+            });
+            const next = mode === 'song' && !busy && SONG[pos] === i;
+            const s = p.r * (1 + p.hit * 0.25 + (next ? 0.08 * Math.sin(now / 120) : 0));
+            const gr = ctx.createRadialGradient(p.x - s * 0.3, p.y - s * 0.3, s * 0.1, p.x, p.y, s * 1.05);
+            gr.addColorStop(0, 'rgba(255,255,255,.95)');
+            gr.addColorStop(0.5, `rgba(${p.c},.85)`);
+            gr.addColorStop(1, `rgba(${p.c},.25)`);
+            ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, Math.PI * 2); ctx.fill();
+            if (next) {
+              ctx.strokeStyle = 'rgba(255,255,255,.95)';
+              ctx.lineWidth = 6;
+              ctx.beginPath(); ctx.arc(p.x, p.y, s + 10 + 4 * Math.sin(now / 150), 0, Math.PI * 2); ctx.stroke();
+            }
+            const es = s * 1.15;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(now / 300 + i) * 0.12 + p.hit * 0.3);
+            ctx.drawImage(FX.emojiImg(p.e), -es / 2, -es / 2, es, es);
+            ctx.restore();
+          });
+        },
+      });
+      const poke = g.idle(9000, () => { if (cam.mode !== 'start') g.say(mode === 'song' ? 'المس الحيوان الذي يلمع!' : 'المس الحيوانات بيديك لتغني!'); });
+    },
+  });
+})();
+
+/* 62 — اقفز مع الضفدع: every time the child jumps, the frog jumps to the next lily pad, and we count.
+   Reach the flower to win; each round has one more pad (3 → 6). Tap the frog to jump without a camera. */
+(() => {
+  const { el, Sound, FX, NUMS } = App;
+
+  App.register({
+    id: 'camfrog',
+    name: 'اقفز مع الضفدع',
+    emoji: '🐸',
+    colors: ['#b8f5a8', '#4fd15f', '#2a9a3c'],
+    bg: 'linear-gradient(180deg,#1f6f5c,#7fd0a8)',
+    cat: 'camera',
+    rank: 5,
+    start(g) {
+      let N = 3, at = 0, hop = null, busy = false, rounds = 0, bigNum = null;
+      const ask = el('button', 'mo-ask', '<span class="ic">🐸</span><span class="t">اقفز!</span>');
+      g.root.append(ask);
+      const say = () => g.say(cam.mode === 'touch' ? 'المس الضفدع ليقفز!' : 'اقفز ليقفز الضفدع!');
+      ask.addEventListener('click', () => { Sound.tap(); say(); });
+
+      function padPos(S, i) {
+        const y0 = S.H * 0.86, x0 = S.W * 0.12, x1 = S.W * 0.88;
+        return { x: x0 + ((x1 - x0) * i) / N, y: y0 - Math.sin((i / N) * Math.PI) * S.H * 0.03 };
+      }
+      function jump(S) {
+        if (busy || hop) return;
+        hop = { from: at, to: at + 1, t: 0 };
+        Sound.tone({ freq: 300, slide: 700, dur: 0.18, vol: 0.18, type: 'triangle' });
+        poke();
+      }
+      function landed(S) {
+        at = hop.to;
+        hop = null;
+        const p = padPos(S, at), r = g.root.getBoundingClientRect();
+        Sound.noise({ dur: 0.25, vol: 0.18, freq: 900, type: 'lowpass', sweep: 300 });
+        FX.burst(r.left + p.x, r.top + p.y, { colors: ['#bfe9ff', '#ffffff', '#7fd0ff'], count: 16, speed: 300, g: 600 });
+        bigNum = { n: at, t: 0 };
+        g.say(NUMS[at], { rate: 0.95 });
+        g.progress(at, N);
+        if (at >= N) {
+          busy = true;
+          rounds++;
+          g.timeout(() => { App.SFX.play('frog') || Sound.tone({ freq: 160, slide: 110, dur: 0.2, vol: 0.2, type: 'square' }); }, 400);
+          g.timeout(() => g.celebrate({ emoji: '🐸', text: 'وصل الضفدع!', say: 'رائع! وصل الضفدع إلى الزهرة', then: newRound }), 1100);
+        }
+      }
+      function newRound() {
+        N = 3 + (rounds % 4);
+        at = 0; busy = false; hop = null;
+        g.progress(0, N);
+        say();
+      }
+
+      const cam = App.Motion.start(g, {
+        body: true,
+        needPose: true,
+        onReady() { newRound(); },
+        onFrame(dt, S, ctx, now) {
+          if (S.events.jump) jump(S);
+          if (S.mode === 'touch' && S.touches.length && !hop) {
+            const f = padPos(S, at);
+            if (S.touches.some((t) => Math.hypot(t.x - f.x, t.y - f.y) < Math.min(S.W, S.H) * 0.18)) jump(S);
+          }
+          const m = Math.min(S.W, S.H);
+          // pond
+          const py = S.H * 0.78;
+          const pond = ctx.createLinearGradient(0, py, 0, S.H);
+          pond.addColorStop(0, 'rgba(90,190,230,.75)');
+          pond.addColorStop(1, 'rgba(40,120,200,.85)');
+          ctx.fillStyle = pond;
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          for (let x = 0; x <= S.W; x += 20) ctx.lineTo(x, py + Math.sin(x / 40 + now / 500) * 5);
+          ctx.lineTo(S.W, S.H); ctx.lineTo(0, S.H); ctx.closePath(); ctx.fill();
+          // pads and the flower at the end
+          for (let i = 0; i <= N; i++) {
+            const p = padPos(S, i), r = m * 0.075;
+            ctx.fillStyle = i <= at ? '#3fbf55' : '#5fd36f';
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.25, r * 0.55, 0, 0.25, Math.PI * 2 - 0.25); ctx.lineTo(p.x, p.y); ctx.closePath(); ctx.fill();
+            if (i === N) { const s = m * 0.12; ctx.drawImage(FX.emojiImg('🪷'), p.x - s / 2, p.y - s * 0.85, s, s); }
+          }
+          // the frog
+          let fx, fy;
+          const s = m * 0.14;
+          if (hop) {
+            hop.t += dt / 0.5;
+            const a = padPos(S, hop.from), b = padPos(S, hop.to), k = Math.min(1, hop.t);
+            fx = a.x + (b.x - a.x) * k;
+            fy = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * m * 0.22;
+            if (hop.t >= 1) landed(S);
+          } else {
+            const p = padPos(S, at);
+            fx = p.x; fy = p.y + Math.sin(now / 300) * 2;
+          }
+          ctx.save();
+          ctx.translate(fx, fy - s * 0.45);
+          if (hop) ctx.scale(0.92, 1.12);
+          ctx.drawImage(FX.emojiImg('🐸'), -s / 2, -s / 2, s, s);
+          ctx.restore();
+          // springs under the child's feet when they jump
+          if (S.is.air) S.ankles.forEach((a) => { ctx.fillStyle = 'rgba(255,230,120,.8)'; ctx.beginPath(); ctx.arc(a.x, a.y + 10, 14, 0, Math.PI * 2); ctx.fill(); });
+          // the count, big
+          if (bigNum) {
+            bigNum.t += dt;
+            const k = bigNum.t / 1.1;
+            if (k >= 1) bigNum = null;
+            else {
+              ctx.save();
+              ctx.globalAlpha = 1 - k;
+              ctx.font = `800 ${Math.round(m * (0.22 + k * 0.05))}px "Baloo Bhaijaan 2", sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.lineWidth = m * 0.02; ctx.strokeStyle = '#2a2257'; ctx.fillStyle = '#fff';
+              ctx.strokeText(App.arNum(bigNum.n), S.W / 2, S.H * 0.42 - k * m * 0.08);
+              ctx.fillText(App.arNum(bigNum.n), S.W / 2, S.H * 0.42 - k * m * 0.08);
+              ctx.restore();
+            }
+          }
+        },
+      });
+      const poke = g.idle(9000, () => { if (cam.mode !== 'start' && !busy) say(); });
+    },
+  });
+})();
+
+/* 63 — قلّد الحيوانات: move like the animal on the card — jump like a rabbit, flap like a bird, stretch like a
+   giraffe, be small like a mouse, spread your wings like an eagle, clap like a monkey, sleep still like a
+   bear. The camera checks the move; the animal cheers. */
+(() => {
+  const { el, pick, Sound, FX } = App;
+
+  App.style(`
+.g-camanimals .an-card{position:absolute;z-index:6;top:calc(var(--top) + 1vmin);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2.2vmin;padding:1.4vmin 3vmin 1.4vmin 2.2vmin;border-radius:5vmin;background:rgba(255,255,255,.94);box-shadow:0 1vmin 0 rgba(42,34,87,.15),0 2.4vmin 5vmin rgba(42,34,87,.2);max-width:94%}
+.g-camanimals .an-card .em{font-size:clamp(48px,11vmin,104px);line-height:1;display:block}
+.g-camanimals .an-card .col{display:flex;flex-direction:column}
+.g-camanimals .an-card .tx{display:block;font-weight:800;font-size:clamp(20px,4.4vmin,40px);line-height:1.3;color:#2a2257}
+.g-camanimals .an-card .bar{display:block;height:1.6vmin;min-height:8px;border-radius:999px;background:#e9e4ff;overflow:hidden;margin-top:1vmin}
+.g-camanimals .an-card .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffd23f,#ff8fd1);transition:width .15s}
+.g-camanimals .an-card.jump .em{animation:camanimals-jump .7s ease-in-out infinite}
+.g-camanimals .an-card.flap .em{animation:camanimals-flap .45s ease-in-out infinite}
+.g-camanimals .an-card.up .em{animation:camanimals-up 1.2s ease-in-out infinite}
+.g-camanimals .an-card.crouch .em{animation:camanimals-down 1.2s ease-in-out infinite}
+.g-camanimals .an-card.wide .em{animation:camanimals-wide 1.2s ease-in-out infinite}
+.g-camanimals .an-card.clap .em{animation:camanimals-clap .4s ease-in-out infinite}
+.g-camanimals .an-card.still .em{animation:camanimals-sleep 2.4s ease-in-out infinite}
+.g-camanimals .an-card.win .em{animation:camanimals-win .6s ease-in-out 3}
+@keyframes camanimals-jump{50%{transform:translateY(-35%)}}
+@keyframes camanimals-flap{50%{transform:rotate(-14deg) translateY(-8%)}}
+@keyframes camanimals-up{50%{transform:scaleY(1.25) translateY(-10%)}}
+@keyframes camanimals-down{50%{transform:scale(.7) translateY(18%)}}
+@keyframes camanimals-wide{50%{transform:scaleX(1.3)}}
+@keyframes camanimals-clap{50%{transform:scale(.9) rotate(6deg)}}
+@keyframes camanimals-sleep{50%{transform:scale(.96) rotate(-4deg);opacity:.8}}
+@keyframes camanimals-win{25%{transform:rotate(-15deg) scale(1.25)}75%{transform:rotate(15deg) scale(1.25)}}
+`);
+
+  // act: what the camera looks for. need: how many times (count moves) or how long, in seconds (hold moves)
+  const MOVES = [
+    { e: '🐰', n: 'الأرنب', act: 'jump', need: 3, say: 'اقفز مثل الأرنب!', x: null },
+    { e: '🐦', n: 'العصفور', act: 'flap', need: 3, say: 'رفرف بجناحيك مثل العصفور!', x: 'bird' },
+    { e: '🦒', n: 'الزرافة', act: 'up', need: 1.2, say: 'تمدد للأعلى مثل الزرافة!', x: null },
+    { e: '🐭', n: 'الفأر', act: 'crouch', need: 1, say: 'كن صغيراً مثل الفأر!', x: null },
+    { e: '🦅', n: 'النسر', act: 'wide', need: 1.2, say: 'افتح جناحيك مثل النسر!', x: null },
+    { e: '🐵', n: 'القرد', act: 'clap', need: 3, say: 'صفّق مثل القرد!', x: 'monkey' },
+    { e: '🐻', n: 'الدب', act: 'still', need: 2, say: 'الدب نائم… لا تتحرك!', x: null },
+    { e: '🐸', n: 'الضفدع', act: 'jump', need: 2, say: 'اقفز مثل الضفدع!', x: 'frog' },
+  ];
+  const COUNT = { jump: 'jump', flap: 'flap', clap: 'clap' };
+
+  App.register({
+    id: 'camanimals',
+    name: 'قلّد الحيوانات',
+    emoji: '🦒',
+    colors: ['#ffe0a3', '#ffb347', '#d07a12'],
+    bg: 'linear-gradient(180deg,#2d6a4f,#95d5b2)',
+    cat: 'camera',
+    rank: 6,
+    start(g) {
+      let A = null, last = null, prog = 0, done = 0, busy = false;
+      const card = el('button', 'an-card', '<span class="em"></span><span class="col"><span class="tx"></span><span class="bar"><i></i></span></span>');
+      g.root.append(card);
+      card.addEventListener('click', () => {
+        if (!A || busy) return;
+        Sound.tap();
+        if (cam.mode === 'touch') win(); else g.say(A.say);
+      });
+
+      function next() {
+        A = pick(MOVES.filter((m) => m !== last));
+        last = A;
+        prog = 0; busy = false;
+        card.className = 'an-card ' + A.act;
+        card.querySelector('.em').textContent = A.e;
+        card.querySelector('.tx').textContent = A.say;
+        card.querySelector('.bar i').style.width = '0%';
+        App.popIn(card);
+        g.say(A.say);
+      }
+      function win() {
+        busy = true;
+        done++;
+        card.className = 'an-card win';
+        card.querySelector('.bar i').style.width = '100%';
+        Sound.good();
+        if (A.x) g.timeout(() => App.SFX.play(A.x), 250);
+        const r = card.getBoundingClientRect();
+        FX.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 36 });
+        g.say(g.cheer());
+        g.progress(done % 5 || (done ? 5 : 0), 5);
+        if (done % 5 === 0) g.timeout(() => g.celebrate({ emoji: A.e, then: next }), 1400);
+        else g.timeout(next, 2200);
+      }
+
+      const cam = App.Motion.start(g, {
+        body: true,
+        needPose: true,
+        onReady(mode) { next(); if (mode === 'touch') g.timeout(() => g.say('المس البطاقة!'), 2500); },
+        onFrame(dt, S) {
+          if (!A || busy || S.mode !== 'pose') return;
+          const a = A.act;
+          if (COUNT[a]) { if (S.events[a]) { prog += 1; Sound.blip(660 + prog * 120, 0.1); poke(); } }
+          else if (a === 'still') prog = S.ok ? (S.stillT || 0) : 0;
+          else if (S.is[a]) prog += dt;
+          else prog = Math.max(0, prog - dt * 0.5);
+          card.querySelector('.bar i').style.width = Math.min(100, (prog / A.need) * 100) + '%';
+          if (prog >= A.need) win();
+        },
+      });
+      const poke = g.idle(9000, () => { if (A && !busy && cam.mode !== 'start') g.say(A.say); });
+    },
+  });
+})();
+
+/* 64 — لعبة التمثال: dance while the music plays (party lights follow you); when it stops, freeze like a
+   statue — the screen frosts over and the camera checks that you are still. Works with the simple motion
+   map too, so it starts at once. */
+(() => {
+  const { el, rand, Sound, FX } = App;
+  // a happy loop: I–V–vi–IV with a bouncy bass, a little tune and a drum
+  const CHORDS = [[261.63, 329.63, 392.0], [196.0, 246.94, 293.66], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63]];
+  const TUNE = [659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25];
+
+  App.register({
+    id: 'camfreeze',
+    name: 'لعبة التمثال',
+    emoji: '🧊',
+    colors: ['#c8f1ff', '#7fd6ff', '#3a9fd8'],
+    bg: 'linear-gradient(180deg,#2a1d63,#a03fa8)',
+    cat: 'camera',
+    rank: 7,
+    start(g) {
+      const ROUNDS = 5;
+      let state = 'wait', timer = 0, beat = 0, beatT = 0, still = 0, round = 0, nagged = false, frost = 0, lights = [];
+      const ask = el('button', 'mo-ask', '<span class="ic">💃</span><span class="t">ارقص!</span>');
+      g.root.append(ask);
+      ask.addEventListener('click', () => { Sound.tap(); g.say(state === 'freeze' ? 'قف! لا تتحرك' : 'ارقص!'); });
+      for (let i = 0; i < 5; i++) lights.push({ a: rand(0, 6), s: rand(0.4, 0.9), c: ['255,80,180', '80,200,255', '255,220,60', '120,255,150', '190,120,255'][i] });
+
+      function playBeat() {
+        const bar = Math.floor(beat / 4) % 4, b = beat % 4, ch = CHORDS[bar];
+        Sound.tone({ freq: ch[0] / 2, type: 'triangle', dur: 0.22, vol: 0.2 });
+        if (b % 2 === 0) Sound.tone({ freq: 120, slide: 50, dur: 0.12, vol: 0.32 });
+        else Sound.noise({ dur: 0.08, vol: 0.12, freq: 6000, type: 'highpass' });
+        Sound.note(TUNE[beat % TUNE.length], 0.16);
+        if (b === 0) ch.forEach((f) => Sound.tone({ freq: f, type: 'sine', dur: 0.5, vol: 0.05 }));
+        beat++;
+      }
+      function dance() {
+        state = 'dance';
+        timer = rand(6, 10);
+        nagged = false;
+        ask.querySelector('.ic').textContent = '💃';
+        ask.querySelector('.t').textContent = 'ارقص!';
+        g.say('ارقص!');
+      }
+      function freeze() {
+        state = 'freeze';
+        timer = 7;
+        still = 0;
+        ask.querySelector('.ic').textContent = '✋';
+        ask.querySelector('.t').textContent = 'قف كالتمثال!';
+        Sound.tone({ freq: 880, slide: 440, dur: 0.3, vol: 0.2, type: 'triangle' });
+        g.say('قف! كالتمثال');
+      }
+      function good(S) {
+        state = 'done';
+        round++;
+        g.progress(round, ROUNDS);
+        Sound.good();
+        const r = g.root.getBoundingClientRect();
+        FX.burst(r.left + S.W / 2, r.top + S.H / 2, { count: 40, colors: ['#bfefff', '#ffffff', '#7fd6ff'] });
+        g.say('أنت تمثال رائع!');
+        if (round >= ROUNDS) g.timeout(() => g.celebrate({ emoji: '🧊', then: () => { round = 0; g.progress(0, ROUNDS); dance(); } }), 1400);
+        else g.timeout(dance, 2200);
+      }
+
+      const cam = App.Motion.start(g, {
+        onReady() { g.progress(0, ROUNDS); g.timeout(dance, 600); },
+        onFrame(dt, S, ctx, now) {
+          const m = Math.min(S.W, S.H);
+          if (state === 'dance') {
+            beatT -= dt;
+            if (beatT <= 0) { playBeat(); beatT += 60 / 116 / 2; }
+            timer -= dt;
+            if (!nagged && timer < 3 && S.energy < 0.15) { nagged = true; g.say('حرّك يديك وارقص!'); }
+            if (timer <= 0) freeze();
+          } else if (state === 'freeze') {
+            timer -= dt;
+            // a little movement right at the start is fine
+            still = S.energy < 0.14 ? still + dt : Math.max(0, still - dt * 1.5);
+            g.progress(round, ROUNDS);
+            if (still >= 2 || timer <= 0) good(S);
+          }
+          frost += ((state === 'freeze' ? 1 : 0) - frost) * Math.min(1, dt * 3);
+          // party lights while dancing
+          if (state === 'dance') {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            lights.forEach((l, i) => {
+              l.a += dt * l.s;
+              const x = S.W / 2 + Math.cos(l.a + i) * S.W * 0.38, y = S.H * 0.45 + Math.sin(l.a * 1.3 + i) * S.H * 0.3;
+              const gr = ctx.createRadialGradient(x, y, 0, x, y, m * 0.35);
+              gr.addColorStop(0, `rgba(${l.c},.32)`);
+              gr.addColorStop(1, `rgba(${l.c},0)`);
+              ctx.fillStyle = gr;
+              ctx.fillRect(x - m * 0.35, y - m * 0.35, m * 0.7, m * 0.7);
+            });
+            ctx.restore();
+            if (S.energy > 0.3 && Math.random() < 0.3) {
+              const p = S.pokers[0];
+              if (p) { const r = g.root.getBoundingClientRect(); FX.sparkle(r.left + p.x, r.top + p.y); }
+            }
+          }
+          // frost when frozen, with a stillness ring
+          if (frost > 0.02) {
+            ctx.fillStyle = `rgba(200,235,255,${0.35 * frost})`;
+            ctx.fillRect(0, 0, S.W, S.H);
+            ctx.save();
+            ctx.globalAlpha = frost;
+            const s = m * 0.08;
+            for (let i = 0; i < 10; i++) {
+              const a = (i / 10) * Math.PI * 2 + now / 4000, x = S.W / 2 + Math.cos(a) * S.W * 0.44, y = S.H / 2 + Math.sin(a) * S.H * 0.4;
+              ctx.drawImage(FX.emojiImg('❄️'), x - s / 2, y - s / 2, s, s);
+            }
+            if (state === 'freeze') {
+              ctx.strokeStyle = 'rgba(255,255,255,.95)';
+              ctx.lineWidth = m * 0.025;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(S.W / 2, S.H * 0.52, m * 0.16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, still / 2));
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        },
+      });
+    },
+  });
+})();
+
+/* 65 — المس رأسك: a glowing ring appears on the child's own body — head, nose, ear, shoulder, tummy, knee —
+   and the voice asks «المس رأسك!». Touch it with a hand; sometimes it asks to raise both hands or clap. */
+(() => {
+  const { el, pick, Sound, FX } = App;
+  // where each part is on the tracked body; r: how close the hand must come (in shoulder widths)
+  const PARTS = [
+    { k: 'head', say: 'المس رأسك!', name: 'رأسك', r: 0.55, at: (S) => S.head && { x: S.head.x, y: S.head.y - S.head.r * 0.85 } },
+    { k: 'nose', say: 'المس أنفك!', name: 'أنفك', r: 0.32, at: (S) => S.nose && { x: S.nose.x, y: S.nose.y } },
+    { k: 'ear', say: 'المس أذنك!', name: 'أذنك', r: 0.34, at: (S, side) => S.lm[side ? 8 : 7] },
+    { k: 'shoulder', say: 'المس كتفك!', name: 'كتفك', r: 0.36, at: (S, side) => S.lm[side ? 12 : 11] },
+    { k: 'tummy', say: 'المس بطنك!', name: 'بطنك', r: 0.5, at: (S) => S.sh && S.hip && { x: S.sh.mid.x + (S.hip.mid.x - S.sh.mid.x) * 0.72, y: S.sh.mid.y + (S.hip.mid.y - S.sh.mid.y) * 0.72 } },
+    { k: 'knee', say: 'المس ركبتك!', name: 'ركبتك', r: 0.42, full: true, at: (S, side) => S.lm[side ? 26 : 25] },
+    { k: 'up', say: 'ارفع يديك!', act: 'up' },
+    { k: 'clap', say: 'صفّق!', act: 'clap' },
+  ];
+
+  App.register({
+    id: 'cambody',
+    name: 'المس رأسك',
+    emoji: '🙋',
+    colors: ['#ffd1e0', '#ff8fb3', '#d9467a'],
+    bg: 'linear-gradient(180deg,#3a2a7a,#ff8fb3)',
+    cat: 'camera',
+    rank: 8,
+    start(g) {
+      let T = null, last = null, side = 0, hold = 0, done = 0, busy = false, pulse = 0;
+      const ask = el('button', 'mo-ask', '<span class="ic">👆</span><span class="t"></span>');
+      g.root.append(ask);
+      ask.addEventListener('click', () => { Sound.tap(); if (T) g.say(T.say); });
+
+      function next(S) {
+        const ok = PARTS.filter((p) => p !== last && (!p.full || S.full) && (p.act || p.at(S, 0)));
+        T = pick(ok.length ? ok : PARTS.filter((p) => p.k === 'head' || p.act));
+        last = T;
+        side = Math.random() < 0.5 ? 0 : 1;
+        hold = 0; busy = false;
+        ask.querySelector('.ic').textContent = T.act === 'up' ? '🙌' : T.act === 'clap' ? '👏' : '👆';
+        ask.querySelector('.t').textContent = T.say;
+        g.say(T.say);
+      }
+      function win(S, x, y) {
+        busy = true;
+        done++;
+        Sound.good();
+        const r = g.root.getBoundingClientRect();
+        FX.burst(r.left + x, r.top + y, { count: 34 });
+        FX.ring(r.left + x, r.top + y, '#ffffff', 120);
+        g.say(g.cheer());
+        g.progress(done % 6 || 6, 6);
+        if (done % 6 === 0) g.timeout(() => g.celebrate({ emoji: '🙋', then: () => { g.progress(0, 6); next(cam.S); } }), 1200);
+        else g.timeout(() => next(cam.S), 1800);
+      }
+
+      const cam = App.Motion.start(g, {
+        body: false,
+        needPose: true,
+        touch: false,
+        onReady() { g.progress(0, 6); },
+        onFrame(dt, S, ctx, now) {
+          if (!S.ok || S.mode !== 'pose') return;
+          if (!T) next(S);
+          if (busy) return;
+          pulse += dt;
+          if (T.act) {
+            if ((T.act === 'up' && S.is.up) || (T.act === 'clap' && S.events.clap)) win(S, S.W / 2, S.H * 0.35);
+            return;
+          }
+          const p = T.at(S, side);
+          if (!p) return;
+          const R = S.scale * T.r;
+          const near = S.hands.some((h) => Math.hypot(h.x - p.x, h.y - p.y) < R * 1.1);
+          hold = near ? hold + dt : Math.max(0, hold - dt * 2);
+          // the glowing target on the child's body
+          const s = R * (1 + 0.12 * Math.sin(pulse * 6));
+          ctx.save();
+          ctx.lineWidth = Math.max(5, S.scale * 0.05);
+          ctx.strokeStyle = near ? 'rgba(255,230,90,.95)' : 'rgba(255,255,255,.95)';
+          ctx.shadowColor = near ? '#ffd23f' : '#ff8fd1';
+          ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, Math.PI * 2); ctx.stroke();
+          if (hold > 0) {
+            ctx.strokeStyle = '#ffd23f';
+            ctx.beginPath(); ctx.arc(p.x, p.y, s + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, hold / 0.3)); ctx.stroke();
+          }
+          ctx.restore();
+          if (hold >= 0.3) win(S, p.x, p.y);
+        },
+      });
+      const poke = g.idle(9000, () => { if (T && !busy && cam.mode === 'pose') g.say(T.say); });
+    },
+  });
+})();
+
 /* عالم الصغار — boot: menu, splash, global touch guards */
 (function () {
   const { $, el, Sound, Voice, FX } = App;
@@ -17802,6 +19217,7 @@ ${arm('l')}${arm('r')}
   // menu: category tabs, each showing its own grid of game tiles
   const CATS = [
     { id: 'squishy', name: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
+    { id: 'camera', name: 'الكاميرا', emoji: '📷', c: '#ff6a3d' },
     { id: 'colors', name: 'ألوان وفن', emoji: '🎨', c: '#ff4f8b' },
     { id: 'numbers', name: 'أرقام', emoji: '🧮', c: '#f5a300' },
     { id: 'words', name: 'حروف وكلمات', emoji: '📖', c: '#6f57ff' },

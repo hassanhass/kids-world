@@ -10,6 +10,7 @@
   // menu: category tabs, each showing its own grid of game tiles
   const CATS = [
     { id: 'squishy', name: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
+    { id: 'camera', name: 'الكاميرا', emoji: '📷', c: '#ff6a3d' },
     { id: 'colors', name: 'ألوان وفن', emoji: '🎨', c: '#ff4f8b' },
     { id: 'numbers', name: 'أرقام', emoji: '🧮', c: '#f5a300' },
     { id: 'words', name: 'حروف وكلمات', emoji: '📖', c: '#6f57ff' },
