@@ -192,6 +192,15 @@ def fetch():
               f"loudnorm=I=-16:TP=-1.5:LRA=11")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af", af, "-ac", "1", "-ar", "44100",
                         "-c:a", "libmp3lame", "-b:a", "80k", str(out)], check=True)
+        # loudnorm cannot lift very short clips: bring the peak up to about −1.5 dB if it is still quiet
+        vd = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                            capture_output=True, text=True).stderr
+        m = re.search(r"max_volume: (-?[\d.]+) dB", vd)
+        if m and float(m.group(1)) < -4:
+            boosted = out.with_suffix(".boost.mp3")
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(out), "-af", f"volume={-1.5 - float(m.group(1)):.1f}dB",
+                            "-c:a", "libmp3lame", "-b:a", "80k", str(boosted)], check=True)
+            boosted.replace(out)
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
                                    capture_output=True, text=True, check=True).stdout.strip())
         # name the file after its content, so devices that cached an older recording fetch the new one
