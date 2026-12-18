@@ -65,6 +65,8 @@ SOUNDS = {
     "popit": (["pop it fidget", "pop it toy", "silicone pop"], 0.35, "فقاعة بوب إت"),
     "bubblewrap": (["bubble wrap pop", "bubble wrap single"], 0.3, "فقاعة تغليف"),
     "dough": (["play dough squish", "dough squish", "clay squish"], 0.6, "عجين"),
+    "foam": (["foam squeeze", "sponge squeeze", "squishy toy squeeze", "memory foam squeeze"], 0.7, "ضغط إسفنج"),
+    "mochi": (["squishy squish", "jelly squish", "silicone squish", "wet squish"], 0.5, "ضغط جيلي"),
 }
 
 
@@ -100,6 +102,8 @@ RULES = {
     "popit": (["pop it", "popit", "fidget"], ["music", "loop"]),
     "bubblewrap": (["bubble wrap", "bubblewrap"], ["loop", "music", "many", "lots", "sequence"]),
     "dough": (["dough", "clay", "plasticine", "squish"], ["bread", "kneading machine", "monster", "gore", "loop", "music"]),
+    "foam": (["foam", "sponge", "squishy", "squeeze"], ["fire", "extinguisher", "shaving", "spray", "monster", "gore", "blood", "loop", "music", "rubber duck", "squeak"]),
+    "mochi": (["squish", "jelly", "silicone", "squelch"], ["monster", "gore", "blood", "body", "zombie", "loop", "music", "foot", "mud", "fart"]),
 }
 
 

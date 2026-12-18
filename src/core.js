@@ -118,7 +118,7 @@
     function noise(o) {
       const c = ensure();
       if (!c || muted) return;
-      const { dur = 0.2, vol = 0.2, freq = 1000, q = 1, type = 'bandpass', delay = 0, sweep = null } = o;
+      const { dur = 0.2, vol = 0.2, freq = 1000, q = 1, type = 'bandpass', delay = 0, sweep = null, attack = 0 } = o;
       const t = c.currentTime + delay + 0.005;
       const s = c.createBufferSource();
       s.buffer = noiseBuf;
@@ -126,8 +126,11 @@
       f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
       if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      if (attack > 0) {
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + attack);
+      } else g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.02));
       s.connect(f); f.connect(g); g.connect(master);
       s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.03);
     }

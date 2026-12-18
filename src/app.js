@@ -22,7 +22,11 @@
   const catsEl = $('#cats');
   let cat = App.store.get('cat', CATS[0].id);
   if (!CATS.some((c) => c.id === cat)) cat = CATS[0].id;
-  const gamesIn = (id) => App.games.filter((g) => (g.cat || 'logic') === id);
+  const gamesIn = (id) => App.games
+    .map((g, i) => ({ g, i }))
+    .filter((o) => (o.g.cat || 'logic') === id)
+    .sort((a, b) => (a.g.rank || 99) - (b.g.rank || 99) || a.i - b.i)
+    .map((o) => o.g);
 
   const tabs = CATS.filter((c) => gamesIn(c.id).length).map((c) => {
     const b = el('button', 'cat', `<span class="ic">${c.emoji}</span><span class="lb">${c.name}</span>`);

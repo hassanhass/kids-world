@@ -374,7 +374,7 @@ def split_plus(e):
 def collect():
     global PROPS
     clauses, skipped = {}, []
-    files = [SRC / "core.js", SRC / "app.js"] + sorted((SRC / "games").glob("*.js"))
+    files = [SRC / "core.js", SRC / "squish.js", SRC / "app.js"] + sorted((SRC / "games").glob("*.js"))
     for f in files:
         src = f.read_text(encoding="utf-8")
         tables = data_tables(src)

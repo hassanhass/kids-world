@@ -33,5 +33,4 @@ All sounds come from [Freesound](https://freesound.org) under Creative Commons 0
 - **snare** — “Rpeople_Snare1.wav” by rhythmpeople: https://freesound.org/people/rhythmpeople/sounds/165209/
 - **cymbal** — “crash - china cymbal 1.wav” by Logicogonist: https://freesound.org/people/Logicogonist/sounds/264532/
 - **tambourine** — “Tambourine Hit.wav” by HUMANOISEMAKER: https://freesound.org/people/HUMANOISEMAKER/sounds/148933/
-- **squeak** — “Squeaky Toy #1” by Breviceps: https://freesound.org/people/Breviceps/sounds/468443/
 - **dough** — “Mud Splat” by Breviceps: https://freesound.org/people/Breviceps/sounds/445109/

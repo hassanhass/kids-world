@@ -20,7 +20,7 @@ FONTS = (
 
 css = (SRC / "style.css").read_text(encoding="utf-8")
 body = (SRC / "body.html").read_text(encoding="utf-8")
-js_parts = [SRC / "core.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
+js_parts = [SRC / "core.js", SRC / "squish.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
 js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts)
 assert "</script" not in js.lower(), "script text must not contain a closing script tag"
 
