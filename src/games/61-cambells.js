@@ -17,18 +17,47 @@
     cat: 'camera',
     rank: 4,
     start(g) {
-      let hits = 0, mode = 'free', pos = 0, busy = false;
+      let hits = 0, mode = 'free', pos = 0, busy = false, offT = 0, offSaid = -1e9;
       const inside = new Set();
       const pads = PADS.map((p) => Object.assign({ x: 0, y: 0, r: 40, hit: 0, cool: 0 }, p));
       const ask = el('button', 'mo-ask', '<span class="ic">🎶</span><span class="t">المس الحيوانات لتغني!</span>');
       g.root.append(ask);
       ask.addEventListener('click', () => { Sound.tap(); g.say(mode === 'song' ? 'المس الحيوان الذي يلمع!' : 'المس الحيوانات بيديك لتغني!'); });
 
-      function place(S) {
-        const cx = S.W / 2, cy = S.H * 0.76, rx = S.W * 0.4, ry = S.H * 0.46, m = Math.min(S.W, S.H);
+      // The animals float in an arc around the child, within arm's reach, and follow them (gently) when they
+      // move, so a small child far from the camera can still reach every one. Without a body: a fixed arc.
+      const arc = { x: 0, y: 0, rx: 0, ry: 0, r: 0, set: false };
+      let armMax = 0;
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      function place(S, dt) {
+        const m = Math.min(S.W, S.H);
+        let t;
+        if (S.mode === 'pose' && S.ok && S.sh && S.sh.mid) {
+          const sw = S.sh.w, L = S.lm;
+          // the child's arm as the camera sees it (its longest lately: a bent arm looks short)
+          [[11, 13, 15], [12, 14, 16]].forEach(([a, b, c]) => { if (L[a] && L[b] && L[c]) armMax = Math.max(armMax, dist(L[a], L[b]) + dist(L[b], L[c])); });
+          armMax *= 1 - Math.min(1, dt * 0.05);
+          const arm = Math.max(sw * 1.25, Math.min(sw * 1.8, armMax));
+          t = { x: S.sh.mid.x, y: S.sh.mid.y + sw * 0.1, rx: sw * 0.5 + arm * 0.92, ry: arm * 0.92, r: Math.max(m * 0.05, Math.min(m * 0.1, sw * 0.3)) };
+        } else t = { x: S.W / 2, y: S.H * 0.76, rx: S.W * 0.4, ry: S.H * 0.46, r: m * 0.075 };
+        // keep the whole arc on the screen: near an edge it first narrows (to 70 %), then slides inwards;
+        // under the top of the screen it first flattens (to 60 %), then slides down
+        const pad = t.r * 1.15;
+        const room = Math.min(t.x, S.W - t.x) - pad;
+        if (room < t.rx) t.rx = Math.min(Math.max(t.rx * 0.7, room), S.W / 2 - pad);
+        t.x = Math.max(t.rx + pad, Math.min(S.W - t.rx - pad, t.x));
+        if (t.y - pad < t.ry) t.ry = Math.max(t.ry * 0.6, t.y - pad);
+        t.y = Math.max(t.ry + pad, t.y);
+        // pads shrink a little on a squeezed arc so they never overlap
+        t.r = Math.max(m * 0.045, Math.min(t.r, 0.3 * Math.min(t.rx, t.ry)));
+        const k = arc.set ? Math.min(1, dt * 2.5) : 1;
+        ['x', 'y', 'rx', 'ry', 'r'].forEach((q) => { arc[q] += (t[q] - arc[q]) * k; });
+        arc.set = true;
         pads.forEach((p, i) => {
-          const a = Math.PI * (1.06 + (i / (pads.length - 1)) * 0.88);
-          p.x = cx + Math.cos(a) * rx; p.y = cy + Math.sin(a) * ry; p.r = m * 0.075;
+          const a = Math.PI * (0.95 + (i / (pads.length - 1)) * 1.1);
+          p.r = arc.r;
+          p.x = Math.max(p.r * 1.1, Math.min(S.W - p.r * 1.1, arc.x + Math.cos(a) * arc.rx));
+          p.y = Math.max(p.r * 1.1, Math.min(S.H - p.r * 1.1, arc.y + Math.sin(a) * arc.ry));
         });
       }
       function play(p, i) {
@@ -59,7 +88,12 @@
       const cam = App.Motion.start(g, {
         onReady() { g.say('المس الحيوانات بيديك لتغني!'); },
         onFrame(dt, S, ctx, now) {
-          place(S);
+          place(S, dt);
+          if (S.mode === 'pose' && S.ok && S.sh && S.sh.mid) {
+            const edge = S.sh.mid.x < S.W * 0.25 || S.sh.mid.x > S.W * 0.75;
+            offT = edge ? offT + dt : 0;
+            if (offT > 4 && now - offSaid > 15000) { offSaid = now; g.say('تعال إلى الوسط!'); }
+          }
           pads.forEach((p, i) => {
             p.hit = Math.max(0, p.hit - dt * 3);
             p.cool = Math.max(0, p.cool - dt);

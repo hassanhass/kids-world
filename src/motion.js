@@ -90,7 +90,7 @@
     const ctx = cv.getContext('2d');
     const sim = App.Motion.sim;
     let mode = sim ? 'pose' : 'start', W = 1, H = 1, dpr = 1, lastVideoTime = -1, detectMs = 0, skip = 0, errors = 0;
-    let msgEl = null, msgKind = '', noPersonFor = 0, notFullFor = 0, lastNag = -9999, started = false;
+    let fpsAcc = 60, noHandsFor = 0, msgEl = null, msgKind = '', noPersonFor = 0, notFullFor = 0, lastNag = -9999, started = false;
 
     // motion map (frame difference), works with any camera image
     const small = document.createElement('canvas');
@@ -156,6 +156,7 @@
         nocam: { ic: '🙈', tx: 'لا توجد كاميرا', note: 'يمكنكم اللعب باللمس.', alt: 'العب باللمس' },
         noperson: { ic: '👋', tx: 'قف أمام الكاميرا!' },
         back: { ic: '🚶', tx: 'ارجع للخلف قليلاً حتى أرى قدميك' },
+        hands: { ic: '🙌', tx: 'ارفع يديك لأراهما!' },
         nopose: { ic: '📶', tx: 'أحتاج الإنترنت أول مرة', note: 'للأهل: هذه اللعبة تحمّل أداة تتبّع الحركة مرة واحدة (حوالي ١٥ ميغابايت)، ثم تعمل بدون إنترنت.', btn: 'حاول مرة ثانية', alt: 'العب باللمس' },
       }[kind];
       msgEl = el('div', 'mo-msg', `<div class="ic">${M.ic}</div><div class="tx">${M.tx}</div>${M.note ? `<div class="note">${M.note}</div>` : ''}<div class="row"></div>`);
@@ -163,8 +164,8 @@
       if (M.btn) { const b = el('button', 'mo-btn', M.btn); b.addEventListener('click', () => { Sound.tap(); begin(); }); row.append(b); }
       if (M.alt && opts.touch !== false) { const b = el('button', 'mo-btn alt', M.alt); b.addEventListener('click', () => { Sound.tap(); touchMode(); }); row.append(b); }
       if (M.alt && opts.touch === false) msgEl.querySelector('.tx').textContent += ' — هذه اللعبة تحتاج الكاميرا';
-      if (kind === 'noperson' || kind === 'back' || kind === 'loading') msgEl.style.pointerEvents = 'none';
-      if (kind === 'noperson' || kind === 'back') { msgEl.style.top = '22%'; msgEl.style.padding = '1.4vmin 3vmin'; }
+      if (kind === 'noperson' || kind === 'back' || kind === 'loading' || kind === 'hands') msgEl.style.pointerEvents = 'none';
+      if (kind === 'noperson' || kind === 'back' || kind === 'hands') { msgEl.style.top = '22%'; msgEl.style.padding = '1.4vmin 3vmin'; }
       wrap.append(msgEl);
     }
     function nag(text) {
@@ -263,7 +264,7 @@
 
     // smoothed screen points
     const sm = new Array(33).fill(null);
-    let prevC = null, base = null, air = false, airT = 0, stillT = 0, clapOpen = false, flapUp = false, crouched = false;
+    let prevC = null, base = null, air = false, airT = 0, stillT = 0, clapOpen = false, clapT = 0, flapUp = false, crouched = false;
     const vis = (p) => p && p.v > 0.5;
     function updateBody(dt) {
       let seen = 0;
@@ -315,40 +316,76 @@
         S.hands.push({ x, y, vx: a.vx, vy: a.vy, speed: Math.hypot(a.vx, a.vy) / sw, id });
       });
       // ---- moves
-      const torso = hipMid ? Math.max(sw * 0.8, Math.hypot(hipMid.x - shMid.x, hipMid.y - shMid.y)) : sw * 1.5;
-      const cy = hipMid ? (shMid.y + hipMid.y) / 2 : shMid.y + torso * 0.5;
-      const vy = prevC == null ? 0 : (cy - prevC) / Math.max(dt, 0.008);
-      prevC = cy;
-      if (base == null) base = cy;
-      const rise = (base - cy) / torso, drop = (cy - base) / torso;
-      if (Math.abs(vy) < torso * 0.6 && Math.abs(cy - base) < torso * 0.15 && !air) base += (cy - base) * Math.min(1, dt * 1.2);
-      if (!air && rise > 0.13 && vy < -torso * 0.4) { air = true; airT = 0; ev.jump = true; S.counts.jump++; }
-      if (air) { airT += dt; if (rise < 0.05 || airT > 1.4) air = false; }
+      // Jumps and crouches are only judged when the hips are visible, and only when the body keeps its
+      // size: leaning towards or away from the camera changes the size, a jump does not.
       S.is = S.is || {};
-      S.is.air = air;
-      const nowCrouch = drop > (crouched ? 0.16 : 0.26);
-      if (nowCrouch && !crouched) ev.crouch = true;
-      crouched = nowCrouch;
-      S.is.crouch = crouched;
-      const wL = L[15], wR = L[16];
-      const topRef = nose ? nose.y : shMid.y - sw * 0.6;
-      S.is.handUp = !!((wL && wL.y < topRef - sw * 0.1) || (wR && wR.y < topRef - sw * 0.1));
-      S.is.up = !!(wL && wR && wL.y < topRef - sw * 0.1 && wR.y < topRef - sw * 0.1);
-      S.is.wide = !!(wL && wR && Math.abs(wL.x - wR.x) > sw * 2.3 && Math.abs((wL.y + wR.y) / 2 - shMid.y) < torso * 0.75);
-      if (wL && wR) {
-        const d = Math.hypot(wL.x - wR.x, wL.y - wR.y);
-        if (d > sw * 1.0) clapOpen = true;
-        if (clapOpen && d < sw * 0.45) { clapOpen = false; ev.clap = true; S.counts.clap++; }
-        const avg = (wL.y + wR.y) / 2;
-        if (avg < shMid.y - sw * 0.25 && !flapUp) flapUp = true;
-        if (avg > shMid.y + sw * 0.35 && flapUp) { flapUp = false; ev.flap = true; S.counts.flap++; }
+      const torso = hipMid ? Math.max(sw * 0.8, Math.hypot(hipMid.x - shMid.x, hipMid.y - shMid.y)) : sw * 1.5;
+      if (hipMid) {
+        const hy = hipMid.y, sy = shMid.y;
+        const vy = prevC == null ? 0 : (hy - prevC) / Math.max(dt, 0.008);
+        prevC = hy;
+        if (!base || Math.abs(sw - base.sw) / base.sw > 0.3) base = { hy, sy, sw, knee: S.knees.length ? S.knees.reduce((a, k) => a + k.y, 0) / S.knees.length - hy : null };
+        const sizeOk = Math.abs(sw - base.sw) / base.sw < 0.18;
+        const hipRise = (base.hy - hy) / torso, shRise = (base.sy - sy) / torso;
+        // follow slow drifts while standing calmly
+        if (!air && !crouched && Math.abs(vy) < torso * 0.5 && Math.abs(hipRise) < 0.1) {
+          const k = Math.min(1, dt * 1.0);
+          base.hy += (hy - base.hy) * k; base.sy += (sy - base.sy) * k; base.sw += (sw - base.sw) * k;
+          if (S.knees.length) { const kg = S.knees.reduce((a, q) => a + q.y, 0) / S.knees.length - hy; base.knee = base.knee == null ? kg : base.knee + (kg - base.knee) * k; }
+        }
+        if (!air && sizeOk && hipRise > 0.12 && shRise > 0.09 && vy < -torso * 0.45) { air = true; airT = 0; ev.jump = true; S.counts.jump++; }
+        if (air) { airT += dt; if (hipRise < 0.05 || airT > 1.4) air = false; }
+        // crouch: hips and shoulders go down together, knees come up towards the hips (when seen)
+        let bent = true;
+        if (S.knees.length && base.knee != null) { const kg = S.knees.reduce((a, q) => a + q.y, 0) / S.knees.length - hy; bent = kg < base.knee * 0.75; }
+        const down = -hipRise, shDown = -shRise;
+        const nowCrouch = sizeOk && bent && (crouched ? down > 0.14 : down > 0.24 && shDown > 0.2);
+        if (nowCrouch && !crouched) ev.crouch = true;
+        crouched = nowCrouch;
+      } else {
+        air = false; crouched = false; prevC = null; base = null;
       }
-      // energy: how much the body moves (0 still … 1 dancing)
+      S.is.air = air;
+      S.is.crouch = crouched;
+      // arms: only wrists the tracker is sure about
+      const sure = (p) => p && p.v > 0.65 ? p : null;
+      const wL = sure(L[15]), wR = sure(L[16]);
+      const topRef = nose ? nose.y : shMid.y - sw * 0.6;
+      // an arm is up when its wrist is above the head, or, when the wrist has left the picture at the top,
+      // when its elbow is well above the shoulder
+      const armUp = (w, e, s) => !!(w ? w.y < topRef - sw * 0.1 : e && s && e.v > 0.6 && e.y < s.y - sw * 0.35);
+      const upL = armUp(wL, L[13], ls), upR = armUp(wR, L[14], rs);
+      S.is.handUp = upL || upR;
+      S.is.up = upL && upR;
+      // arms wide: each wrist well outside its own shoulder, at about shoulder height
+      S.is.wide = !!(wL && wR && ls && rs && wL.x < ls.x - sw * 0.55 && wR.x > rs.x + sw * 0.55 &&
+        Math.abs(wL.y - ls.y) < sw * 0.75 && Math.abs(wR.y - rs.y) < sw * 0.75);
+      if (wL && wR) {
+        const d = Math.hypot(wL.x - wR.x, wL.y - wR.y), now = performance.now();
+        // clap: hands meet in front of the body (or above the head), coming from apart within a moment;
+        // small children clap with small movements
+        if (d > sw * 0.65) { clapOpen = true; clapT = now; }
+        const my = (wL.y + wR.y) / 2;
+        const front = Math.abs((wL.x + wR.x) / 2 - shMid.x) < sw * 1.1 && (!hipMid || my < hipMid.y + sw * 0.3);
+        if (clapOpen && d < sw * 0.38 && front && now - clapT < 1200) { clapOpen = false; ev.clap = true; S.counts.clap++; }
+        // flap: arms out to the sides and up to about shoulder height, then down again (the arms come in
+        // to the body on the way down, so only the way up needs them out)
+        const out = ls && rs && wL.x < ls.x - sw * 0.2 && wR.x > rs.x + sw * 0.2;
+        if (out && my < shMid.y + sw * 0.05 && !flapUp) flapUp = true;
+        if (my > shMid.y + sw * 0.45 && flapUp) { flapUp = false; ev.flap = true; S.counts.flap++; }
+      }
+      // energy: how much the body moves (0 still … 1 dancing). The tracker's own trembling (bigger, measured
+      // against the body, when the child is far away) is taken off each point, so standing still reads as still.
       let sp = 0, n = 0;
-      [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26].forEach((i) => { const p = L[i]; if (p) { sp += Math.hypot(p.vx, p.vy) / sw; n++; } });
-      const e = n ? Math.min(1, sp / n / 2.2) : 0;
+      [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26].forEach((i) => {
+        const p = L[i];
+        if (!p || p.v < 0.6) return;
+        sp += Math.max(0, Math.hypot(p.vx, p.vy) / sw - 0.3); n++;
+      });
+      const e = n ? Math.min(1, sp / n / 1.8) : 0;
       S.energy += (e - S.energy) * Math.min(1, dt * 6);
-      stillT = S.energy < 0.12 ? stillT + dt : 0;
+      // stillness grows while calm, shrinks slowly on a small wobble, and is lost on a real move
+      stillT = S.energy < 0.1 ? stillT + dt : S.energy < 0.22 ? Math.max(0, stillT - dt * 1.5) : 0;
       S.is.still = stillT > 0.5;
       S.stillT = stillT;
     }
@@ -411,16 +448,40 @@
       // guidance
       if (mode === 'pose') {
         noPersonFor = S.ok ? 0 : noPersonFor + dt;
-        notFullFor = !opts.body || S.full || !S.ok ? 0 : notFullFor + dt;
+        const wantBody = typeof opts.body === 'function' ? !!opts.body() : !!opts.body;
+        notFullFor = !wantBody || S.full || !S.ok ? 0 : notFullFor + dt;
+        noHandsFor = opts.body || opts.hands === false || !S.ok || S.hands.length ? 0 : noHandsFor + dt;
         if (noPersonFor > 1.6) { message('noperson'); nag('قف أمام الكاميرا!'); }
         else if (notFullFor > 2.5) { message('back'); nag('ارجع للخلف قليلاً!'); }
-        else if (msgKind === 'noperson' || msgKind === 'back') message('');
+        else if (noHandsFor > 3.5) { message('hands'); nag('ارفع يديك لأراهما!'); }
+        else if (msgKind === 'noperson' || msgKind === 'back' || msgKind === 'hands') message('');
       }
       if (opts.onFrame) opts.onFrame(dt, S, ctx, now);
       drawHands(now);
-      if (opts.debug && mode === 'pose') {
-        ctx.fillStyle = '#fff';
+      // diagnostics (App.Motion.debug = true): skeleton, timings and recognised moves, plus a log
+      fpsAcc = fpsAcc * 0.9 + (dt > 0 ? 1 / dt : 0) * 0.1;
+      if (App.Motion.debug) {
+        const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [0, 2], [0, 5], [2, 7], [5, 8]];
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,255,170,.9)';
+        BONES.forEach(([a, b]) => { const p = S.lm[a], q = S.lm[b]; if (p && q) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); } });
+        ctx.fillStyle = '#ff3d7f';
         S.lm.forEach((p) => { if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); } });
+        const flags = Object.keys(S.is || {}).filter((k) => S.is[k]).join(' ');
+        const lines = [
+          `mode ${mode}  tracker ${delegate}${trackerFailed ? ' FAILED' : ''}  fps ${fpsAcc.toFixed(0)}  detect ${detectMs.toFixed(0)}ms`,
+          `person ${S.ok ? 'yes' : 'no'}  full ${S.full ? 'yes' : 'no'}  hands ${S.hands.length}  scale ${Math.round(S.scale || 0)}  energy ${(S.energy || 0).toFixed(2)}  flow ${(S.flow || 0).toFixed(3)}`,
+          `now: ${flags || '-'}   jumps ${S.counts.jump}  claps ${S.counts.clap}  flaps ${S.counts.flap}`,
+        ];
+        ctx.font = '600 14px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = 'rgba(0,0,0,.6)';
+        ctx.fillRect(8, H - 74, Math.min(W - 16, 640), 66);
+        ctx.fillStyle = '#9fffd0';
+        lines.forEach((l, i) => ctx.fillText(l, 16, H - 54 + i * 20));
+      }
+      if (App.Motion.log) {
+        const L = App.Motion.log;
+        L.push({ t: Math.round(now), mode, ok: S.ok, full: S.full, hands: S.hands.length, e: +(S.energy || 0).toFixed(2), dm: Math.round(detectMs), fps: Math.round(fpsAcc), is: Object.keys(S.is || {}).filter((k) => S.is[k]).join(','), ev: Object.keys(S.events || {}).join(','), msg: msgKind });
+        if (L.length > 3000) L.splice(0, L.length - 3000);
       }
     });
 
@@ -444,5 +505,5 @@
     return api;
   }
 
-  App.Motion = { start, sim: null, _granted: false, loadTracker, get delegate() { return delegate; } };
+  App.Motion = { start, sim: null, debug: false, log: null, _granted: false, loadTracker, get delegate() { return delegate; } };
 })();

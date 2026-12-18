@@ -12,7 +12,8 @@
     cat: 'camera',
     rank: 5,
     start(g) {
-      let N = 3, at = 0, hop = null, busy = false, rounds = 0, bigNum = null;
+      // noJump: seconds of trying without a jump the camera could see; after a while any lively move hops
+      let N = 3, at = 0, hop = null, busy = false, rounds = 0, bigNum = null, noJump = 0, easy = false, hinted = false, lastHelp = 0;
       const ask = el('button', 'mo-ask', '<span class="ic">🐸</span><span class="t">اقفز!</span>');
       g.root.append(ask);
       const say = () => g.say(cam.mode === 'touch' ? 'المس الضفدع ليقفز!' : 'اقفز ليقفز الضفدع!');
@@ -56,7 +57,13 @@
         needPose: true,
         onReady() { newRound(); },
         onFrame(dt, S, ctx, now) {
-          if (S.events.jump) jump(S);
+          if (S.events.jump) { noJump = 0; jump(S); }
+          else if (S.mode === 'pose' && S.ok && !busy && !hop) {
+            noJump += dt;
+            if (noJump > 7 && !hinted) { hinted = true; g.say('اقفز بقدميك… هوب، هوب!'); }
+            if (noJump > 14) easy = true;
+            if (easy && S.energy > 0.4 && now - lastHelp > 900) { lastHelp = now; jump(S); }
+          }
           if (S.mode === 'touch' && S.touches.length && !hop) {
             const f = padPos(S, at);
             if (S.touches.some((t) => Math.hypot(t.x - f.x, t.y - f.y) < Math.min(S.W, S.H) * 0.18)) jump(S);

@@ -1778,7 +1778,7 @@ void main(){
     const ctx = cv.getContext('2d');
     const sim = App.Motion.sim;
     let mode = sim ? 'pose' : 'start', W = 1, H = 1, dpr = 1, lastVideoTime = -1, detectMs = 0, skip = 0, errors = 0;
-    let msgEl = null, msgKind = '', noPersonFor = 0, notFullFor = 0, lastNag = -9999, started = false;
+    let fpsAcc = 60, noHandsFor = 0, msgEl = null, msgKind = '', noPersonFor = 0, notFullFor = 0, lastNag = -9999, started = false;
 
     // motion map (frame difference), works with any camera image
     const small = document.createElement('canvas');
@@ -1844,6 +1844,7 @@ void main(){
         nocam: { ic: '🙈', tx: 'لا توجد كاميرا', note: 'يمكنكم اللعب باللمس.', alt: 'العب باللمس' },
         noperson: { ic: '👋', tx: 'قف أمام الكاميرا!' },
         back: { ic: '🚶', tx: 'ارجع للخلف قليلاً حتى أرى قدميك' },
+        hands: { ic: '🙌', tx: 'ارفع يديك لأراهما!' },
         nopose: { ic: '📶', tx: 'أحتاج الإنترنت أول مرة', note: 'للأهل: هذه اللعبة تحمّل أداة تتبّع الحركة مرة واحدة (حوالي ١٥ ميغابايت)، ثم تعمل بدون إنترنت.', btn: 'حاول مرة ثانية', alt: 'العب باللمس' },
       }[kind];
       msgEl = el('div', 'mo-msg', `<div class="ic">${M.ic}</div><div class="tx">${M.tx}</div>${M.note ? `<div class="note">${M.note}</div>` : ''}<div class="row"></div>`);
@@ -1851,8 +1852,8 @@ void main(){
       if (M.btn) { const b = el('button', 'mo-btn', M.btn); b.addEventListener('click', () => { Sound.tap(); begin(); }); row.append(b); }
       if (M.alt && opts.touch !== false) { const b = el('button', 'mo-btn alt', M.alt); b.addEventListener('click', () => { Sound.tap(); touchMode(); }); row.append(b); }
       if (M.alt && opts.touch === false) msgEl.querySelector('.tx').textContent += ' — هذه اللعبة تحتاج الكاميرا';
-      if (kind === 'noperson' || kind === 'back' || kind === 'loading') msgEl.style.pointerEvents = 'none';
-      if (kind === 'noperson' || kind === 'back') { msgEl.style.top = '22%'; msgEl.style.padding = '1.4vmin 3vmin'; }
+      if (kind === 'noperson' || kind === 'back' || kind === 'loading' || kind === 'hands') msgEl.style.pointerEvents = 'none';
+      if (kind === 'noperson' || kind === 'back' || kind === 'hands') { msgEl.style.top = '22%'; msgEl.style.padding = '1.4vmin 3vmin'; }
       wrap.append(msgEl);
     }
     function nag(text) {
@@ -1951,7 +1952,7 @@ void main(){
 
     // smoothed screen points
     const sm = new Array(33).fill(null);
-    let prevC = null, base = null, air = false, airT = 0, stillT = 0, clapOpen = false, flapUp = false, crouched = false;
+    let prevC = null, base = null, air = false, airT = 0, stillT = 0, clapOpen = false, clapT = 0, flapUp = false, crouched = false;
     const vis = (p) => p && p.v > 0.5;
     function updateBody(dt) {
       let seen = 0;
@@ -2003,40 +2004,76 @@ void main(){
         S.hands.push({ x, y, vx: a.vx, vy: a.vy, speed: Math.hypot(a.vx, a.vy) / sw, id });
       });
       // ---- moves
-      const torso = hipMid ? Math.max(sw * 0.8, Math.hypot(hipMid.x - shMid.x, hipMid.y - shMid.y)) : sw * 1.5;
-      const cy = hipMid ? (shMid.y + hipMid.y) / 2 : shMid.y + torso * 0.5;
-      const vy = prevC == null ? 0 : (cy - prevC) / Math.max(dt, 0.008);
-      prevC = cy;
-      if (base == null) base = cy;
-      const rise = (base - cy) / torso, drop = (cy - base) / torso;
-      if (Math.abs(vy) < torso * 0.6 && Math.abs(cy - base) < torso * 0.15 && !air) base += (cy - base) * Math.min(1, dt * 1.2);
-      if (!air && rise > 0.13 && vy < -torso * 0.4) { air = true; airT = 0; ev.jump = true; S.counts.jump++; }
-      if (air) { airT += dt; if (rise < 0.05 || airT > 1.4) air = false; }
+      // Jumps and crouches are only judged when the hips are visible, and only when the body keeps its
+      // size: leaning towards or away from the camera changes the size, a jump does not.
       S.is = S.is || {};
-      S.is.air = air;
-      const nowCrouch = drop > (crouched ? 0.16 : 0.26);
-      if (nowCrouch && !crouched) ev.crouch = true;
-      crouched = nowCrouch;
-      S.is.crouch = crouched;
-      const wL = L[15], wR = L[16];
-      const topRef = nose ? nose.y : shMid.y - sw * 0.6;
-      S.is.handUp = !!((wL && wL.y < topRef - sw * 0.1) || (wR && wR.y < topRef - sw * 0.1));
-      S.is.up = !!(wL && wR && wL.y < topRef - sw * 0.1 && wR.y < topRef - sw * 0.1);
-      S.is.wide = !!(wL && wR && Math.abs(wL.x - wR.x) > sw * 2.3 && Math.abs((wL.y + wR.y) / 2 - shMid.y) < torso * 0.75);
-      if (wL && wR) {
-        const d = Math.hypot(wL.x - wR.x, wL.y - wR.y);
-        if (d > sw * 1.0) clapOpen = true;
-        if (clapOpen && d < sw * 0.45) { clapOpen = false; ev.clap = true; S.counts.clap++; }
-        const avg = (wL.y + wR.y) / 2;
-        if (avg < shMid.y - sw * 0.25 && !flapUp) flapUp = true;
-        if (avg > shMid.y + sw * 0.35 && flapUp) { flapUp = false; ev.flap = true; S.counts.flap++; }
+      const torso = hipMid ? Math.max(sw * 0.8, Math.hypot(hipMid.x - shMid.x, hipMid.y - shMid.y)) : sw * 1.5;
+      if (hipMid) {
+        const hy = hipMid.y, sy = shMid.y;
+        const vy = prevC == null ? 0 : (hy - prevC) / Math.max(dt, 0.008);
+        prevC = hy;
+        if (!base || Math.abs(sw - base.sw) / base.sw > 0.3) base = { hy, sy, sw, knee: S.knees.length ? S.knees.reduce((a, k) => a + k.y, 0) / S.knees.length - hy : null };
+        const sizeOk = Math.abs(sw - base.sw) / base.sw < 0.18;
+        const hipRise = (base.hy - hy) / torso, shRise = (base.sy - sy) / torso;
+        // follow slow drifts while standing calmly
+        if (!air && !crouched && Math.abs(vy) < torso * 0.5 && Math.abs(hipRise) < 0.1) {
+          const k = Math.min(1, dt * 1.0);
+          base.hy += (hy - base.hy) * k; base.sy += (sy - base.sy) * k; base.sw += (sw - base.sw) * k;
+          if (S.knees.length) { const kg = S.knees.reduce((a, q) => a + q.y, 0) / S.knees.length - hy; base.knee = base.knee == null ? kg : base.knee + (kg - base.knee) * k; }
+        }
+        if (!air && sizeOk && hipRise > 0.12 && shRise > 0.09 && vy < -torso * 0.45) { air = true; airT = 0; ev.jump = true; S.counts.jump++; }
+        if (air) { airT += dt; if (hipRise < 0.05 || airT > 1.4) air = false; }
+        // crouch: hips and shoulders go down together, knees come up towards the hips (when seen)
+        let bent = true;
+        if (S.knees.length && base.knee != null) { const kg = S.knees.reduce((a, q) => a + q.y, 0) / S.knees.length - hy; bent = kg < base.knee * 0.75; }
+        const down = -hipRise, shDown = -shRise;
+        const nowCrouch = sizeOk && bent && (crouched ? down > 0.14 : down > 0.24 && shDown > 0.2);
+        if (nowCrouch && !crouched) ev.crouch = true;
+        crouched = nowCrouch;
+      } else {
+        air = false; crouched = false; prevC = null; base = null;
       }
-      // energy: how much the body moves (0 still … 1 dancing)
+      S.is.air = air;
+      S.is.crouch = crouched;
+      // arms: only wrists the tracker is sure about
+      const sure = (p) => p && p.v > 0.65 ? p : null;
+      const wL = sure(L[15]), wR = sure(L[16]);
+      const topRef = nose ? nose.y : shMid.y - sw * 0.6;
+      // an arm is up when its wrist is above the head, or, when the wrist has left the picture at the top,
+      // when its elbow is well above the shoulder
+      const armUp = (w, e, s) => !!(w ? w.y < topRef - sw * 0.1 : e && s && e.v > 0.6 && e.y < s.y - sw * 0.35);
+      const upL = armUp(wL, L[13], ls), upR = armUp(wR, L[14], rs);
+      S.is.handUp = upL || upR;
+      S.is.up = upL && upR;
+      // arms wide: each wrist well outside its own shoulder, at about shoulder height
+      S.is.wide = !!(wL && wR && ls && rs && wL.x < ls.x - sw * 0.55 && wR.x > rs.x + sw * 0.55 &&
+        Math.abs(wL.y - ls.y) < sw * 0.75 && Math.abs(wR.y - rs.y) < sw * 0.75);
+      if (wL && wR) {
+        const d = Math.hypot(wL.x - wR.x, wL.y - wR.y), now = performance.now();
+        // clap: hands meet in front of the body (or above the head), coming from apart within a moment;
+        // small children clap with small movements
+        if (d > sw * 0.65) { clapOpen = true; clapT = now; }
+        const my = (wL.y + wR.y) / 2;
+        const front = Math.abs((wL.x + wR.x) / 2 - shMid.x) < sw * 1.1 && (!hipMid || my < hipMid.y + sw * 0.3);
+        if (clapOpen && d < sw * 0.38 && front && now - clapT < 1200) { clapOpen = false; ev.clap = true; S.counts.clap++; }
+        // flap: arms out to the sides and up to about shoulder height, then down again (the arms come in
+        // to the body on the way down, so only the way up needs them out)
+        const out = ls && rs && wL.x < ls.x - sw * 0.2 && wR.x > rs.x + sw * 0.2;
+        if (out && my < shMid.y + sw * 0.05 && !flapUp) flapUp = true;
+        if (my > shMid.y + sw * 0.45 && flapUp) { flapUp = false; ev.flap = true; S.counts.flap++; }
+      }
+      // energy: how much the body moves (0 still … 1 dancing). The tracker's own trembling (bigger, measured
+      // against the body, when the child is far away) is taken off each point, so standing still reads as still.
       let sp = 0, n = 0;
-      [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26].forEach((i) => { const p = L[i]; if (p) { sp += Math.hypot(p.vx, p.vy) / sw; n++; } });
-      const e = n ? Math.min(1, sp / n / 2.2) : 0;
+      [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26].forEach((i) => {
+        const p = L[i];
+        if (!p || p.v < 0.6) return;
+        sp += Math.max(0, Math.hypot(p.vx, p.vy) / sw - 0.3); n++;
+      });
+      const e = n ? Math.min(1, sp / n / 1.8) : 0;
       S.energy += (e - S.energy) * Math.min(1, dt * 6);
-      stillT = S.energy < 0.12 ? stillT + dt : 0;
+      // stillness grows while calm, shrinks slowly on a small wobble, and is lost on a real move
+      stillT = S.energy < 0.1 ? stillT + dt : S.energy < 0.22 ? Math.max(0, stillT - dt * 1.5) : 0;
       S.is.still = stillT > 0.5;
       S.stillT = stillT;
     }
@@ -2099,16 +2136,40 @@ void main(){
       // guidance
       if (mode === 'pose') {
         noPersonFor = S.ok ? 0 : noPersonFor + dt;
-        notFullFor = !opts.body || S.full || !S.ok ? 0 : notFullFor + dt;
+        const wantBody = typeof opts.body === 'function' ? !!opts.body() : !!opts.body;
+        notFullFor = !wantBody || S.full || !S.ok ? 0 : notFullFor + dt;
+        noHandsFor = opts.body || opts.hands === false || !S.ok || S.hands.length ? 0 : noHandsFor + dt;
         if (noPersonFor > 1.6) { message('noperson'); nag('قف أمام الكاميرا!'); }
         else if (notFullFor > 2.5) { message('back'); nag('ارجع للخلف قليلاً!'); }
-        else if (msgKind === 'noperson' || msgKind === 'back') message('');
+        else if (noHandsFor > 3.5) { message('hands'); nag('ارفع يديك لأراهما!'); }
+        else if (msgKind === 'noperson' || msgKind === 'back' || msgKind === 'hands') message('');
       }
       if (opts.onFrame) opts.onFrame(dt, S, ctx, now);
       drawHands(now);
-      if (opts.debug && mode === 'pose') {
-        ctx.fillStyle = '#fff';
+      // diagnostics (App.Motion.debug = true): skeleton, timings and recognised moves, plus a log
+      fpsAcc = fpsAcc * 0.9 + (dt > 0 ? 1 / dt : 0) * 0.1;
+      if (App.Motion.debug) {
+        const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [0, 2], [0, 5], [2, 7], [5, 8]];
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,255,170,.9)';
+        BONES.forEach(([a, b]) => { const p = S.lm[a], q = S.lm[b]; if (p && q) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); } });
+        ctx.fillStyle = '#ff3d7f';
         S.lm.forEach((p) => { if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); } });
+        const flags = Object.keys(S.is || {}).filter((k) => S.is[k]).join(' ');
+        const lines = [
+          `mode ${mode}  tracker ${delegate}${trackerFailed ? ' FAILED' : ''}  fps ${fpsAcc.toFixed(0)}  detect ${detectMs.toFixed(0)}ms`,
+          `person ${S.ok ? 'yes' : 'no'}  full ${S.full ? 'yes' : 'no'}  hands ${S.hands.length}  scale ${Math.round(S.scale || 0)}  energy ${(S.energy || 0).toFixed(2)}  flow ${(S.flow || 0).toFixed(3)}`,
+          `now: ${flags || '-'}   jumps ${S.counts.jump}  claps ${S.counts.clap}  flaps ${S.counts.flap}`,
+        ];
+        ctx.font = '600 14px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = 'rgba(0,0,0,.6)';
+        ctx.fillRect(8, H - 74, Math.min(W - 16, 640), 66);
+        ctx.fillStyle = '#9fffd0';
+        lines.forEach((l, i) => ctx.fillText(l, 16, H - 54 + i * 20));
+      }
+      if (App.Motion.log) {
+        const L = App.Motion.log;
+        L.push({ t: Math.round(now), mode, ok: S.ok, full: S.full, hands: S.hands.length, e: +(S.energy || 0).toFixed(2), dm: Math.round(detectMs), fps: Math.round(fpsAcc), is: Object.keys(S.is || {}).filter((k) => S.is[k]).join(','), ev: Object.keys(S.events || {}).join(','), msg: msgKind });
+        if (L.length > 3000) L.splice(0, L.length - 3000);
       }
     });
 
@@ -2132,7 +2193,7 @@ void main(){
     return api;
   }
 
-  App.Motion = { start, sim: null, _granted: false, loadTracker, get delegate() { return delegate; } };
+  App.Motion = { start, sim: null, debug: false, log: null, _granted: false, loadTracker, get delegate() { return delegate; } };
 })();
 
 /* 1 — بالونات الألوان: pop the balloons of the colour that is asked for */
@@ -18676,18 +18737,47 @@ ${arm('l')}${arm('r')}
     cat: 'camera',
     rank: 4,
     start(g) {
-      let hits = 0, mode = 'free', pos = 0, busy = false;
+      let hits = 0, mode = 'free', pos = 0, busy = false, offT = 0, offSaid = -1e9;
       const inside = new Set();
       const pads = PADS.map((p) => Object.assign({ x: 0, y: 0, r: 40, hit: 0, cool: 0 }, p));
       const ask = el('button', 'mo-ask', '<span class="ic">🎶</span><span class="t">المس الحيوانات لتغني!</span>');
       g.root.append(ask);
       ask.addEventListener('click', () => { Sound.tap(); g.say(mode === 'song' ? 'المس الحيوان الذي يلمع!' : 'المس الحيوانات بيديك لتغني!'); });
 
-      function place(S) {
-        const cx = S.W / 2, cy = S.H * 0.76, rx = S.W * 0.4, ry = S.H * 0.46, m = Math.min(S.W, S.H);
+      // The animals float in an arc around the child, within arm's reach, and follow them (gently) when they
+      // move, so a small child far from the camera can still reach every one. Without a body: a fixed arc.
+      const arc = { x: 0, y: 0, rx: 0, ry: 0, r: 0, set: false };
+      let armMax = 0;
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      function place(S, dt) {
+        const m = Math.min(S.W, S.H);
+        let t;
+        if (S.mode === 'pose' && S.ok && S.sh && S.sh.mid) {
+          const sw = S.sh.w, L = S.lm;
+          // the child's arm as the camera sees it (its longest lately: a bent arm looks short)
+          [[11, 13, 15], [12, 14, 16]].forEach(([a, b, c]) => { if (L[a] && L[b] && L[c]) armMax = Math.max(armMax, dist(L[a], L[b]) + dist(L[b], L[c])); });
+          armMax *= 1 - Math.min(1, dt * 0.05);
+          const arm = Math.max(sw * 1.25, Math.min(sw * 1.8, armMax));
+          t = { x: S.sh.mid.x, y: S.sh.mid.y + sw * 0.1, rx: sw * 0.5 + arm * 0.92, ry: arm * 0.92, r: Math.max(m * 0.05, Math.min(m * 0.1, sw * 0.3)) };
+        } else t = { x: S.W / 2, y: S.H * 0.76, rx: S.W * 0.4, ry: S.H * 0.46, r: m * 0.075 };
+        // keep the whole arc on the screen: near an edge it first narrows (to 70 %), then slides inwards;
+        // under the top of the screen it first flattens (to 60 %), then slides down
+        const pad = t.r * 1.15;
+        const room = Math.min(t.x, S.W - t.x) - pad;
+        if (room < t.rx) t.rx = Math.min(Math.max(t.rx * 0.7, room), S.W / 2 - pad);
+        t.x = Math.max(t.rx + pad, Math.min(S.W - t.rx - pad, t.x));
+        if (t.y - pad < t.ry) t.ry = Math.max(t.ry * 0.6, t.y - pad);
+        t.y = Math.max(t.ry + pad, t.y);
+        // pads shrink a little on a squeezed arc so they never overlap
+        t.r = Math.max(m * 0.045, Math.min(t.r, 0.3 * Math.min(t.rx, t.ry)));
+        const k = arc.set ? Math.min(1, dt * 2.5) : 1;
+        ['x', 'y', 'rx', 'ry', 'r'].forEach((q) => { arc[q] += (t[q] - arc[q]) * k; });
+        arc.set = true;
         pads.forEach((p, i) => {
-          const a = Math.PI * (1.06 + (i / (pads.length - 1)) * 0.88);
-          p.x = cx + Math.cos(a) * rx; p.y = cy + Math.sin(a) * ry; p.r = m * 0.075;
+          const a = Math.PI * (0.95 + (i / (pads.length - 1)) * 1.1);
+          p.r = arc.r;
+          p.x = Math.max(p.r * 1.1, Math.min(S.W - p.r * 1.1, arc.x + Math.cos(a) * arc.rx));
+          p.y = Math.max(p.r * 1.1, Math.min(S.H - p.r * 1.1, arc.y + Math.sin(a) * arc.ry));
         });
       }
       function play(p, i) {
@@ -18718,7 +18808,12 @@ ${arm('l')}${arm('r')}
       const cam = App.Motion.start(g, {
         onReady() { g.say('المس الحيوانات بيديك لتغني!'); },
         onFrame(dt, S, ctx, now) {
-          place(S);
+          place(S, dt);
+          if (S.mode === 'pose' && S.ok && S.sh && S.sh.mid) {
+            const edge = S.sh.mid.x < S.W * 0.25 || S.sh.mid.x > S.W * 0.75;
+            offT = edge ? offT + dt : 0;
+            if (offT > 4 && now - offSaid > 15000) { offSaid = now; g.say('تعال إلى الوسط!'); }
+          }
           pads.forEach((p, i) => {
             p.hit = Math.max(0, p.hit - dt * 3);
             p.cool = Math.max(0, p.cool - dt);
@@ -18767,7 +18862,8 @@ ${arm('l')}${arm('r')}
     cat: 'camera',
     rank: 5,
     start(g) {
-      let N = 3, at = 0, hop = null, busy = false, rounds = 0, bigNum = null;
+      // noJump: seconds of trying without a jump the camera could see; after a while any lively move hops
+      let N = 3, at = 0, hop = null, busy = false, rounds = 0, bigNum = null, noJump = 0, easy = false, hinted = false, lastHelp = 0;
       const ask = el('button', 'mo-ask', '<span class="ic">🐸</span><span class="t">اقفز!</span>');
       g.root.append(ask);
       const say = () => g.say(cam.mode === 'touch' ? 'المس الضفدع ليقفز!' : 'اقفز ليقفز الضفدع!');
@@ -18811,7 +18907,13 @@ ${arm('l')}${arm('r')}
         needPose: true,
         onReady() { newRound(); },
         onFrame(dt, S, ctx, now) {
-          if (S.events.jump) jump(S);
+          if (S.events.jump) { noJump = 0; jump(S); }
+          else if (S.mode === 'pose' && S.ok && !busy && !hop) {
+            noJump += dt;
+            if (noJump > 7 && !hinted) { hinted = true; g.say('اقفز بقدميك… هوب، هوب!'); }
+            if (noJump > 14) easy = true;
+            if (easy && S.energy > 0.4 && now - lastHelp > 900) { lastHelp = now; jump(S); }
+          }
           if (S.mode === 'touch' && S.touches.length && !hop) {
             const f = padPos(S, at);
             if (S.touches.some((t) => Math.hypot(t.x - f.x, t.y - f.y) < Math.min(S.W, S.H) * 0.18)) jump(S);
@@ -18908,18 +19010,22 @@ ${arm('l')}${arm('r')}
 @keyframes camanimals-win{25%{transform:rotate(-15deg) scale(1.25)}75%{transform:rotate(15deg) scale(1.25)}}
 `);
 
-  // act: what the camera looks for. need: how many times (count moves) or how long, in seconds (hold moves)
+  // act: what the camera looks for. need: how many times (count moves) or how long, in seconds (hold moves).
+  // hint: how to do it, said when the child has not managed yet.
   const MOVES = [
-    { e: '🐰', n: 'الأرنب', act: 'jump', need: 3, say: 'اقفز مثل الأرنب!', x: null },
-    { e: '🐦', n: 'العصفور', act: 'flap', need: 3, say: 'رفرف بجناحيك مثل العصفور!', x: 'bird' },
-    { e: '🦒', n: 'الزرافة', act: 'up', need: 1.2, say: 'تمدد للأعلى مثل الزرافة!', x: null },
-    { e: '🐭', n: 'الفأر', act: 'crouch', need: 1, say: 'كن صغيراً مثل الفأر!', x: null },
-    { e: '🦅', n: 'النسر', act: 'wide', need: 1.2, say: 'افتح جناحيك مثل النسر!', x: null },
-    { e: '🐵', n: 'القرد', act: 'clap', need: 3, say: 'صفّق مثل القرد!', x: 'monkey' },
-    { e: '🐻', n: 'الدب', act: 'still', need: 2, say: 'الدب نائم… لا تتحرك!', x: null },
-    { e: '🐸', n: 'الضفدع', act: 'jump', need: 2, say: 'اقفز مثل الضفدع!', x: 'frog' },
+    { e: '🐰', n: 'الأرنب', act: 'jump', need: 3, say: 'اقفز مثل الأرنب!', hint: 'اقفز بقدميك… هوب، هوب!', x: null },
+    { e: '🐦', n: 'العصفور', act: 'flap', need: 3, say: 'رفرف بجناحيك مثل العصفور!', hint: 'حرّك يديك للأعلى وللأسفل!', x: 'bird' },
+    { e: '🦒', n: 'الزرافة', act: 'handUp', anim: 'up', need: 1, say: 'ارفع يديك عالياً مثل الزرافة!', hint: 'ارفع يديك فوق رأسك!', x: null },
+    { e: '🐭', n: 'الفأر', act: 'crouch', need: 1, say: 'كن صغيراً مثل الفأر!', hint: 'انزل للأسفل واجلس صغيراً!', x: null },
+    { e: '🦅', n: 'النسر', act: 'wide', need: 1, say: 'افتح جناحيك مثل النسر!', hint: 'افتح يديك للجانبين!', x: null },
+    { e: '🐵', n: 'القرد', act: 'clap', need: 3, say: 'صفّق مثل القرد!', hint: 'صفّق بيديك أمامك!', x: 'monkey' },
+    { e: '🐻', n: 'الدب', act: 'still', need: 2, say: 'الدب نائم… لا تتحرك!', hint: 'قف مثل التمثال… ششش!', x: null },
+    { e: '🐸', n: 'الضفدع', act: 'jump', need: 2, say: 'اقفز مثل الضفدع!', hint: 'اقفز بقدميك… هوب، هوب!', x: 'frog' },
   ];
   const COUNT = { jump: 'jump', flap: 'flap', clap: 'clap' };
+  // a child who cannot manage a move is never left stuck: after HINT seconds they hear how to do it, after
+  // EASY the move needs less, and after EFFORT any real try counts
+  const HINT = 7, EASY = 15, EFFORT = 25;
 
   App.register({
     id: 'camanimals',
@@ -18930,20 +19036,20 @@ ${arm('l')}${arm('r')}
     cat: 'camera',
     rank: 6,
     start(g) {
-      let A = null, last = null, prog = 0, done = 0, busy = false;
+      let A = null, last = null, prog = 0, done = 0, busy = false, tCard = 0, said = 0, tryT = 0;
       const card = el('button', 'an-card', '<span class="em"></span><span class="col"><span class="tx"></span><span class="bar"><i></i></span></span>');
       g.root.append(card);
       card.addEventListener('click', () => {
         if (!A || busy) return;
         Sound.tap();
-        if (cam.mode === 'touch') win(); else g.say(A.say);
+        if (cam.mode === 'touch') win(); else g.say(tCard > HINT ? A.hint : A.say);
       });
 
       function next() {
         A = pick(MOVES.filter((m) => m !== last));
         last = A;
-        prog = 0; busy = false;
-        card.className = 'an-card ' + A.act;
+        prog = 0; busy = false; tCard = 0; said = 0; tryT = 0;
+        card.className = 'an-card ' + (A.anim || A.act);
         card.querySelector('.em').textContent = A.e;
         card.querySelector('.tx').textContent = A.say;
         card.querySelector('.bar i').style.width = '0%';
@@ -18966,21 +19072,33 @@ ${arm('l')}${arm('r')}
       }
 
       const cam = App.Motion.start(g, {
-        body: true,
+        // the whole body (to the knees) matters only for jumping and crouching
+        body: () => !!A && (A.act === 'jump' || A.act === 'crouch'),
         needPose: true,
         onReady(mode) { next(); if (mode === 'touch') g.timeout(() => g.say('المس البطاقة!'), 2500); },
         onFrame(dt, S) {
           if (!A || busy || S.mode !== 'pose') return;
-          const a = A.act;
-          if (COUNT[a]) { if (S.events[a]) { prog += 1; Sound.blip(660 + prog * 120, 0.1); poke(); } }
-          else if (a === 'still') prog = S.ok ? (S.stillT || 0) : 0;
+          if (S.ok) tCard += dt;
+          const a = A.act, easy = tCard > EASY;
+          const need = COUNT[a] ? (easy ? Math.max(1, A.need - 1) : A.need) : easy ? A.need * 0.6 : A.need;
+          if (COUNT[a]) { if (S.events[a]) { prog += 1; Sound.blip(660 + prog * 120, 0.1); } }
+          else if (a === 'still') prog = S.ok ? Math.min(S.stillT || 0, tCard) : 0;
           else if (S.is[a]) prog += dt;
           else prog = Math.max(0, prog - dt * 0.5);
-          card.querySelector('.bar i').style.width = Math.min(100, (prog / A.need) * 100) + '%';
-          if (prog >= A.need) win();
+          // a real try: moving for a moment (or, for the bear, calming down)
+          tryT = a === 'still' ? Math.min(S.stillT || 0, tCard) : S.energy > 0.25 ? tryT + dt : Math.max(0, tryT - dt * 0.5);
+          let f = prog / need;
+          if (tCard > EFFORT) f = Math.max(f, tryT / (a === 'still' ? 0.8 : 1.5));
+          card.querySelector('.bar i').style.width = Math.min(100, f * 100) + '%';
+          if (f >= 1) { win(); return; }
+          // voice: how to do it, then encouragement
+          if (said < 1 && tCard > HINT) { said = 1; g.say(A.hint); }
+          else if (said < 2 && tCard > EASY + 1) { said = 2; g.say(A.say); }
+          else if (said < 3 && tCard > EFFORT) { said = 3; g.say(a === 'still' ? 'ششش… لا تتحرك!' : 'هيا… تحرّك، أنت تستطيع!'); }
         },
       });
-      const poke = g.idle(9000, () => { if (A && !busy && cam.mode !== 'start') g.say(A.say); });
+      // touch mode: remind now and then
+      g.idle(9000, () => { if (A && !busy && cam.mode === 'touch') g.say(A.say); });
     },
   });
 })();

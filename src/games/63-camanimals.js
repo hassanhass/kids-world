@@ -29,18 +29,22 @@
 @keyframes camanimals-win{25%{transform:rotate(-15deg) scale(1.25)}75%{transform:rotate(15deg) scale(1.25)}}
 `);
 
-  // act: what the camera looks for. need: how many times (count moves) or how long, in seconds (hold moves)
+  // act: what the camera looks for. need: how many times (count moves) or how long, in seconds (hold moves).
+  // hint: how to do it, said when the child has not managed yet.
   const MOVES = [
-    { e: '🐰', n: 'الأرنب', act: 'jump', need: 3, say: 'اقفز مثل الأرنب!', x: null },
-    { e: '🐦', n: 'العصفور', act: 'flap', need: 3, say: 'رفرف بجناحيك مثل العصفور!', x: 'bird' },
-    { e: '🦒', n: 'الزرافة', act: 'up', need: 1.2, say: 'تمدد للأعلى مثل الزرافة!', x: null },
-    { e: '🐭', n: 'الفأر', act: 'crouch', need: 1, say: 'كن صغيراً مثل الفأر!', x: null },
-    { e: '🦅', n: 'النسر', act: 'wide', need: 1.2, say: 'افتح جناحيك مثل النسر!', x: null },
-    { e: '🐵', n: 'القرد', act: 'clap', need: 3, say: 'صفّق مثل القرد!', x: 'monkey' },
-    { e: '🐻', n: 'الدب', act: 'still', need: 2, say: 'الدب نائم… لا تتحرك!', x: null },
-    { e: '🐸', n: 'الضفدع', act: 'jump', need: 2, say: 'اقفز مثل الضفدع!', x: 'frog' },
+    { e: '🐰', n: 'الأرنب', act: 'jump', need: 3, say: 'اقفز مثل الأرنب!', hint: 'اقفز بقدميك… هوب، هوب!', x: null },
+    { e: '🐦', n: 'العصفور', act: 'flap', need: 3, say: 'رفرف بجناحيك مثل العصفور!', hint: 'حرّك يديك للأعلى وللأسفل!', x: 'bird' },
+    { e: '🦒', n: 'الزرافة', act: 'handUp', anim: 'up', need: 1, say: 'ارفع يديك عالياً مثل الزرافة!', hint: 'ارفع يديك فوق رأسك!', x: null },
+    { e: '🐭', n: 'الفأر', act: 'crouch', need: 1, say: 'كن صغيراً مثل الفأر!', hint: 'انزل للأسفل واجلس صغيراً!', x: null },
+    { e: '🦅', n: 'النسر', act: 'wide', need: 1, say: 'افتح جناحيك مثل النسر!', hint: 'افتح يديك للجانبين!', x: null },
+    { e: '🐵', n: 'القرد', act: 'clap', need: 3, say: 'صفّق مثل القرد!', hint: 'صفّق بيديك أمامك!', x: 'monkey' },
+    { e: '🐻', n: 'الدب', act: 'still', need: 2, say: 'الدب نائم… لا تتحرك!', hint: 'قف مثل التمثال… ششش!', x: null },
+    { e: '🐸', n: 'الضفدع', act: 'jump', need: 2, say: 'اقفز مثل الضفدع!', hint: 'اقفز بقدميك… هوب، هوب!', x: 'frog' },
   ];
   const COUNT = { jump: 'jump', flap: 'flap', clap: 'clap' };
+  // a child who cannot manage a move is never left stuck: after HINT seconds they hear how to do it, after
+  // EASY the move needs less, and after EFFORT any real try counts
+  const HINT = 7, EASY = 15, EFFORT = 25;
 
   App.register({
     id: 'camanimals',
@@ -51,20 +55,20 @@
     cat: 'camera',
     rank: 6,
     start(g) {
-      let A = null, last = null, prog = 0, done = 0, busy = false;
+      let A = null, last = null, prog = 0, done = 0, busy = false, tCard = 0, said = 0, tryT = 0;
       const card = el('button', 'an-card', '<span class="em"></span><span class="col"><span class="tx"></span><span class="bar"><i></i></span></span>');
       g.root.append(card);
       card.addEventListener('click', () => {
         if (!A || busy) return;
         Sound.tap();
-        if (cam.mode === 'touch') win(); else g.say(A.say);
+        if (cam.mode === 'touch') win(); else g.say(tCard > HINT ? A.hint : A.say);
       });
 
       function next() {
         A = pick(MOVES.filter((m) => m !== last));
         last = A;
-        prog = 0; busy = false;
-        card.className = 'an-card ' + A.act;
+        prog = 0; busy = false; tCard = 0; said = 0; tryT = 0;
+        card.className = 'an-card ' + (A.anim || A.act);
         card.querySelector('.em').textContent = A.e;
         card.querySelector('.tx').textContent = A.say;
         card.querySelector('.bar i').style.width = '0%';
@@ -87,21 +91,33 @@
       }
 
       const cam = App.Motion.start(g, {
-        body: true,
+        // the whole body (to the knees) matters only for jumping and crouching
+        body: () => !!A && (A.act === 'jump' || A.act === 'crouch'),
         needPose: true,
         onReady(mode) { next(); if (mode === 'touch') g.timeout(() => g.say('المس البطاقة!'), 2500); },
         onFrame(dt, S) {
           if (!A || busy || S.mode !== 'pose') return;
-          const a = A.act;
-          if (COUNT[a]) { if (S.events[a]) { prog += 1; Sound.blip(660 + prog * 120, 0.1); poke(); } }
-          else if (a === 'still') prog = S.ok ? (S.stillT || 0) : 0;
+          if (S.ok) tCard += dt;
+          const a = A.act, easy = tCard > EASY;
+          const need = COUNT[a] ? (easy ? Math.max(1, A.need - 1) : A.need) : easy ? A.need * 0.6 : A.need;
+          if (COUNT[a]) { if (S.events[a]) { prog += 1; Sound.blip(660 + prog * 120, 0.1); } }
+          else if (a === 'still') prog = S.ok ? Math.min(S.stillT || 0, tCard) : 0;
           else if (S.is[a]) prog += dt;
           else prog = Math.max(0, prog - dt * 0.5);
-          card.querySelector('.bar i').style.width = Math.min(100, (prog / A.need) * 100) + '%';
-          if (prog >= A.need) win();
+          // a real try: moving for a moment (or, for the bear, calming down)
+          tryT = a === 'still' ? Math.min(S.stillT || 0, tCard) : S.energy > 0.25 ? tryT + dt : Math.max(0, tryT - dt * 0.5);
+          let f = prog / need;
+          if (tCard > EFFORT) f = Math.max(f, tryT / (a === 'still' ? 0.8 : 1.5));
+          card.querySelector('.bar i').style.width = Math.min(100, f * 100) + '%';
+          if (f >= 1) { win(); return; }
+          // voice: how to do it, then encouragement
+          if (said < 1 && tCard > HINT) { said = 1; g.say(A.hint); }
+          else if (said < 2 && tCard > EASY + 1) { said = 2; g.say(A.say); }
+          else if (said < 3 && tCard > EFFORT) { said = 3; g.say(a === 'still' ? 'ششش… لا تتحرك!' : 'هيا… تحرّك، أنت تستطيع!'); }
         },
       });
-      const poke = g.idle(9000, () => { if (A && !busy && cam.mode !== 'start') g.say(A.say); });
+      // touch mode: remind now and then
+      g.idle(9000, () => { if (A && !busy && cam.mode === 'touch') g.say(A.say); });
     },
   });
 })();
