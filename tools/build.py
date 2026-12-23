@@ -20,7 +20,7 @@ FONTS = (
 
 css = (SRC / "style.css").read_text(encoding="utf-8")
 body = (SRC / "body.html").read_text(encoding="utf-8")
-js_parts = [SRC / "core.js", SRC / "squish.js", SRC / "motion.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
+js_parts = [SRC / "core.js", SRC / "en.js", SRC / "abc.js", SRC / "squish.js", SRC / "motion.js", SRC / "doll.js", SRC / "dollwear.js", SRC / "girls.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
 js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts)
 assert "</script" not in js.lower(), "script text must not contain a closing script tag"
 
@@ -38,7 +38,7 @@ index = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>{NAME}</title>
-<meta name="description" content="عشر ألعاب تعليمية ممتعة للأطفال الصغار: الألوان، الحيوانات، العد، الأشكال، الذاكرة، الظلال، الحروف، الموسيقى، الرسم.">
+<meta name="description" content="ألعاب تعليمية ممتعة للأطفال الصغار بالعربية والإنجليزية: الألوان، الأرقام، الحروف، الحيوانات، الألغاز، الموسيقى، ألعاب بنات، وألعاب بالكاميرا.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -99,7 +99,7 @@ const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-18
 
 self.addEventListener('install', (e) => {{
   e.waitUntil(caches.open(CACHE)
-    .then((c) => c.addAll(ASSETS).then(() => Promise.all(['./voice/index.json', './sfx/index.json'].map((u) => c.add(u).catch(() => {{}})))))
+    .then((c) => c.addAll(ASSETS).then(() => Promise.all(['./voice/index.json', './voice-en/index.json', './sfx/index.json'].map((u) => c.add(u).catch(() => {{}})))))
     .then(() => self.skipWaiting()));
 }});
 
@@ -122,7 +122,7 @@ self.addEventListener('fetch', (e) => {{
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' || /\\/(voice|sfx)\\/index\\.json$/.test(url.pathname)) {{
+  if (req.mode === 'navigate' || /\\/(voice|voice-en|sfx)\\/index\\.json$/.test(url.pathname)) {{
     // fresh copy when online, cached copy when offline
     const key = req.mode === 'navigate' ? './index.html' : './' + url.pathname.split('/').slice(-2).join('/');
     // revalidate with the server every time (GitHub Pages lets browsers keep files for 10 minutes)
@@ -136,7 +136,7 @@ self.addEventListener('fetch', (e) => {{
     e.respondWith(cacheFirst(req, ML));
     return;
   }}
-  if (url.origin === location.origin && /\\/(voice|sfx)\\/[^/]+\\.mp3$/.test(url.pathname)) {{
+  if (url.origin === location.origin && /\\/(voice|voice-en|sfx)\\/[^/]+\\.mp3$/.test(url.pathname)) {{
     e.respondWith(cacheFirst(req, VOICE));
     return;
   }}

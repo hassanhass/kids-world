@@ -16,8 +16,9 @@
 .g-numtrace .nt-nav{position:absolute;z-index:5;top:55%;width:var(--nav);aspect-ratio:1;margin-top:calc(var(--nav) / -2);border-radius:50%;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.18),0 1.6vmin 3vmin rgba(42,34,87,.15);display:grid;place-items:center}
 .g-numtrace .nt-nav:active{transform:scale(.92)}
 .g-numtrace .nt-nav svg{width:48%;height:48%;fill:none;stroke:#ff8a2e;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.g-numtrace .nt-nav.prev{right:var(--side)}
-.g-numtrace .nt-nav.next{left:var(--side)}
+.g-numtrace .nt-nav.prev{inset-inline-start:var(--side)}
+.g-numtrace .nt-nav.next{inset-inline-end:var(--side)}
+[dir=ltr] .g-numtrace .nt-nav svg{transform:scaleX(-1)}
 .g-numtrace .nt-objs{position:absolute;z-index:4;left:var(--side);right:var(--side);display:flex;align-items:center;justify-content:center;pointer-events:none}
 .g-numtrace .nt-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--gap);width:var(--ww)}
 .g-numtrace .nt-obj{position:relative;width:var(--os);height:var(--os);display:grid;place-items:center;font-size:calc(var(--os)*.74);line-height:1}
@@ -312,7 +313,7 @@
 
       // wait briefly for the rounded font so the digit shape is right
       const fontReady = document.fonts && document.fonts.load
-        ? Promise.race([document.fonts.load(`800 100px "Baloo Bhaijaan 2"`, '١٢٣٤٥'), new Promise((r) => setTimeout(r, 1500))])
+        ? Promise.race([document.fonts.load(`800 100px "Baloo Bhaijaan 2"`, App.lang === 'en' ? '12345' : '١٢٣٤٥'), new Promise((r) => setTimeout(r, 1500))])
         : Promise.resolve();
       fontReady.catch(() => {}).then(() => {
         if (!g.alive) return;

@@ -23,7 +23,8 @@
     return e;
   };
   const DIG = '٠١٢٣٤٥٦٧٨٩';
-  const arNum = (n) => String(n).replace(/\d/g, (d) => DIG[+d]);
+  // digits for the screen: ١ ٢ ٣ in Arabic, 1 2 3 in English
+  const arNum = (n) => (App.lang === 'en' ? String(n) : String(n).replace(/\d/g, (d) => DIG[+d]));
   const NUMS = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
   const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -53,6 +54,18 @@
     },
   };
   App.store = store;
+
+  // ---------- language: Arabic (default) or English ----------
+  // The games are written in Arabic; src/en.js turns what they say and show into English.
+  App.lang = store.get('lang', 'ar') === 'en' ? 'en' : 'ar';
+  App.setLang = (l) => {
+    App.lang = l === 'en' ? 'en' : 'ar';
+    store.set('lang', App.lang);
+    Voice.stop();
+    Voice.use();
+    if (App.EN) App.EN.apply();
+    App.renderStars();
+  };
 
   // ---------- sound (synthesised, no files) ----------
   const Sound = (() => {
@@ -194,25 +207,31 @@
     .filter((c) => /[ء-ي]/.test(c));
   App.vnorm = vnorm;
   App.vclauses = vclauses;
-  App.voiceLog = new Set();
+  App.voiceLog = new Set(); // clips asked for, and the texts they came from («game|text»), for tools/voice.py
+  App.sayLog = new Set();
 
   const Voice = (() => {
     const synth = window.speechSynthesis;
-    let device = null, token = 0, pack = null, playing = [];
-    const BASE = 'voice/';
+    let token = 0, playing = [];
+    // per language: the clip folder, the clip list once loaded, and the best device voice as a fallback
+    const LANGS = {
+      ar: { base: 'voice/', code: 'ar-SA', re: /^ar/i, names: /maged|majed|laila|tarik|hamed|mariam|zariyah|salma|hoda|naayf/i, region: /SA|001/i },
+      en: { base: 'voice-en/', code: 'en-US', re: /^en/i, names: /samantha|ava|allison|zoe|susan|jenny|aria|karen|google us/i, region: /US/i },
+    };
+    for (const l of Object.values(LANGS)) Object.assign(l, { pack: null, load: null, last: 0, device: null });
+    const cur = () => LANGS[App.lang];
     const bufs = new Map();
 
     function chooseDevice() {
-      try {
-        const vs = synth.getVoices().filter((v) => /^ar/i.test(v.lang));
-        if (!vs.length) return;
-        const score = (v) =>
-          (/premium|enhanced|neural/i.test(v.name + ' ' + v.voiceURI) ? 4 : 0) +
-          (/maged|majed|laila|tarik|hamed|mariam|zariyah|salma|hoda|naayf/i.test(v.name) ? 2 : 0) +
-          (/SA|001/i.test(v.lang) ? 1 : 0);
-        vs.sort((a, b) => score(b) - score(a));
-        device = vs[0];
-      } catch (e) {}
+      for (const l of Object.values(LANGS)) {
+        try {
+          const vs = synth.getVoices().filter((v) => l.re.test(v.lang));
+          if (!vs.length) continue;
+          const score = (v) => (/premium|enhanced|neural/i.test(v.name + ' ' + v.voiceURI) ? 4 : 0) + (l.names.test(v.name) ? 2 : 0) + (l.region.test(v.lang) ? 1 : 0);
+          vs.sort((a, b) => score(b) - score(a));
+          l.device = vs[0];
+        } catch (e) {}
+      }
     }
     if (synth) {
       chooseDevice();
@@ -222,41 +241,42 @@
     // the clip pack is optional: without it (or offline before first load) the device voice is used.
     // It is re-checked when the app comes back to the front and whenever a phrase has no clip, so a
     // home-screen app that stays open in the background still picks up newly published clips.
-    let packLoad = null, lastLoad = 0;
-    function loadPack() {
-      lastLoad = Date.now();
-      packLoad = fetch(BASE + 'index.json', { cache: 'no-cache' })
+    function loadPack(l = cur()) {
+      l.last = Date.now();
+      l.load = fetch(l.base + 'index.json', { cache: 'no-cache' })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
-          if (j && j.files && (!pack || j.v !== pack.v)) { pack = j; setTimeout(warm, 8000); }
+          if (j && j.files && (!l.pack || j.v !== l.pack.v)) { l.pack = j; setTimeout(warm, 8000); }
         })
         .catch(() => {});
-      return packLoad;
+      return l.load;
     }
     loadPack();
-    const refresh = (minMs) => { if (Date.now() - lastLoad > minMs) loadPack(); };
+    const refresh = (minMs) => { if (Date.now() - cur().last > minMs) loadPack(); };
+    const use = () => { if (cur().pack) setTimeout(warm, 8000); else loadPack(); }; // after a change of language
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(60 * 1000); });
 
-    // download every clip once in the background so the app keeps talking offline
+    // download every clip of the current language once in the background so the app keeps talking offline
     function warm() {
+      const { pack, base } = cur();
       if (!pack || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
       const flag = 'voiceWarm_' + pack.v;
       if (store.get(flag, false)) return;
       const files = [...new Set(Object.values(pack.files))];
       let i = 0, active = 0;
       const next = () => {
-        while (active < 3 && i < files.length) {
+        while (active < 3 && i < files.length && cur().pack === pack) {
           active++;
-          fetch(BASE + files[i++]).catch(() => {}).finally(() => { active--; i >= files.length && !active ? store.set(flag, true) : next(); });
+          fetch(base + files[i++]).catch(() => {}).finally(() => { active--; i >= files.length && !active ? store.set(flag, true) : next(); });
         }
       };
       next();
     }
 
-    function getBuf(file) {
+    function getBuf(file) { // file = folder + name
       if (bufs.has(file)) { const b = bufs.get(file); bufs.delete(file); bufs.set(file, b); return b; }
       const c = Sound.ensure();
-      const p = fetch(BASE + file)
+      const p = fetch(file)
         .then((r) => { if (!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); })
         .then((ab) => new Promise((res, rej) => c.decodeAudioData(ab, res, rej)));
       p.catch(() => bufs.delete(file));
@@ -299,7 +319,8 @@
       const { rate = 0.88, pitch = 1.18 } = opts || {};
       try {
         const u = new SpeechSynthesisUtterance(text);
-        if (device) { u.voice = device; u.lang = device.lang; } else u.lang = 'ar-SA';
+        const { device, code } = cur();
+        if (device) { u.voice = device; u.lang = device.lang; } else u.lang = code;
         u.rate = rate; u.pitch = pitch; u.volume = 1;
         if (synth.speaking || synth.pending) {
           synth.cancel();
@@ -310,27 +331,33 @@
     }
 
     function route(parts, text, opts, my) {
+      const { pack, base } = cur();
       const files = pack ? parts.map((c) => pack.files[c]) : [];
-      if (pack && parts.length && files.every(Boolean)) return playClips(files, my, text, opts);
+      if (pack && parts.length && files.every(Boolean)) return playClips(files.map((f) => base + f), my, text, opts);
       if (pack && parts.length) refresh(2 * 60 * 1000); // maybe a newer pack has this phrase
       speakDevice(text, opts, my);
     }
     function say(text, opts = {}) {
       if (!text) return;
-      const parts = vclauses(text);
+      const en = App.lang === 'en' && App.EN;
+      const id = current ? current.def.id : '*';
+      App.sayLog.add(id + '|' + text);
+      const parts = en ? App.EN.clauses(id, text) : vclauses(text);
+      if (en) text = parts.join(' ');
+      if (en && !parts.length) return;
       parts.forEach((c) => App.voiceLog.add(c));
       if (Sound.muted) return;
       const my = ++token;
       stopAll();
-      if (!pack && packLoad) {
+      if (!cur().pack && cur().load) {
         // first seconds after opening: give the clip list a moment to arrive instead of using the device voice
-        Promise.race([packLoad, new Promise((r) => setTimeout(r, 1500))]).then(() => { if (my === token) route(parts, text, opts, my); });
+        Promise.race([cur().load, new Promise((r) => setTimeout(r, 1500))]).then(() => { if (my === token) route(parts, text, opts, my); });
         return;
       }
       route(parts, text, opts, my);
     }
     function stop() { token++; stopAll(); }
-    return { say, stop, get hasArabic() { return !!device || !!pack; }, get pack() { return pack; } };
+    return { say, stop, use, get pack() { return cur().pack; } };
   })();
   App.Voice = Voice;
 
@@ -663,6 +690,8 @@
   // ---------- game lifecycle ----------
   const CHEERS = ['أحسنت!', 'رائع!', 'ممتاز!', 'شاطر!', 'برافو!', 'يا سلام!', 'أنت بطل!', 'عمل جميل!'];
   const CHEER_EMO = ['🌟', '🏆', '🥳', '🎉', '👏', '💖', '🌈', '🚀', '👑', '🦄'];
+  const CHEERS_F = ['أحسنتِ!', 'رائعة!', 'ممتازة!', 'شاطرة!', 'برافو!', 'يا سلام!', 'أنتِ بطلة!', 'عمل جميل!']; // the girls' section
+  const cheersFor = (def) => (def && def.cat === 'girls' ? CHEERS_F : CHEERS);
   App.CHEERS = CHEERS;
 
   class Game {
@@ -708,15 +737,20 @@
       return poke;
     }
     progress(d, t) { App.progress(d, t); }
-    cheer() { return pick(CHEERS); }
+    cheer() { return pick(cheersFor(this.def)); }
     celebrate(o = {}) {
-      const text = o.text || pick(CHEERS);
+      const text = o.text || pick(cheersFor(this.def));
       const ch = $('#cheer');
       const big = ch.querySelector('.cheer-emoji');
       big.textContent = o.emoji || pick(CHEER_EMO);
       big.classList.toggle('is-text', /^[\u0600-\u06FF0-9\s]+$/.test(big.textContent));
-      ch.querySelector('.cheer-text').textContent = text;
+      const words = ch.querySelector('.cheer-text');
+      words.textContent = text; words.style.fontSize = '';
       ch.hidden = false;
+      requestAnimationFrame(() => { // a long sentence shrinks to the width of the screen (English arrives translated by then)
+        const w = words.scrollWidth, max = innerWidth * 0.94;
+        if (w > max) words.style.fontSize = (parseFloat(getComputedStyle(words).fontSize) * max) / w + 'px';
+      });
       ch.classList.remove('show'); void ch.offsetWidth; ch.classList.add('show');
       Sound.win();
       FX.confetti(o.confetti != null ? o.confetti : 130);
@@ -740,6 +774,7 @@
   App.games = [];
   App.register = (def) => App.games.push(def);
   let current = null;
+  Object.defineProperty(App, 'current', { get: () => current });
   App.open = (def) => {
     if (current) current.destroy();
     $('#home').hidden = true;

@@ -34,10 +34,10 @@
       const field = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), z: rand(0.3, 1) }));
       const ask = el('button', 'mo-ask', '<span class="ic">🚀</span><span class="t">انزل للأسفل لتملأ الوقود!</span>');
       g.root.append(ask);
-      let askSay = '';
+      let askSay = '', askShown = '';
       const setAsk = (ic, t, sayIt) => {
         askSay = t;
-        if (ask.querySelector('.t').textContent !== t) { ask.querySelector('.ic').textContent = ic; ask.querySelector('.t').textContent = t; }
+        if (askShown !== t) { askShown = t; ask.querySelector('.ic').textContent = ic; ask.querySelector('.t').textContent = t; }
         if (sayIt) g.say(t);
       };
       ask.addEventListener('click', () => { Sound.tap(); g.say(askSay); });

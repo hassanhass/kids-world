@@ -24,7 +24,7 @@
 `);
 
   // [letter, name, word, emoji] — same table as «الحروف السحرية»
-  const LETTERS = [
+  const AR = [
     ['أ', 'ألف', 'أرنب', '🐰'], ['ب', 'باء', 'بطة', '🦆'], ['ت', 'تاء', 'تفاحة', '🍎'], ['ث', 'ثاء', 'ثعلب', '🦊'],
     ['ج', 'جيم', 'جمل', '🐪'], ['ح', 'حاء', 'حصان', '🐴'], ['خ', 'خاء', 'خروف', '🐑'], ['د', 'دال', 'دب', '🐻'],
     ['ذ', 'ذال', 'ذرة', '🌽'], ['ر', 'راء', 'ريشة', '🪶'], ['ز', 'زاي', 'زرافة', '🦒'], ['س', 'سين', 'سمكة', '🐟'],
@@ -33,16 +33,17 @@
     ['ق', 'قاف', 'قطة', '🐱'], ['ك', 'كاف', 'كرة', '⚽'], ['ل', 'لام', 'ليمون', '🍋'], ['م', 'ميم', 'موز', '🍌'],
     ['ن', 'نون', 'نحلة', '🐝'], ['ه', 'هاء', 'هدية', '🎁'], ['و', 'واو', 'وردة', '🌹'], ['ي', 'ياء', 'يد', '✋'],
   ];
-  const byChar = (ch) => LETTERS.find((L) => L[0] === ch);
-  const TRIPLES = [['ب', 'ت', 'ث'], ['ج', 'ح', 'خ']];
-  const PAIRS = [['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق']];
-  const ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
-  const alike = (a, b) => { const gr = ALIKE.find((x) => x.includes(a)); return !!gr && gr.includes(b); };
+  const AR_TRIPLES = [['ب', 'ت', 'ث'], ['ج', 'ح', 'خ']];
+  const AR_PAIRS = [['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق']];
+  const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
   const PAINT = ['#e63950', '#2f7de1', '#1f9a45', '#8a4fd8', '#e8730c', '#d6338a'];
 
   // 2 distinct → 3 distinct → a look-alike pair → ب ت ث / ج ح خ → 4 letters with look-alikes
   function pickSet(r) {
+    const { LETTERS, ALIKE, PAIRS, TRIPLES } = App.lang === 'en' ? App.ABC : { LETTERS: AR, ALIKE: AR_ALIKE, PAIRS: AR_PAIRS, TRIPLES: AR_TRIPLES };
+    const byChar = (ch) => LETTERS.find((L) => L[0] === ch);
+    const alike = (a, b) => { const gr = ALIKE.find((x) => x.includes(a)); return !!gr && gr.includes(b); };
     const n = r < 2 ? 2 : r < 6 ? 3 : 4;
     let chars = [];
     if (r === 4) chars = pick(PAIRS);
@@ -68,6 +69,7 @@
     bg: 'radial-gradient(circle at 85% 10%,rgba(255,255,255,.65) 0 7%,transparent 24%),linear-gradient(180deg,#e6f6ff 0%,#fff0dc 100%)',
     cat: 'words',
     start(g) {
+      const en = App.lang === 'en', ABC = App.ABC.say;
       let rounds = 0, placed = 0, n = 2, busy = true, slots = [], blocks = [], lastL = null;
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t">ضع الحرف في مكانه</span>');
@@ -114,7 +116,7 @@
             s.classList.remove('wig');
             void s.offsetWidth;
             s.classList.add('wig');
-            g.say(o.L[1]);
+            g.say(en ? ABC.name(o.L) : o.L[1]);
           });
           return o;
         });
@@ -127,7 +129,7 @@
           App.popIn(b.firstChild, 300 + i * 120);
           const item = { L, b, c: paint[i % paint.length], done: false, miss: 0 };
           App.draggable(g, b, {
-            onStart: () => { poke(); b.classList.remove('hint'); g.say(L[1]); },
+            onStart: () => { poke(); b.classList.remove('hint'); g.say(en ? ABC.name(L) : L[1]); },
             onDrop: (pt, st) => drop(item, pt, st),
           });
           // a placed block still says its name when tapped
@@ -137,7 +139,7 @@
             void b.offsetWidth;
             b.classList.add('placed');
             Sound.tap();
-            g.say(`${L[1]}، ${L[2]}`);
+            g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
           });
           return item;
         });
@@ -181,7 +183,7 @@
           other.el.classList.remove('wig');
           void other.el.offsetWidth;
           other.el.classList.add('wig');
-          g.say(`هذا حرف ${al(other.L)}`);
+          g.say(en ? ABC.wrong(other.L) : `هذا حرف ${al(other.L)}`);
           if (item.miss >= 2) {
             g.timeout(() => {
               if (item.done) return;
@@ -200,7 +202,7 @@
         it.b.classList.add('hint');
         const sl = slots.find((o) => o.L === it.L);
         App.handHint(g, it.b, sl.el);
-        g.say(`أين مكان ${al(it.L)}؟`);
+        g.say(en ? ABC.place(it.L) : `أين مكان ${al(it.L)}؟`);
       });
 
       q.addEventListener('click', () => { Sound.tap(); poke(); intro(); });

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Natural Arabic voice clips for every phrase the games speak (Azure neural text-to-speech).
+"""Natural voice clips for every phrase the games speak, in Arabic and English (Azure neural text-to-speech).
 
     python3 tools/voice.py --list            # collect phrases, print counts (no network)
-    python3 tools/voice.py                   # generate missing clips into docs/voice/
-    python3 tools/voice.py --voice ar-SA-HamedNeural
+    python3 tools/voice.py                   # generate missing clips into docs/voice/ and docs/voice-en/
+    python3 tools/voice.py --lang en         # only one language
 
 Reads the key from ~/.kids-world-azure.env (AZURE_TTS_KEY=…, AZURE_TTS_REGION=…); it is never printed.
 
-Phrases come from two places:
+Arabic phrases come from three places:
   1. every Arabic string / template literal in src/ (templates are expanded from the data tables
-     in the same file, e.g. `أين ${a.n}؟` × every `n: '…'`), and
-  2. tools/voice-harvest.json — clauses recorded while actually playing the games (App.voiceLog).
+     in the same file, e.g. `أين ${a.n}؟` × every `n: '…'`),
+  2. tools/extra.py — sentences built from two tables at once, and
+  3. tools/voice-harvest.json — clauses recorded while actually playing the games (App.voiceLog).
 Each phrase is split into clauses with the same rules as App.vclauses in src/core.js.
+A clip is found by its text without vowel marks, but the voice reads the marks written in the source (لوّني) and,
+for words that are often misread without them (الذرة, العظمة, عقد …), the spelling in tools/voice-lexicon.json.
+English phrases are those same texts passed through src/en.js, plus src/abc.js (tools/english.mjs).
 """
 import argparse
 import array
@@ -25,23 +29,33 @@ import pathlib
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import wave
+from concurrent.futures import ThreadPoolExecutor
+
+import extra
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
-OUT = ROOT / "docs" / "voice"
 HARVEST = ROOT / "tools" / "voice-harvest.json"
 LEXICON = ROOT / "tools" / "voice-lexicon.json"
 ENV = pathlib.Path.home() / ".kids-world-azure.env"
+VOICES = {
+    "ar": {"out": ROOT / "docs" / "voice", "voice": "ar-SA-HamedNeural", "rate": "-8%", "pitch": "+4%", "batch": 20},
+    "en": {"out": ROOT / "docs" / "voice-en", "voice": "en-US-EmmaNeural", "rate": "-8%", "pitch": "+4%", "batch": 40},
+}
+# English words that need another spelling to be said right (names)
+SAY_EN = {"Jood": "Jude"}
 
 # ---------- normalisation: keep identical to vnorm / vclauses in src/core.js ----------
 DIAC = re.compile("[ً-ْٰـ]")
 NON = re.compile("[^؀-ۿ\\s!?.…]")
 CLAUSE = re.compile("[^!?.…؟،]+[!?.…؟،]*")
 ARABIC_LETTER = re.compile("[ء-ي]")
+WORD = re.compile("[\u0621-\u0652\u0670]+")  # letters with their vowel marks
 
 
 def vnorm(s):
@@ -52,6 +66,12 @@ def vnorm(s):
 
 def vclauses(text):
     return [c.strip() for c in CLAUSE.findall(vnorm(text)) if ARABIC_LETTER.search(c)]
+
+
+def marked(text):
+    """The same clauses as [(clip key, the clause with the vowel marks written in the source)]; «اً» needs no help."""
+    s = NON.sub(" ", re.sub("[ـً]", "", text))
+    return [(vnorm(c), re.sub(r"\s+", " ", c).strip()) for c in CLAUSE.findall(s) if ARABIC_LETTER.search(c)]
 
 
 # ---------- tiny JS scanner: string literals and template literals ----------
@@ -371,12 +391,38 @@ def split_plus(e):
     return [x.strip() for x in parts]
 
 
-def collect():
+def fullest(variants):
+    """The spelling with the most vowel marks; a last vowel that another text leaves out is dropped (أحسنتِ, also said to boys)."""
+    last = re.compile("[\u064e-\u0650](?=[^\u0621-\u0652]*$)")
+    words = max(sorted(variants), key=len).split(" ")
+    for v in variants:
+        words = [last.sub("", a) if last.search(a) and not last.search(b) else a for a, b in zip(words, v.split(" "))]
+    return " ".join(words)
+
+
+def collect(texts_by_game=None, marks=None):
+    """→ ({clause: file}, [templates that could not be expanded]).
+    texts_by_game, when given, is filled with {game id or "*": {full Arabic text}} for the English translation,
+    and marks with {clause: the same clause with the vowel marks of its source}."""
+    exact = extra.texts(lambda name: (SRC / "games" / name).read_text(encoding="utf-8"))
     global PROPS
     clauses, skipped = {}, []
-    files = [SRC / "core.js", SRC / "squish.js", SRC / "motion.js", SRC / "app.js"] + sorted((SRC / "games").glob("*.js"))
+
+    def add(text, f, gid):
+        cs = vclauses(text)
+        for c in cs:
+            clauses.setdefault(c, f.name)
+        if marks is not None:
+            for c, m in marked(text):
+                marks.setdefault(c, set()).add(m)
+        guessed = gid in extra.GUESSED and re.search(extra.GUESSED[gid], text) and text not in exact.get(gid, [])
+        if cs and texts_by_game is not None and not guessed:
+            texts_by_game.setdefault(gid, set()).add(text)
+
+    files = [SRC / "core.js", SRC / "squish.js", SRC / "motion.js", SRC / "doll.js", SRC / "dollwear.js", SRC / "girls.js", SRC / "app.js"] + sorted((SRC / "games").glob("*.js"))
     for f in files:
         src = f.read_text(encoding="utf-8")
+        gid = (re.search(r"App\.register\(\{\s*id: '(\w+)'", src) or re.search(r"^\s*id: '(\w+)',\s*$", src, re.M) or [None, "*"])[1]
         tables = data_tables(src)
         PROPS = {}
         for k, v in re.findall(r"(\w+)\s*:\s*" + QSTR, src):
@@ -401,8 +447,7 @@ def collect():
                 skipped.append(f"{f.name}: say({arg[:70]})")
                 continue
             for t in texts:
-                for c in vclauses(t):
-                    clauses.setdefault(c, f.name)
+                add(t, f, gid)
         for kind, val in scan_literals(src):
             if kind == "s":
                 texts = [val]
@@ -414,13 +459,29 @@ def collect():
                     skipped.append(f"{f.name}: `{''.join(p[1] if p[0]=='t' else '${'+p[1]+'}' for p in val)[:80]}`")
                     continue
             for t in texts:
-                for c in vclauses(t):
-                    clauses.setdefault(c, f.name)
+                add(t, f, gid)
+    for gid, ts in exact.items():
+        for t in ts:
+            add(t, SRC / "games" / gid, gid)
     if HARVEST.exists():
         for c in json.loads(HARVEST.read_text(encoding="utf-8")):
             for cc in vclauses(c):
                 clauses.setdefault(cc, "harvest")
+    for c in marks or {}:
+        marks[c] = fullest(marks[c])
     return clauses, skipped
+
+
+def collect_en():
+    """→ (sorted English clips, clips that name a single letter, untranslated texts)."""
+    texts = {}
+    collect(texts)
+    r = subprocess.run(["node", str(ROOT / "tools" / "english.mjs")], capture_output=True, text=True,
+                       input=json.dumps({"texts": {k: sorted(v) for k, v in texts.items()}}))
+    if r.returncode:
+        sys.exit(r.stderr)
+    o = json.loads(r.stdout)
+    return o["clauses"], set(o["letters"]), o["missing"]
 
 
 # ---------- Azure ----------
@@ -439,10 +500,12 @@ def xml_escape(s):
 
 
 def ssml(texts, voice, rate, pitch, gap_ms):
-    body = f'<break time="{gap_ms}ms"/>'.join(xml_escape(t) for t in texts)
-    return (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ar-SA">'
-            f'<voice name="{voice}"><prosody rate="{rate}" pitch="{pitch}">'
-            f'<break time="300ms"/>{body}<break time="300ms"/></prosody></voice></speak>')
+    """texts are ready-made SSML. One silence rule for the whole request keeps the billed characters low."""
+    body = "".join(f"<s>{t}</s>" for t in texts)
+    return (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
+            f'xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="{voice[:5]}">'
+            f'<voice name="{voice}"><mstts:silence type="Sentenceboundary-exact" value="{gap_ms}ms"/>'
+            f'<prosody rate="{rate}" pitch="{pitch}">{body}</prosody></voice></speak>')
 
 
 def azure(key, region, body):
@@ -512,77 +575,98 @@ def encode_mp3(samples, sr, path):
                    input=samples.tobytes(), check=True)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--list", action="store_true", help="only collect and count phrases")
-    ap.add_argument("--voice", default="ar-SA-HamedNeural")
-    ap.add_argument("--rate", default="-8%")
-    ap.add_argument("--pitch", default="+4%")
-    ap.add_argument("--batch", type=int, default=20)
-    ap.add_argument("--pause", type=float, default=3.2, help="seconds between requests (free tier: 20/min)")
-    ap.add_argument("--workers", type=int, default=3, help="parallel requests (free tier allows 20 per minute)")
-    ap.add_argument("--dump", help="write the clause list to this JSON file")
-    args = ap.parse_args()
+def plan(lang, keys, spoken):
+    """→ ({clip key: file name}, [clip keys whose file is missing]).  The name follows what is really said."""
+    cfg = VOICES[lang]
+    files = {c: hashlib.sha1(f"{cfg['voice']}|{cfg['rate']}|{cfg['pitch']}|{spoken(c)}".encode()).hexdigest()[:12] + ".mp3" for c in keys}
+    todo = [c for c in dict.fromkeys(files) if not (cfg["out"] / files[c]).exists()]
+    print(f"{lang}: {len(todo)} clips to generate with {cfg['voice']}, {sum(len(spoken(c)) for c in todo)} characters", flush=True)
+    return files, todo
 
-    clauses, skipped = collect()
-    keys = sorted(clauses)
-    chars = sum(len(k) for k in keys)
-    print(f"{len(keys)} clauses, {chars} characters")
-    if skipped:
-        print(f"{len(skipped)} templates could not be expanded statically (covered by harvest / device voice):")
-        for s in skipped[:40]:
-            print("   ", s)
-    if args.dump:
-        pathlib.Path(args.dump).write_text(json.dumps(keys, ensure_ascii=False), encoding="utf-8")
+
+def generate(lang, keys, spoken, args):
+    """Make the missing clips of one language and write its index.json."""
+    files, todo = plan(lang, keys, spoken)
     if args.list:
         return
-
+    cfg = VOICES[lang]
+    out, voice, rate, pitch = cfg["out"], cfg["voice"], cfg["rate"], cfg["pitch"]
     key, region = load_env()
-    lex = json.loads(LEXICON.read_text(encoding="utf-8")) if LEXICON.exists() else {}
-    spoken = lambda c: " ".join(lex.get(w, w) for w in c.split(" "))
-    OUT.mkdir(parents=True, exist_ok=True)
-    name = lambda c: hashlib.sha1(f"{args.voice}|{args.rate}|{args.pitch}|{spoken(c)}".encode()).hexdigest()[:12] + ".mp3"
-    files = {c: name(c) for c in keys}
-    todo = [c for c in keys if not (OUT / files[c]).exists()]
-    print(f"{len(todo)} clips to generate with {args.voice}")
+    out.mkdir(parents=True, exist_ok=True)
+    done, lock = [0], threading.Lock()
 
-    import threading
-    from concurrent.futures import ThreadPoolExecutor
-    lock = threading.Lock()
-    done = [0]
-
-    def run_batch(batch):
-        a, sr = pcm_from_wav(azure(key, region, ssml([spoken(c) for c in batch], args.voice, args.rate, args.pitch, 1500)))
-        cuts = segments(a, sr, len(batch))
+    def make(batch):
+        """One request; when the pauses do not give one piece per clip, try again in halves."""
+        a, sr = pcm_from_wav(azure(key, region, ssml([spoken(c) for c in batch], voice, rate, pitch, 1500)))
+        time.sleep(args.pause)
+        cuts = segments(a, sr, len(batch)) if len(batch) > 1 else (segments(a, sr, 1, min_gap_s=5) or [(0, len(a))])
         if cuts is None:
-            print(f"  batch split mismatch, generating {len(batch)} clips one by one", flush=True)
-            for c in batch:
-                time.sleep(args.pause)
-                a1, sr1 = pcm_from_wav(azure(key, region, ssml([spoken(c)], args.voice, args.rate, args.pitch, 1500)))
-                cut = segments(a1, sr1, 1, min_gap_s=5) or [(0, len(a1))]
-                encode_mp3(a1[cut[0][0]:cut[0][1]], sr1, OUT / files[c])
-        else:
-            for c, (s_, e_) in zip(batch, cuts):
-                encode_mp3(a[s_:e_], sr, OUT / files[c])
+            print(f"  pauses do not match, splitting a batch of {len(batch)}", flush=True)
+            h = len(batch) // 2
+            make(batch[:h]); make(batch[h:])
+            return
+        for c, (s_, e_) in zip(batch, cuts):
+            encode_mp3(a[s_:e_], sr, out / files[c])
         with lock:
             done[0] += len(batch)
-            print(f"  {done[0]}/{len(todo)}", flush=True)
-        time.sleep(args.pause)
+            print(f"  {lang} {done[0]}/{len(todo)}", flush=True)
 
-    batches = [todo[b:b + args.batch] for b in range(0, len(todo), args.batch)]
+    n = cfg["batch"]
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for fut in [pool.submit(run_batch, bt) for bt in batches]:
+        for fut in [pool.submit(make, todo[b:b + n]) for b in range(0, len(todo), n)]:
             fut.result()
 
     used = set(files.values())
     removed = 0
-    for f in OUT.glob("*.mp3"):
+    for f in out.glob("*.mp3"):
         if f.name not in used:
             f.unlink(); removed += 1
     version = hashlib.sha1(json.dumps(files, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
-    (OUT / "index.json").write_text(json.dumps({"v": version, "voice": args.voice, "files": files}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    size = sum(f.stat().st_size for f in OUT.glob("*.mp3"))
-    print(f"index.json written: {len(files)} clips, {size / 1e6:.1f} MB, removed {removed} unused")
+    (out / "index.json").write_text(json.dumps({"v": version, "voice": voice, "files": files}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    size = sum(f.stat().st_size for f in out.glob("*.mp3"))
+    print(f"{lang}: index.json written: {len(files)} clips, {size / 1e6:.1f} MB, removed {removed} unused")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lang", choices=["ar", "en", "both"], default="both")
+    ap.add_argument("--list", action="store_true", help="only collect and count phrases")
+    ap.add_argument("--pause", type=float, default=3.2, help="seconds between requests (free tier: 20/min)")
+    ap.add_argument("--workers", type=int, default=3, help="parallel requests (free tier allows 20 per minute)")
+    ap.add_argument("--dump", help="write the phrase lists to this JSON file")
+    args = ap.parse_args()
+    dump = {}
+
+    if args.lang != "en":
+        marks = {}
+        clauses, skipped = collect(marks=marks)
+        keys = dump["ar"] = sorted(clauses)
+        print(f"ar: {len(keys)} clips, {sum(map(len, keys))} characters")
+        if skipped and args.list:
+            print(f"{len(skipped)} templates could not be expanded statically (covered by extra.py / harvest / device voice):")
+            for s in skipped:
+                print("   ", s)
+        lex = json.loads(LEXICON.read_text(encoding="utf-8")) if LEXICON.exists() else {}
+        generate("ar", keys, lambda c: xml_escape(WORD.sub(lambda m: lex.get(DIAC.sub("", m[0]), m[0]), marks.get(c, c))), args)
+
+    if args.lang != "ar":
+        keys, letters, missing = collect_en()
+        dump["en"] = keys
+        print(f"en: {len(keys)} clips, {sum(map(len, keys))} characters")
+        if missing:
+            print(f"{len(missing)} texts without an English translation (add them to src/en.js):")
+            for m in missing:
+                print("   ", m)
+        names = re.compile(r"\b(%s)\b" % "|".join(SAY_EN))
+
+        def spoken(c):
+            t = names.sub(lambda m: SAY_EN[m[1]], xml_escape(c))
+            # the letter A must not be read as the article «a»
+            return re.sub(r"\bA\b", '<say-as interpret-as="characters">A</say-as>', t) if c in letters else t
+        generate("en", keys, spoken, args)
+
+    if args.dump:
+        pathlib.Path(args.dump).write_text(json.dumps(dump, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

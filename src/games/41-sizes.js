@@ -4,7 +4,7 @@
 
   App.style(`
 .g-sizes{--qh:clamp(56px,11vmin,96px)}
-.g-sizes .sz-dots{display:inline-flex;align-items:flex-end;gap:.12em;direction:rtl}
+.g-sizes .sz-dots{display:inline-flex;align-items:flex-end;gap:.12em}
 .g-sizes .sz-dots i{display:block;border-radius:50%;background:#ff9a2e}
 .g-sizes .sz-dots i:nth-child(1){width:.32em;height:.32em;background:#ffc93a}
 .g-sizes .sz-dots i:nth-child(2){width:.5em;height:.5em;background:#ff9a2e}

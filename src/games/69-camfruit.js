@@ -27,6 +27,7 @@
       const baskets = new Map(); // pid -> basket
       const ask = el('button', 'mo-ask', '<span class="ic">🧺</span><span class="t">التقط الفواكه!</span>');
       g.root.append(ask);
+      let shown = '';
       const askText = () => (cam.mode === 'touch' ? 'المس الفواكه لتلتقطها!' : 'التقط الفواكه بالسلة أو بيديك!');
       ask.addEventListener('click', () => { Sound.tap(); g.say(askText()); });
       const at = (x, y) => { const r = cam.wrap.getBoundingClientRect(); return [r.left + x, r.top + y]; };
@@ -141,7 +142,7 @@
         onReady(mode) {
           started = true;
           g.progress(0, GOAL);
-          ask.querySelector('.t').textContent = askText();
+          ask.querySelector('.t').textContent = shown = askText();
           g.say('التقط الفواكه!' + ' ' + askText());
         },
         onFrame(dt, S, ctx, now) {
@@ -196,8 +197,8 @@
           });
           fruits = fruits.filter((fr) => !fr.dead);
           B.forEach((b) => drawBasket(S, ctx, b));
-          if (!B.length && S.mode === 'pose') ask.querySelector('.t').textContent = 'قف أمام الكاميرا!';
-          else if (ask.querySelector('.t').textContent !== askText()) ask.querySelector('.t').textContent = askText();
+          const want = !B.length && S.mode === 'pose' ? 'قف أمام الكاميرا!' : askText();
+          if (want !== shown) ask.querySelector('.t').textContent = shown = want;
         },
       });
     },

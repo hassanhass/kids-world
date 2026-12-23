@@ -30,11 +30,12 @@
 .g-words .wd-nav{position:absolute;z-index:5;top:50%;width:var(--nav);height:var(--nav);margin-top:calc(var(--nav) / -2);border-radius:50%;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.18),0 1.6vmin 3vmin rgba(42,34,87,.15);display:grid;place-items:center}
 .g-words .wd-nav:active{transform:scale(.92)}
 .g-words .wd-nav svg{width:48%;height:48%;fill:none;stroke:var(--td);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.g-words .wd-nav.prev{right:0}
-.g-words .wd-nav.next{left:0}
+.g-words .wd-nav.prev{inset-inline-start:0}
+.g-words .wd-nav.next{inset-inline-end:0}
+[dir=ltr] .g-words .wd-nav svg{transform:scaleX(-1)}
 .g-words .wd-deck.pt .wd-nav{top:auto;bottom:0;margin-top:0}
-.g-words .wd-deck.pt .wd-nav.prev{right:14%}
-.g-words .wd-deck.pt .wd-nav.next{left:14%}
+.g-words .wd-deck.pt .wd-nav.prev{inset-inline-start:14%}
+.g-words .wd-deck.pt .wd-nav.next{inset-inline-end:14%}
 .g-words .wd-qwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--gap);width:var(--ww)}
 .g-words .wd-choice{width:var(--cs);aspect-ratio:1;border-radius:22%;background:#fff;box-shadow:0 1.2vmin 0 var(--tl),0 2.5vmin 4vmin rgba(42,34,87,.18);display:grid;place-items:center;font-size:calc(var(--cs)*.6);line-height:1;transition:opacity .35s,transform .35s}
 .g-words .wd-choice span{display:block;transform-origin:50% 85%}
@@ -91,6 +92,7 @@
     cat: 'words',
     start(g) {
       const DECK = 6, QUIZ = 3;
+      const side = App.lang === 'en' ? -1 : 1; // cards travel with the reading direction
       let mode = 'menu', theme = null, deck = [], idx = 0, card = null, tok = 0, busy = false, lock = false;
       let qn = 0, target = null, asked = [], wrong = 0, choices = [], askT = null, drag = null, tiles = [];
       const done = new Set(App.store.get('words_done', []));
@@ -201,7 +203,7 @@
         const W = deckEl.clientWidth || 400;
         try {
           c.animate(
-            [{ transform: `translateX(${-dir * W * 0.7}px) rotate(${-dir * 16}deg) scale(.85)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+            [{ transform: `translateX(${-dir * side * W * 0.7}px) rotate(${-dir * side * 16}deg) scale(.85)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
             { duration: 560, easing: 'cubic-bezier(.34,1.25,.64,1)' }
           );
         } catch (e) {}
@@ -217,7 +219,7 @@
         const W = deckEl.clientWidth || 400;
         c.style.pointerEvents = 'none';
         try {
-          c.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${dir * W}px) rotate(${dir * 20}deg)`, opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+          c.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${dir * side * W}px) rotate(${dir * side * 20}deg)`, opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
         } catch (e) {}
         g.timeout(() => c.remove(), 450);
       }
@@ -283,7 +285,7 @@
         drag = null;
         if (!g.alive || d.c !== card || mode !== 'cards') return;
         const lim = Math.min(90, card.offsetWidth * 0.22);
-        if (Math.abs(d.dx) > lim) { go(d.dx > 0 ? 1 : -1); return; }
+        if (Math.abs(d.dx) > lim) { go(d.dx * side > 0 ? 1 : -1); return; }
         springBack();
         if (!d.moved) tapCard();
       };

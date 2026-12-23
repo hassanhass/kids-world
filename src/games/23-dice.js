@@ -125,7 +125,7 @@
         placePads();
       }
 
-      // pads snake through the pond: right→left, then left→right, …
+      // pads snake through the pond: right→left, then left→right, … (in English the other way round)
       function placePads() {
         const M = P + 1;
         const iw = pw * 0.9, ih = ph * 0.86;
@@ -137,7 +137,7 @@
         pts = [];
         for (let j = 0; j < M; j++) {
           const r = Math.floor(j / f.cols), c = j % f.cols;
-          const x = r % 2 === 0 ? pw - ox - (c + 0.5) * cw : ox + (c + 0.5) * cw;
+          const x = (r % 2 === 0) === (App.lang !== 'en') ? pw - ox - (c + 0.5) * cw : ox + (c + 0.5) * cw;
           const y = oy + (r + 0.5) * ch;
           const jj = jit[j] || [0, 0];
           pts.push({ x: x + jj[0] * cw * 0.1, y: y + jj[1] * ch * 0.1 });

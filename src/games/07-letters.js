@@ -14,11 +14,12 @@
 .g-letters .lt-nav{position:absolute;z-index:5;top:55%;width:var(--nav);aspect-ratio:1;margin-top:calc(var(--nav) / -2);border-radius:50%;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.18),0 1.6vmin 3vmin rgba(42,34,87,.15);display:grid;place-items:center}
 .g-letters .lt-nav:active{transform:scale(.92)}
 .g-letters .lt-nav svg{width:48%;height:48%;fill:none;stroke:#7a5cff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.g-letters .lt-nav.prev{right:var(--side)}
-.g-letters .lt-nav.next{left:var(--side)}
+.g-letters .lt-nav.prev{inset-inline-start:var(--side)}
+.g-letters .lt-nav.next{inset-inline-end:var(--side)}
+[dir=ltr] .g-letters .lt-nav svg{transform:scaleX(-1)}
 `);
 
-  const LETTERS = [
+  const AR = [
     ['أ', 'ألف', 'أرنب', '🐰'], ['ب', 'باء', 'بطة', '🦆'], ['ت', 'تاء', 'تفاحة', '🍎'], ['ث', 'ثاء', 'ثعلب', '🦊'],
     ['ج', 'جيم', 'جمل', '🐪'], ['ح', 'حاء', 'حصان', '🐴'], ['خ', 'خاء', 'خروف', '🐑'], ['د', 'دال', 'دب', '🐻'],
     ['ذ', 'ذال', 'ذرة', '🌽'], ['ر', 'راء', 'ريشة', '🪶'], ['ز', 'زاي', 'زرافة', '🦒'], ['س', 'سين', 'سمكة', '🐟'],
@@ -39,7 +40,10 @@
     bg: 'radial-gradient(rgba(255,255,255,.7) 1.5px,transparent 2px) 0 0/26px 26px,linear-gradient(160deg,#f1e6ff 0%,#dcecff 100%)',
     cat: 'words',
     start(g) {
-      let idx = App.store.get('letter', 0) % LETTERS.length;
+      const en = App.lang === 'en', ABC = App.ABC.say;
+      const LETTERS = en ? App.ABC.LETTERS : AR;
+      const KEY = en ? 'letter_en' : 'letter';
+      let idx = App.store.get(KEY, 0) % LETTERS.length;
       let W = 0, H = 0, dpr = 1, fs = 100, gx = 0, gy = 0, total = 1, done = false, ready = false;
       let hue = rand(0, 360), lastCheck = 0, lastNote = 0, sparkTick = 0;
       const CS = 0.25;
@@ -127,14 +131,14 @@
         total = Math.max(1, total);
         const L = cur();
         chip.querySelector('.e').textContent = L[3];
-        chip.querySelector('.w').textContent = L[2];
+        chip.querySelector('.w').textContent = en ? App.ABC.cap(L[2]) : L[2];
         chip.classList.remove('big');
-        App.store.set('letter', idx);
+        App.store.set(KEY, idx);
       }
 
       function intro() {
         const L = cur();
-        g.say(`حرف ${L[1]}. ${L[1]}، ${L[2]}. لوّن الحرف!`);
+        g.say(en ? ABC.color(L) : `حرف ${L[1]}. ${L[1]}، ${L[2]}. لوّن الحرف!`);
       }
 
       function local(e) {
@@ -217,7 +221,7 @@
         const r = box.getBoundingClientRect();
         for (let i = 0; i < 4; i++) g.timeout(() => FX.burst(r.left + gx + rand(-fs * 0.3, fs * 0.3), r.top + gy - fs * rand(0.2, 0.6), { count: 20 }), i * 120);
         chip.classList.add('big');
-        g.timeout(() => g.celebrate({ emoji: L[3], text: L[2], say: `${L[1]}، ${L[2]}! ${g.cheer()}`, then: () => go(1) }), 900);
+        g.timeout(() => g.celebrate({ emoji: L[3], text: en ? App.ABC.cap(L[2]) : L[2], say: `${en ? ABC.done(L) : `${L[1]}، ${L[2]}!`} ${g.cheer()}`, then: () => go(1) }), 900);
       }
 
       function go(d) {
@@ -234,7 +238,7 @@
         const L = cur();
         Sound.tap();
         App.anim(chip.querySelector('.e'), 'shake', 500);
-        g.say(`${L[1]}، ${L[2]}`);
+        g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
       });
       prev.addEventListener('click', () => go(-1));
       next.addEventListener('click', () => go(1));
@@ -242,7 +246,7 @@
 
       // wait briefly for the rounded font so the letter shape is right
       const fontReady = document.fonts && document.fonts.load
-        ? Promise.race([document.fonts.load(`800 100px "Baloo Bhaijaan 2"`, 'أبت'), new Promise((r) => setTimeout(r, 1500))])
+        ? Promise.race([document.fonts.load(`800 100px "Baloo Bhaijaan 2"`, en ? 'ABC' : 'أبت'), new Promise((r) => setTimeout(r, 1500))])
         : Promise.resolve();
       fontReady.catch(() => {}).then(() => {
         if (!g.alive) return;

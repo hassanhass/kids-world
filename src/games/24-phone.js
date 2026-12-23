@@ -51,6 +51,7 @@
 .g-phone .ph-key.end.dn{box-shadow:0 calc(var(--ks)*.02) 0 #8f1027}
 .g-phone .ph-key.glow{animation:phone-glow .6s ease-in-out infinite alternate}
 .g-phone .ph-book{flex:none;display:grid;grid-template-columns:repeat(3,var(--cs));grid-auto-rows:var(--cs);gap:calc(var(--cs)*.16);direction:rtl}
+[dir=ltr] .g-phone .ph-stars,[dir=ltr] .g-phone .ph-book{direction:ltr}
 .g-phone .ph-card{position:relative;border-radius:22%;background:#fffaf0;box-shadow:0 calc(var(--cs)*.06) 0 #e4d6bd,0 calc(var(--cs)*.12) calc(var(--cs)*.2) rgba(42,34,87,.15);display:grid;place-items:center;font-size:calc(var(--cs)*.56);line-height:1;transition:transform .2s}
 .g-phone .ph-card b{position:absolute;left:-8%;top:-8%;width:38%;height:38%;border-radius:50%;background:#7a3fd0;color:#fff;display:grid;place-items:center;font-size:calc(var(--cs)*.24);font-weight:800;line-height:1;padding-top:.08em;box-shadow:0 0 0 calc(var(--cs)*.03) #fff}
 .g-phone .ph-card.on{box-shadow:0 0 0 calc(var(--cs)*.07) #ffd23f,0 calc(var(--cs)*.06) 0 calc(var(--cs)*.07) #e0a800,0 0 calc(var(--cs)*.4) rgba(255,210,63,.7);transform:scale(1.06)}

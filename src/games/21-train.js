@@ -9,6 +9,7 @@
 .g-train .tr-eng{position:absolute;width:var(--ew);height:var(--h);pointer-events:none}
 .g-train .tr-eng svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .g-train .tr-eng .drv{position:absolute;left:10%;top:28%;width:24.5%;height:24%;overflow:hidden;border-radius:12%;display:flex;align-items:flex-end;justify-content:center;font-size:calc(var(--w)*.27);line-height:1}
+[dir=ltr] .g-train .tr-eng{transform:scaleX(-1)}
 .g-train .tr-slot{position:absolute;width:var(--w);height:var(--h)}
 .g-train .tr-ghost{position:absolute;inset:0;transition:opacity .3s}
 .g-train .tr-ghost svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -65,6 +66,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
     bg: 'linear-gradient(180deg,#9fdcff 0%,#e2f7ff 42%,#d6f3c2 62%,#a6e08a 100%)',
     cat: 'numbers',
     start(g) {
+      const LTR = App.lang === 'en';
       let roundIdx = 0, N = 3, placed = 0, wrong = 0, busy = true, moving = false;
       let w = 100, h = 95, ew = 140, gw = 8, R = 0, span = 0;
       let slots = [], wagons = [], rows = 1, k1 = 3;
@@ -145,11 +147,12 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
         const r1 = ew + k1 * (w + gw), r2 = (N - k1) * (w + gw);
         span = Math.max(r1, r2);
         R = (W + span) / 2;
-        engine.style.left = R - ew + 'px';
+        const at = (x, ww) => (LTR ? W - x - ww : x) + 'px';
+        engine.style.left = at(R - ew, ew);
         engine.style.top = rowY[0] + 'px';
         slots.forEach((sl, i) => {
           const x = i < k1 ? R - ew - gw - w - i * (w + gw) : R - w - (i - k1) * (w + gw);
-          sl.el.style.left = x + 'px';
+          sl.el.style.left = at(x, w);
           sl.el.style.top = (i < k1 ? rowY[0] : rowY[1]) + 'px';
         });
         rails.innerHTML = '';
@@ -180,7 +183,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
       function puff() {
         const r = engine.getBoundingClientRect();
         if (r.right < -40 || r.left > innerWidth + 40) return;
-        FX.floatUp(r.left + r.width * 0.75, r.top + r.height * 0.02, ['☁️'], 1);
+        FX.floatUp(r.left + r.width * (LTR ? 0.25 : 0.75), r.top + r.height * 0.02, ['☁️'], 1);
       }
       // chuffs whose spacing eases from `a` ms to `b` ms over `total` ms
       function chugs(a, b, total) {
@@ -228,7 +231,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
       function arrive(then) {
         moving = true;
         train.style.transition = 'none';
-        train.style.transform = `translateX(${-(R + 90)}px)`;
+        train.style.transform = `translateX(${LTR ? R + 90 : -(R + 90)}px)`;
         void train.offsetWidth;
         train.classList.add('go');
         train.style.transition = 'transform 2.5s cubic-bezier(.2,.7,.3,1)';
@@ -308,7 +311,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
           train.classList.add('go');
           const W = area.clientWidth;
           train.style.transition = 'transform 2.8s cubic-bezier(.55,0,.8,.45)';
-          train.style.transform = `translateX(${W - (R - span) + 120}px)`;
+          train.style.transform = `translateX(${(LTR ? -1 : 1) * (W - (R - span) + 120)}px)`;
           chugs(430, 120, 2700);
         }, 1100);
         g.timeout(() => {

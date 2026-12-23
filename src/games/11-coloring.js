@@ -16,6 +16,7 @@
 .g-coloring .cl-dt{fill:none;stroke:#2a2257;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .g-coloring .cl-nav{position:absolute;z-index:6;left:0;top:0;width:var(--nav);height:var(--nav);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 .8vmin 0 rgba(42,34,87,.18),0 1.6vmin 3vmin rgba(42,34,87,.15);transition:transform .1s}
 .g-coloring .cl-nav:active{transform:scale(.9)}
+[dir=ltr] .g-coloring .cl-nav svg{transform:scaleX(-1)}
 .g-coloring .cl-nav svg{width:48%;height:48%;fill:none;stroke:#ff4f9a;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .g-coloring .cl-pots{position:absolute;z-index:4;left:0;right:0;bottom:0;display:grid;justify-content:center;grid-template-columns:repeat(var(--cols,8),var(--ps,80px));column-gap:var(--pg,10px);row-gap:calc(var(--pg,10px)*.5)}
 .g-coloring .cl-pot{position:relative;width:var(--ps);height:var(--ps);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
@@ -300,6 +301,7 @@
         const barH = rows * ps + (rows - 1) * gap * 0.5 + ps * 0.2;
         const qb = q.getBoundingClientRect();
         const nav = prev.offsetWidth || 60;
+        const [lf, rt] = App.lang === 'en' ? [prev, next] : [next, prev]; // left and right arrow
         const boxTop = qb.bottom - rr.top + 2 * vmin;
         const boxBot = H - bot - barH - 2 * vmin;
         let pw = Math.max(140, Math.min(availW, boxBot - boxTop));
@@ -308,8 +310,8 @@
         if (!sides) {
           // arrows go in the top row, next to the question bubble
           const ny = qb.top - rr.top + (qb.height - nav) / 2;
-          next.style.left = side + 'px';
-          prev.style.left = W - side - nav + 'px';
+          lf.style.left = side + 'px';
+          rt.style.left = W - side - nav + 'px';
           next.style.top = prev.style.top = ny + 'px';
           const top2 = Math.max(boxTop, ny + nav + 2 * vmin);
           pw = Math.max(140, Math.min(availW, boxBot - top2));
@@ -321,8 +323,8 @@
         paper.style.width = paper.style.height = pw + 'px';
         if (sides) {
           const ny = py + pw / 2 - nav / 2;
-          next.style.left = px - nav - 3 * vmin + 'px';
-          prev.style.left = px + pw + 3 * vmin + 'px';
+          lf.style.left = px - nav - 3 * vmin + 'px';
+          rt.style.left = px + pw + 3 * vmin + 'px';
           next.style.top = prev.style.top = ny + 'px';
         }
       }

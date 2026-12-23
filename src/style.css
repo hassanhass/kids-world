@@ -50,6 +50,9 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @keyframes ripple{from{transform:scale(.85);opacity:1}to{transform:scale(1.3);opacity:0}}
 .parent-tip{position:absolute;margin:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2vmin);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:center;font-size:clamp(12px,1.9vmin,16px);font-weight:500;color:var(--ink);line-height:1.5}
+.lang-pill{display:flex;gap:.3em;padding:.3em;border-radius:999px;background:rgba(255,255,255,.8);font-weight:800;font-size:clamp(17px,3vmin,30px);line-height:1.5;box-shadow:0 .6vmin 0 rgba(42,34,87,.14);margin-top:1.4vmin}
+.lang-pill button{min-width:5.2em;padding:.1em .8em;border-radius:999px;transition:background .2s,color .2s}
+.lang-pill button.on{background:#6f57ff;color:#fff}
 .parent-tip span{background:rgba(255,255,255,.75);padding:.2em .8em;border-radius:999px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- shared chrome ---------- */
@@ -72,10 +75,18 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .cat.on .lb{background:var(--cc);color:#fff}
 @media (max-width:940px){.cat .lb{display:none}}
 .home-top .logo{font-size:clamp(28px,6.4vmin,60px)}
+.home-btns{display:flex;gap:clamp(8px,1.6vmin,16px)}
+.lang-btn{font-weight:800;font-size:clamp(18px,3.4vmin,30px);color:#6f57ff}
+@media (max-width:560px){
+  .home-top{gap:8px}
+  .home-top .logo{font-size:clamp(20px,6.6vw,30px)}
+  .home-top .star-pill{padding:0 .5em 0 .35em}
+  .cats{flex-wrap:wrap;gap:8px 14px;max-width:320px;margin:0 auto}
+}
 .grid{flex:1;min-height:0;display:grid;gap:2.6vmin;justify-content:center;align-content:center}
 .tile{position:relative;min-width:0;min-height:0;border-radius:clamp(18px,4vmin,38px);background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 1vmin 0 var(--c3),0 2vmin 3vmin rgba(42,34,87,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;transition:transform .12s,box-shadow .12s}
 .tile::before{content:"";position:absolute;left:8%;right:8%;top:5%;height:32%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0));pointer-events:none}
-.tile .emo{font-size:min(13vmin,9.5vh);line-height:1;display:block;filter:drop-shadow(0 .7vmin 0 rgba(0,0,0,.16));animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
+.tile .emo{position:relative;top:.06em;font-size:min(13vmin,9.5vh,var(--eh,99vh));line-height:1;display:block;filter:drop-shadow(0 .7vmin 0 rgba(0,0,0,.16));animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
 .tile .lbl{position:relative;background:rgba(255,255,255,.94);color:var(--ink);font-weight:800;font-size:clamp(13px,2.5vmin,24px);padding:.12em .8em;border-radius:999px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .tile:active,.tile.press{transform:translateY(.8vmin) scale(.97);box-shadow:0 .2vmin 0 var(--c3),0 1vmin 2vmin rgba(42,34,87,.2)}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.1vmin) rotate(-4deg)}}

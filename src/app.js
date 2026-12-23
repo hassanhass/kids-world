@@ -1,8 +1,6 @@
 /* عالم الصغار — boot: menu, splash, global touch guards */
 (function () {
   const { $, el, Sound, Voice, FX } = App;
-  document.documentElement.lang = 'ar';
-  document.documentElement.dir = 'rtl';
 
   FX.init();
   App.renderStars();
@@ -11,6 +9,7 @@
   const CATS = [
     { id: 'squishy', name: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
     { id: 'camera', name: 'الكاميرا', emoji: '📷', c: '#ff6a3d' },
+    { id: 'girls', name: 'ألعاب بنات', emoji: '👸', c: '#ef5fb4' },
     { id: 'colors', name: 'ألوان وفن', emoji: '🎨', c: '#ff4f8b' },
     { id: 'numbers', name: 'أرقام', emoji: '🧮', c: '#f5a300' },
     { id: 'words', name: 'حروف وكلمات', emoji: '📖', c: '#6f57ff' },
@@ -29,10 +28,13 @@
     .sort((a, b) => (a.g.rank || 99) - (b.g.rank || 99) || a.i - b.i)
     .map((o) => o.g);
 
+  // names in the current language
+  const gameName = (g) => (App.lang === 'en' ? App.EN.name(g) : g.name);
+  const catName = (c) => (App.lang === 'en' ? App.EN.show('*', c.name) : c.name);
+
   const tabs = CATS.filter((c) => gamesIn(c.id).length).map((c) => {
-    const b = el('button', 'cat', `<span class="ic">${c.emoji}</span><span class="lb">${c.name}</span>`);
+    const b = el('button', 'cat', `<span class="ic">${c.emoji}</span><span class="lb"></span>`);
     b.style.setProperty('--cc', c.c);
-    b.setAttribute('aria-label', c.name);
     b.addEventListener('click', () => {
       if (cat === c.id) return;
       Sound.tap();
@@ -42,6 +44,7 @@
     catsEl.appendChild(b);
     return { c, b };
   });
+  const nameTabs = () => tabs.forEach(({ c, b }) => { b.lastChild.textContent = catName(c); b.setAttribute('aria-label', catName(c)); });
 
   function layoutGrid() {
     const n = grid.children.length;
@@ -56,6 +59,12 @@
     const rh = Math.min((H - gap * (rows - 1)) / rows, max);
     grid.style.gridTemplateColumns = `repeat(${cols},${cw}px)`;
     grid.style.gridTemplateRows = `repeat(${rows},${rh}px)`;
+    grid.style.setProperty('--eh', rh * 0.45 + 'px'); // pictures never stick out of a low tile
+    // long names shrink to fit their tile instead of being cut
+    const lbls = [...grid.querySelectorAll('.lbl')];
+    lbls.forEach((l) => { l.style.fontSize = ''; });
+    lbls.map((l) => [l, l.clientWidth / l.scrollWidth, parseFloat(getComputedStyle(l).fontSize)])
+      .forEach(([l, k, fs]) => { if (k < 1) l.style.fontSize = Math.max(10, fs * k * 0.97) + 'px'; });
   }
   function showCat(id, animate = true) {
     cat = id;
@@ -65,8 +74,8 @@
     gamesIn(id).forEach((g, i) => {
       const b = el('button', 'tile');
       b.style.cssText = `--c1:${g.colors[0]};--c2:${g.colors[1]};--c3:${g.colors[2]};--i:${i}`;
-      b.setAttribute('aria-label', g.name);
-      b.innerHTML = `<span class="emo">${g.emoji}</span><span class="lbl">${g.name}</span>`;
+      b.setAttribute('aria-label', gameName(g));
+      b.innerHTML = `<span class="emo">${g.emoji}</span><span class="lbl">${gameName(g)}</span>`;
       b.addEventListener('click', () => {
         Sound.tap();
         b.classList.add('press');
@@ -78,9 +87,30 @@
     layoutGrid();
   }
   addEventListener('resize', layoutGrid);
+  App.EN.apply();
+  nameTabs();
   showCat(cat, false);
   const goHome = App.home;
   App.home = () => { goHome(); layoutGrid(); };
+
+  // Arabic or English: a pill with both on the splash, and one button in the menu that switches to the other
+  const langBtn = $('#langBtn'), langPill = $('#langPill');
+  const renderLang = () => {
+    langBtn.textContent = App.lang === 'en' ? 'ع' : 'EN';
+    langBtn.setAttribute('aria-label', App.lang === 'en' ? 'العربية' : 'English');
+    [...langPill.children].forEach((b) => b.classList.toggle('on', b.dataset.l === App.lang));
+  };
+  function setLang(l) {
+    if (l === App.lang) return;
+    App.setLang(l);
+    nameTabs();
+    showCat(cat);
+    renderLang();
+    Voice.say('هيا نلعب بالعربية!');
+  }
+  renderLang();
+  langBtn.addEventListener('click', () => { Sound.tap(); setLang(App.lang === 'en' ? 'ar' : 'en'); });
+  [...langPill.children].forEach((b) => b.addEventListener('click', () => { Sound.unlock(); Sound.tap(); setLang(b.dataset.l); }));
 
   // splash → menu
   let started = false;

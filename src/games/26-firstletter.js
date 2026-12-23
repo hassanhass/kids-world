@@ -28,7 +28,7 @@
 `);
 
   // [letter, name, word, emoji] — same table as «الحروف السحرية»
-  const LETTERS = [
+  const AR = [
     ['أ', 'ألف', 'أرنب', '🐰'], ['ب', 'باء', 'بطة', '🦆'], ['ت', 'تاء', 'تفاحة', '🍎'], ['ث', 'ثاء', 'ثعلب', '🦊'],
     ['ج', 'جيم', 'جمل', '🐪'], ['ح', 'حاء', 'حصان', '🐴'], ['خ', 'خاء', 'خروف', '🐑'], ['د', 'دال', 'دب', '🐻'],
     ['ذ', 'ذال', 'ذرة', '🌽'], ['ر', 'راء', 'ريشة', '🪶'], ['ز', 'زاي', 'زرافة', '🦒'], ['س', 'سين', 'سمكة', '🐟'],
@@ -38,7 +38,7 @@
     ['ن', 'نون', 'نحلة', '🐝'], ['ه', 'هاء', 'هدية', '🎁'], ['و', 'واو', 'وردة', '🌹'], ['ي', 'ياء', 'يد', '✋'],
   ];
   // more everyday words, so the game does not repeat too soon: [letter, word, emoji]
-  const EXTRA = [
+  const AR_EXTRA = [
     ['أ', 'أسد', '🦁'], ['أ', 'أناناس', '🍍'],
     ['ب', 'بيت', '🏠'], ['ب', 'بقرة', '🐄'], ['ب', 'باب', '🚪'], ['ب', 'بيضة', '🥚'], ['ب', 'برتقالة', '🍊'],
     ['ت', 'تمساح', '🐊'], ['ت', 'تاج', '👑'],
@@ -61,11 +61,7 @@
     ['ه', 'هاتف', '📱'],
     ['و', 'ولد', '👦'],
   ];
-  const byChar = (ch) => LETTERS.find((L) => L[0] === ch);
-  const WORDS = LETTERS.map((L) => ({ L, w: L[2], e: L[3] })).concat(EXTRA.map(([ch, w, e]) => ({ L: byChar(ch), w, e })));
-
-  const ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
-  const alike = (a, b) => { const gr = ALIKE.find((x) => x.includes(a)); return !!gr && gr.includes(b); };
+  const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
 
   // colour the first letter but keep the Arabic letters joined (ZWJ on both sides of the split)
@@ -88,11 +84,16 @@
     bg: 'radial-gradient(rgba(255,255,255,.75) 1.5px,transparent 2px) 0 0/28px 28px,linear-gradient(160deg,#fff1d2 0%,#ffe1ec 100%)',
     cat: 'words',
     start(g) {
+      const en = App.lang === 'en', ABC = App.ABC.say;
+      const LETTERS = en ? App.ABC.LETTERS : AR, ALIKE = en ? App.ABC.ALIKE : AR_ALIKE;
+      const WORDS = LETTERS.map((L) => ({ L, w: L[2], e: L[3] }))
+        .concat((en ? App.ABC.EXTRA : AR_EXTRA).map(([ch, w, e]) => ({ L: LETTERS.find((L) => L[0] === ch), w, e })));
+      const alike = (a, b) => { const gr = ALIKE.find((x) => x.includes(a)); return !!gr && gr.includes(b); };
       const SET = 5;
       let round = 0, streak = 0, wrong = 0, busy = true, cur = null, tiles = [], askT = null;
       const recent = [];
 
-      const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t">بأيّ حرف تبدأ؟</span>');
+      const q = el('button', 'q-bubble', `<span class="spk">🔊</span><span class="t">${en ? 'What letter does it start with?' : 'بأيّ حرف تبدأ؟'}</span>`);
       const area = el('div', 'fs-area');
       const card = el('div', 'fs-card', '<div class="fs-pic"><span class="e"></span></div><div class="fs-row"><div class="fs-badge"></div><div class="fs-word"></div></div>');
       const tray = el('div', 'fs-tiles');
@@ -103,7 +104,7 @@
       const badge = card.querySelector('.fs-badge');
       const word = card.querySelector('.fs-word');
 
-      const ask = () => { if (cur) g.say(`${cur.w}، ${cur.w}! بأيّ حرف تبدأ؟`); };
+      const ask = () => { if (cur) g.say(en ? ABC.first(cur.w) : `${cur.w}، ${cur.w}! بأيّ حرف تبدأ؟`); };
 
       function layout() {
         const W = area.clientWidth, H = area.clientHeight;
@@ -150,7 +151,7 @@
           const b = el('button', 'fs-tile', `<span>${L[0]}</span>`);
           b.style.setProperty('--c', c.c);
           b.style.setProperty('--k', c.k);
-          b.setAttribute('aria-label', 'حرف ' + L[1]);
+          b.setAttribute('aria-label', (en ? 'Letter ' : 'حرف ') + L[1]);
           tray.append(b);
           App.popIn(b, 250 + i * 120);
           const t = { L, b, c };
@@ -194,7 +195,7 @@
           badge.style.setProperty('--c', t.c.c);
           badge.style.setProperty('--k', t.c.k);
           badge.classList.add('full');
-          word.innerHTML = wordHTML(cur.w, t.c.k);
+          word.innerHTML = en ? `<span style="color:${t.c.k}">${cur.L[0]}</span>${cur.w.slice(1)}` : wordHTML(cur.w, t.c.k);
           void word.offsetWidth; // let the hidden word render once so it can fade/scale in
           row.classList.add('show');
           fly(t.b, badge);
@@ -208,7 +209,7 @@
             const pp = App.center(picE.getBoundingClientRect());
             FX.floatUp(pp.x, pp.y, ['✨', '⭐', '💖'], 3);
           }, 650);
-          g.say(`${cur.w} تبدأ بحرف ${al(cur.L)}!`);
+          g.say(en ? ABC.starts(cur.w, cur.L) : `${cur.w} تبدأ بحرف ${al(cur.L)}!`);
           g.progress(streak, SET);
           const W0 = cur;
           g.timeout(() => {
@@ -223,8 +224,8 @@
           wrong++;
           App.anim(t.b, 'shake', 550);
           Sound.oops();
-          g.say(`هذا حرف ${al(t.L)}`);
-          askT = g.timeout(() => { askT = null; g.say(`${cur.w}، بأيّ حرف تبدأ؟`); }, 1900);
+          g.say(en ? ABC.wrong(t.L) : `هذا حرف ${al(t.L)}`);
+          askT = g.timeout(() => { askT = null; g.say(en ? ABC.first(cur.w) : `${cur.w}، بأيّ حرف تبدأ؟`); }, 1900);
           if (wrong >= 2) {
             const r = tiles.find((o) => o.L === cur.L);
             if (r) r.b.classList.add('pulse');
@@ -242,7 +243,7 @@
           picE.className = 'e';
           void picE.offsetWidth;
           picE.className = 'e wig';
-          g.say(cur.w, { rate: 0.7 });
+          g.say(en ? ABC.pic(cur.w) : cur.w, { rate: 0.7 });
         }
       });
 

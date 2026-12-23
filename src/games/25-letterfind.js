@@ -43,7 +43,7 @@
 `);
 
   // [letter, name, word, emoji] — same table as «الحروف السحرية»
-  const LETTERS = [
+  const AR = [
     ['أ', 'ألف', 'أرنب', '🐰'], ['ب', 'باء', 'بطة', '🦆'], ['ت', 'تاء', 'تفاحة', '🍎'], ['ث', 'ثاء', 'ثعلب', '🦊'],
     ['ج', 'جيم', 'جمل', '🐪'], ['ح', 'حاء', 'حصان', '🐴'], ['خ', 'خاء', 'خروف', '🐑'], ['د', 'دال', 'دب', '🐻'],
     ['ذ', 'ذال', 'ذرة', '🌽'], ['ر', 'راء', 'ريشة', '🪶'], ['ز', 'زاي', 'زرافة', '🦒'], ['س', 'سين', 'سمكة', '🐟'],
@@ -53,9 +53,7 @@
     ['ن', 'نون', 'نحلة', '🐝'], ['ه', 'هاء', 'هدية', '🎁'], ['و', 'واو', 'وردة', '🌹'], ['ي', 'ياء', 'يد', '✋'],
   ];
   // letters a small child easily confuses
-  const ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
-  const groupOf = (ch) => ALIKE.find((gr) => gr.includes(ch));
-  const alike = (a, b) => { const gr = groupOf(a); return !!gr && gr.includes(b); };
+  const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
 
   const COLS = [
@@ -86,6 +84,11 @@
     bg: 'linear-gradient(180deg,#72c8ff 0%,#c4ecff 62%,#fff4d6 100%)',
     cat: 'words',
     start(g) {
+      const en = App.lang === 'en', ABC = App.ABC.say;
+      const LETTERS = en ? App.ABC.LETTERS : AR, ALIKE = en ? App.ABC.ALIKE : AR_ALIKE;
+      const groupOf = (ch) => ALIKE.find((gr) => gr.includes(ch));
+      const alike = (a, b) => { const gr = groupOf(a); return !!gr && gr.includes(b); };
+      const question = (L) => (en ? ABC.find(L) : `أين حرف ${al(L)}؟`);
       const SET = 5;
       let round = 0, setNo = 0, streak = 0, wrong = 0, busy = true, target = null, items = [], askT = null, kind = 'bal';
       const recent = [];
@@ -99,7 +102,7 @@
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       g.root.append(night, field, q);
 
-      const ask = () => { if (target) g.say(`أين حرف ${al(target)}؟`); };
+      const ask = () => { if (target) g.say(question(target)); };
 
       function layout() {
         const W = field.clientWidth, H = field.clientHeight, n = items.length;
@@ -153,7 +156,7 @@
           slot.style.setProperty('--c', c.c);
           slot.style.setProperty('--k', c.k);
           const b = el('button', 'lf-item', `<div class="lf-bob">${kind === 'bal' ? balHTML(L[0]) : starHTML(L[0])}</div>`);
-          b.setAttribute('aria-label', 'حرف ' + L[1]);
+          b.setAttribute('aria-label', (en ? 'Letter ' : 'حرف ') + L[1]);
           slot.append(b);
           wrap.append(slot);
           const it = { L, slot, b, c };
@@ -161,7 +164,7 @@
           return it;
         });
         layout();
-        q.querySelector('.t').textContent = `أين حرف ${al(target)}؟`;
+        q.querySelector('.t').textContent = question(target);
         if (kind === 'bal') Sound.whoosh();
         else g.timeout(() => Sound.sparkle(), 200);
         g.timeout(ask, 650);
@@ -201,9 +204,9 @@
           reveal.style.setProperty('--k', it.c.k);
           reveal.querySelector('.rl').textContent = it.L[0];
           reveal.querySelector('.re').textContent = it.L[3];
-          reveal.querySelector('.rw').textContent = it.L[2];
+          reveal.querySelector('.rw').textContent = en ? App.ABC.cap(it.L[2]) : it.L[2];
           g.timeout(() => reveal.classList.add('show'), 200);
-          g.say(`نعم! ${it.L[1]}، ${it.L[2]}!`);
+          g.say(en ? ABC.yes(it.L) : `نعم! ${it.L[1]}، ${it.L[2]}!`);
           g.progress(streak, SET);
           const T = it.L;
           g.timeout(() => {
@@ -219,7 +222,7 @@
           wrong++;
           App.anim(it.b, 'shake', 550);
           Sound.oops();
-          g.say(`هذا حرف ${al(it.L)}`);
+          g.say(en ? ABC.wrong(it.L) : `هذا حرف ${al(it.L)}`);
           askT = g.timeout(() => { askT = null; ask(); }, 1900);
           if (wrong >= 2) hint();
         }
