@@ -243,7 +243,9 @@
     // home-screen app that stays open in the background still picks up newly published clips.
     function loadPack(l = cur()) {
       l.last = Date.now();
-      l.load = fetch(l.base + 'index.json', { cache: 'no-cache' })
+      const stop = window.AbortController ? new AbortController() : null;
+      if (stop) setTimeout(() => stop.abort(), 20000); // a network that never answers: give up, and ask again later
+      l.load = fetch(l.base + 'index.json', { cache: 'no-cache', signal: stop ? stop.signal : undefined })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
           if (j && j.files && (!l.pack || j.v !== l.pack.v)) { l.pack = j; setTimeout(warm, 8000); }
@@ -263,11 +265,12 @@
       const flag = 'voiceWarm_' + pack.v;
       if (store.get(flag, false)) return;
       const files = [...new Set(Object.values(pack.files))];
-      let i = 0, active = 0;
+      let i = 0, active = 0, lost = 0;
       const next = () => {
         while (active < 3 && i < files.length && cur().pack === pack) {
           active++;
-          fetch(base + files[i++]).catch(() => {}).finally(() => { active--; i >= files.length && !active ? store.set(flag, true) : next(); });
+          fetch(base + files[i++]).then((r) => { if (!r.ok) lost++; }, () => { lost++; })
+            .finally(() => { active--; i >= files.length && !active ? store.set(flag, !lost) : next(); }); // some did not come: try again the next time
         }
       };
       next();
@@ -291,6 +294,14 @@
       try { synth && (synth.speaking || synth.pending) && synth.cancel(); } catch (e) {}
     }
 
+    // A clip is normally on the device already. When it still has to come over a weak network, wait a moment and then
+    // let the device voice say this one sentence: a question must be heard. The clip is kept for the next time.
+    const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
+
+    // Is a sentence being said? «work»: its clips are still being fetched, «until»: when the last one ends (Game.quiet).
+    let work = 0, until = 0;
+    const busy = () => (work && work === token) || performance.now() < until || !!(synth && synth.speaking);
+
     async function playClips(files, my, text, opts) {
       const c = Sound.ensure();
       if (!c) return speakDevice(text, opts, my);
@@ -298,7 +309,7 @@
       let t = 0;
       for (const load of loads) {
         let buf;
-        try { buf = await load; } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
+        try { buf = await soon(load, 3000); } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
         if (my !== token) return;
         if (Sound.ctx !== c) return; // audio was rebuilt meanwhile (app went to the background)
         try {
@@ -310,12 +321,16 @@
           playing.push(src);
           src.onended = () => { playing = playing.filter((x) => x !== src); };
           t += buf.duration + 0.06;
+          until = performance.now() + (t - c.currentTime) * 1000;
         } catch (e) { return; }
       }
+      work = 0;
     }
 
     function speakDevice(text, opts, my) {
+      work = 0;
       if (!synth) return;
+      until = performance.now() + 300; // it starts a moment later
       const { rate = 0.88, pitch = 1.18 } = opts || {};
       try {
         const u = new SpeechSynthesisUtterance(text);
@@ -334,7 +349,7 @@
       const { pack, base } = cur();
       const files = pack ? parts.map((c) => pack.files[c]) : [];
       if (pack && parts.length && files.every(Boolean)) return playClips(files.map((f) => base + f), my, text, opts);
-      if (pack && parts.length) refresh(2 * 60 * 1000); // maybe a newer pack has this phrase
+      if (parts.length) refresh(pack ? 2 * 60 * 1000 : 25 * 1000); // no list yet, or maybe a newer one has this phrase
       speakDevice(text, opts, my);
     }
     function say(text, opts = {}) {
@@ -349,15 +364,17 @@
       if (Sound.muted) return;
       const my = ++token;
       stopAll();
-      if (!cur().pack && cur().load) {
-        // first seconds after opening: give the clip list a moment to arrive instead of using the device voice
-        Promise.race([cur().load, new Promise((r) => setTimeout(r, 1500))]).then(() => { if (my === token) route(parts, text, opts, my); });
+      work = my; until = 0;
+      const left = cur().last + 5000 - Date.now();
+      if (!cur().pack && cur().load && left > 0) {
+        // the first seconds on a new device: wait for the clip list instead of using the device voice
+        Promise.race([cur().load, new Promise((r) => setTimeout(r, left))]).then(() => { if (my === token) route(parts, text, opts, my); });
         return;
       }
       route(parts, text, opts, my);
     }
-    function stop() { token++; stopAll(); }
-    return { say, stop, use, get pack() { return cur().pack; } };
+    function stop() { token++; work = until = 0; stopAll(); }
+    return { say, stop, use, busy, get pack() { return cur().pack; } };
   })();
   App.Voice = Voice;
 
@@ -605,6 +622,44 @@
     });
   };
 
+  // ---------- small fingers ----------
+  // A browser sends «click» only for a short, still touch with nothing else on the glass. A child of three keeps the
+  // button pressed, slides a little on it, or rests the other thumb on the screen, and then nothing happens at all.
+  // So the finger itself presses the button: when no click has come shortly after it left the button it started on, the
+  // click is made here, and a late one from the browser is ignored. Works for every <button> and [data-tap].
+  (() => {
+    const down = new Map(), lifted = new Set();
+    const NEAR = 14, REST = 4000; // a little beside the button still counts; a thumb that rested there does not
+    let made = null;
+    const btn = (n) => (n && n.closest ? n.closest('button,[data-tap]') : null);
+    const passive = { capture: true, passive: true };
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.button ? null : btn(e.target);
+      if (b) down.set(e.pointerId, { b, t: performance.now() }); else down.delete(e.pointerId);
+    }, passive);
+    document.addEventListener('pointercancel', (e) => down.delete(e.pointerId), passive);
+    document.addEventListener('pointerup', (e) => {
+      const p = down.get(e.pointerId);
+      down.delete(e.pointerId);
+      if (!p || performance.now() - p.t > REST) return;
+      const r = p.b.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      if (x < r.left - NEAR || x > r.right + NEAR || y < r.top - NEAR || y > r.bottom + NEAR) return;
+      p.id = setTimeout(() => {
+        lifted.delete(p);
+        if (p.b.disabled || !p.b.isConnected || !p.b.getClientRects().length) return;
+        made = { t: performance.now(), x, y };
+        p.b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+      }, 90);
+      lifted.add(p);
+    }, passive);
+    document.addEventListener('click', (e) => {
+      if (!e.isTrusted || !e.detail) return; // made here, or by a keyboard
+      const b = btn(e.target);
+      for (const p of lifted) if (p.b === b) { clearTimeout(p.id); lifted.delete(p); return; }
+      if (made && performance.now() - made.t < 700 && Math.hypot(e.clientX - made.x, e.clientY - made.y) < 40) { made = null; e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
+  })();
+
   // ---------- drag & drop (pointer events, one finger per piece) ----------
   App.draggable = (g, node, opts = {}) => {
     let pid = null, sx = 0, sy = 0, dx = 0, dy = 0, locked = false;
@@ -723,6 +778,12 @@
       this.on(window, 'resize', () => { if (id) this.clear(id); id = this.timeout(fn, 200); });
     }
     say(text, o) { if (this.alive) Voice.say(text, o); }
+    // go on when the sentence has been said to its end, after at least min and at most max milliseconds
+    quiet(fn, min, max) {
+      const t0 = performance.now();
+      const look = () => (Voice.busy() && performance.now() - t0 < max ? this.timeout(look, 80) : fn());
+      return this.timeout(look, min);
+    }
     // play a real recording (App.SFX) and call `then` once it has finished; returns its length (0 = none)
     sound(name, then, opts) {
       const d = name ? App.SFX.play(name, opts) : 0;
@@ -757,7 +818,7 @@
       FX.fireworks(o.fireworks != null ? o.fireworks : 3);
       this.say(o.say || text);
       this.timeout(() => App.addStar(innerWidth / 2, innerHeight / 2), 650);
-      this.timeout(() => { ch.hidden = true; if (o.then) o.then(); }, o.ms || 2400);
+      this.quiet(() => { ch.hidden = true; if (o.then) o.then(); }, o.ms || 2400, (o.ms || 2400) + 1800);
     }
     destroy() {
       this.alive = false;

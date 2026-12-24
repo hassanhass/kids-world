@@ -16,6 +16,7 @@ Each phrase is split into clauses with the same rules as App.vclauses in src/cor
 A clip is found by its text without vowel marks, but the voice reads the marks written in the source (لوّني) and,
 for words that are often misread without them (الذرة, العظمة, عقد …), the spelling in tools/voice-lexicon.json.
 English phrases are those same texts passed through src/en.js, plus src/abc.js (tools/english.mjs).
+The sound of a letter («بَ،», «Buh!») is a clip of its own, said slower than the rest: see letter_sound.
 """
 import argparse
 import array
@@ -396,8 +397,18 @@ def fullest(variants):
     last = re.compile("[\u064e-\u0650](?=[^\u0621-\u0652]*$)")
     words = max(sorted(variants), key=len).split(" ")
     for v in variants:
-        words = [last.sub("", a) if last.search(a) and not last.search(b) else a for a, b in zip(words, v.split(" "))]
+        words = [last.sub("", a) if last.search(a) and not last.search(b) and not LONE.match(a) else a for a, b in zip(words, v.split(" "))]
     return " ".join(words)
+
+
+LONE = re.compile("([\u0621-\u064a]\u064e)،$")  # the sound of one letter: «بَ،»
+
+
+def letter_sound(clause):
+    """«بَ» alone is too short to be heard, and «با» sounds like the letter's name. «بَهْ», said slowly and cut where the
+    voice stops (cut_breath), is the clean short sound."""
+    m = LONE.match(clause)
+    return m and f'<prosody rate="-30%">{m[1]}ه</prosody>،'
 
 
 def collect(texts_by_game=None, marks=None):
@@ -473,7 +484,7 @@ def collect(texts_by_game=None, marks=None):
 
 
 def collect_en():
-    """→ (sorted English clips, clips that name a single letter, untranslated texts)."""
+    """→ (sorted English clips, clips that name a single letter, untranslated texts, {letter sound: its phonetic signs})."""
     texts = {}
     collect(texts)
     r = subprocess.run(["node", str(ROOT / "tools" / "english.mjs")], capture_output=True, text=True,
@@ -481,7 +492,7 @@ def collect_en():
     if r.returncode:
         sys.exit(r.stderr)
     o = json.loads(r.stdout)
-    return o["clauses"], set(o["letters"]), o["missing"]
+    return o["clauses"], set(o["letters"]), o["missing"], o["sounds"]
 
 
 # ---------- Azure ----------
@@ -569,6 +580,29 @@ def segments(a, sr, expected, min_gap_s=0.7):
     return [(max(0, (s - 5) * hop), min(len(a), (e + 12) * hop)) for s, e in segs]
 
 
+def cut_breath(a, sr):
+    """«بَهْ» → «بَ»: keep it up to the last moment the voice is heard (a period of 1/70–1/320 s), with a soft end."""
+    k = sr // 8000
+    x, r = a[::k], sr // k
+    n, hop, last, peak = r * 3 // 100, r // 100, 0, 1
+    rows = []
+    for i in range(0, len(x) - n, hop):
+        f = x[i:i + n]
+        e = sum(v * v for v in f)
+        c = max(sum(f[j] * f[j + d] for j in range(0, n - d, 2)) /
+                ((sum(f[j] ** 2 for j in range(0, n - d, 2)) * sum(f[j + d] ** 2 for j in range(0, n - d, 2))) ** 0.5 + 1)
+                for d in range(r // 320, r // 70)) if e else 0
+        rows.append((e, c)); peak = max(peak, e)
+    for i, (e, c) in enumerate(rows):
+        if e > peak * 0.03 and c > 0.6:
+            last = i
+    end, fade = min(len(a), int((last * 0.01 + 0.03) * sr)), sr // 20
+    out = a[:end]
+    for j in range(min(fade, end)):
+        out[-1 - j] = out[-1 - j] * j // fade
+    return out + array.array("h", [0] * (sr // 20))
+
+
 def encode_mp3(samples, sr, path):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "-",
                     "-af", "afade=t=in:d=0.008", "-c:a", "libmp3lame", "-b:a", "48k", str(path)],
@@ -606,7 +640,7 @@ def generate(lang, keys, spoken, args):
             make(batch[:h]); make(batch[h:])
             return
         for c, (s_, e_) in zip(batch, cuts):
-            encode_mp3(a[s_:e_], sr, out / files[c])
+            encode_mp3(cut_breath(a[s_:e_], sr) if "ه</prosody>،" in spoken(c) else a[s_:e_], sr, out / files[c])
         with lock:
             done[0] += len(batch)
             print(f"  {lang} {done[0]}/{len(todo)}", flush=True)
@@ -647,10 +681,11 @@ def main():
             for s in skipped:
                 print("   ", s)
         lex = json.loads(LEXICON.read_text(encoding="utf-8")) if LEXICON.exists() else {}
-        generate("ar", keys, lambda c: xml_escape(WORD.sub(lambda m: lex.get(DIAC.sub("", m[0]), m[0]), marks.get(c, c))), args)
+        generate("ar", keys, lambda c: letter_sound(marks.get(c, c)) or
+                 xml_escape(WORD.sub(lambda m: lex.get(DIAC.sub("", m[0]), m[0]), marks.get(c, c))), args)
 
     if args.lang != "ar":
-        keys, letters, missing = collect_en()
+        keys, letters, missing, sounds = collect_en()
         dump["en"] = keys
         print(f"en: {len(keys)} clips, {sum(map(len, keys))} characters")
         if missing:
@@ -660,6 +695,8 @@ def main():
         names = re.compile(r"\b(%s)\b" % "|".join(SAY_EN))
 
         def spoken(c):
+            if c in sounds:
+                return f'<prosody rate="-40%"><phoneme alphabet="ipa" ph="{sounds[c]}">{c[:-1]}</phoneme></prosody>.'
             t = names.sub(lambda m: SAY_EN[m[1]], xml_escape(c))
             # the letter A must not be read as the article «a»
             return re.sub(r"\bA\b", '<say-as interpret-as="characters">A</say-as>', t) if c in letters else t

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-version="3d5ceb9ac8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -72,11 +72,18 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .lang-pill{display:flex;gap:.3em;padding:.3em;border-radius:999px;background:rgba(255,255,255,.8);font-weight:800;font-size:clamp(17px,3vmin,30px);line-height:1.5;box-shadow:0 .6vmin 0 rgba(42,34,87,.14);margin-top:1.4vmin}
 .lang-pill button{min-width:5.2em;padding:.1em .8em;border-radius:999px;transition:background .2s,color .2s}
 .lang-pill button.on{background:#6f57ff;color:#fff}
+.sound-on{padding:.35em 1.1em;border-radius:999px;background:#fff;color:#c81e4a;font-weight:800;font-size:clamp(15px,2.6vmin,24px);line-height:1.5;box-shadow:0 .6vmin 0 rgba(42,34,87,.18),0 1.2vmin 2.4vmin rgba(42,34,87,.16)}
 .parent-tip span{background:rgba(255,255,255,.75);padding:.2em .8em;border-radius:999px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- shared chrome ---------- */
 .round-btn{width:clamp(48px,9vmin,76px);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(24px,4.6vmin,40px);line-height:1;box-shadow:0 .8vmin 0 rgba(42,34,87,.22),0 1.4vmin 2.4vmin rgba(42,34,87,.15);transition:transform .1s}
 .round-btn:active{transform:translateY(.5vmin) scale(.95)}
+/* a button that asks before it works («لمسة أخرى للعودة») */
+.round-btn{position:relative}
+.round-btn.ask{z-index:5;background:#ffd23f;animation:ask .8s ease-in-out infinite}
+.round-btn.ask::after{content:attr(data-ask);position:absolute;top:calc(100% + 1.4vmin);inset-inline-start:0;padding:.25em .9em;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;font-size:clamp(17px,3.2vmin,30px);line-height:1.5;white-space:nowrap;box-shadow:0 .8vmin 0 rgba(42,34,87,.2),0 1.6vmin 3vmin rgba(42,34,87,.22)}
+@media (max-height:520px){.splash-inner:has(.sound-on:not([hidden]))+.parent-tip{display:none}}
+@keyframes ask{0%,100%{transform:scale(1.06)}50%{transform:scale(1.22)}}
 .star-pill{display:flex;align-items:center;gap:.25em;height:clamp(48px,9vmin,76px);padding:0 .6em 0 .5em;border-radius:999px;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.22),0 1.4vmin 2.4vmin rgba(42,34,87,.15);font-weight:800;font-size:clamp(22px,4.4vmin,38px);font-variant-numeric:tabular-nums;line-height:1}
 .star-pill .st{font-size:1.05em}
 .star-pill b{min-width:1ch;text-align:center;padding-top:.12em}
@@ -108,6 +115,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tile .emo{position:relative;top:.06em;font-size:min(13vmin,9.5vh,var(--eh,99vh));line-height:1;display:block;filter:drop-shadow(0 .7vmin 0 rgba(0,0,0,.16));animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
 .tile .lbl{position:relative;background:rgba(255,255,255,.94);color:var(--ink);font-weight:800;font-size:clamp(13px,2.5vmin,24px);padding:.12em .8em;border-radius:999px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .tile:active,.tile.press{transform:translateY(.8vmin) scale(.97);box-shadow:0 .2vmin 0 var(--c3),0 1vmin 2vmin rgba(42,34,87,.2)}
+.tile .emo canvas{display:block;width:1.22em;height:1.22em;margin:-.11em}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.1vmin) rotate(-4deg)}}
 
 /* ---------- stage ---------- */
@@ -160,6 +168,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       <h1 class="logo">عالم الصغار</h1>
       <button id="playBtn" class="play-btn" aria-label="ابدأ اللعب" data-en="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></button>
       <div id="langPill" class="lang-pill" dir="ltr" data-raw><button data-l="ar" lang="ar">العربية</button><button data-l="en" lang="en">English</button></div>
+      <button id="soundOn" class="sound-on" hidden>🔇 الصوت مغلق. المسوا هنا لتشغيله</button>
     </div>
     <p class="parent-tip"><span>للأهل: ارفعوا الصوت وأوقفوا الوضع الصامت، وأضيفوا الصفحة إلى الشاشة الرئيسية لتعمل كتطبيق بملء الشاشة.</span></p>
   </section>
@@ -440,7 +449,9 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
     // home-screen app that stays open in the background still picks up newly published clips.
     function loadPack(l = cur()) {
       l.last = Date.now();
-      l.load = fetch(l.base + 'index.json', { cache: 'no-cache' })
+      const stop = window.AbortController ? new AbortController() : null;
+      if (stop) setTimeout(() => stop.abort(), 20000); // a network that never answers: give up, and ask again later
+      l.load = fetch(l.base + 'index.json', { cache: 'no-cache', signal: stop ? stop.signal : undefined })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
           if (j && j.files && (!l.pack || j.v !== l.pack.v)) { l.pack = j; setTimeout(warm, 8000); }
@@ -460,11 +471,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       const flag = 'voiceWarm_' + pack.v;
       if (store.get(flag, false)) return;
       const files = [...new Set(Object.values(pack.files))];
-      let i = 0, active = 0;
+      let i = 0, active = 0, lost = 0;
       const next = () => {
         while (active < 3 && i < files.length && cur().pack === pack) {
           active++;
-          fetch(base + files[i++]).catch(() => {}).finally(() => { active--; i >= files.length && !active ? store.set(flag, true) : next(); });
+          fetch(base + files[i++]).then((r) => { if (!r.ok) lost++; }, () => { lost++; })
+            .finally(() => { active--; i >= files.length && !active ? store.set(flag, !lost) : next(); }); // some did not come: try again the next time
         }
       };
       next();
@@ -488,6 +500,14 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       try { synth && (synth.speaking || synth.pending) && synth.cancel(); } catch (e) {}
     }
 
+    // A clip is normally on the device already. When it still has to come over a weak network, wait a moment and then
+    // let the device voice say this one sentence: a question must be heard. The clip is kept for the next time.
+    const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
+
+    // Is a sentence being said? «work»: its clips are still being fetched, «until»: when the last one ends (Game.quiet).
+    let work = 0, until = 0;
+    const busy = () => (work && work === token) || performance.now() < until || !!(synth && synth.speaking);
+
     async function playClips(files, my, text, opts) {
       const c = Sound.ensure();
       if (!c) return speakDevice(text, opts, my);
@@ -495,7 +515,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       let t = 0;
       for (const load of loads) {
         let buf;
-        try { buf = await load; } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
+        try { buf = await soon(load, 3000); } catch (e) { if (my === token) speakDevice(text, opts, my); return; }
         if (my !== token) return;
         if (Sound.ctx !== c) return; // audio was rebuilt meanwhile (app went to the background)
         try {
@@ -507,12 +527,16 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
           playing.push(src);
           src.onended = () => { playing = playing.filter((x) => x !== src); };
           t += buf.duration + 0.06;
+          until = performance.now() + (t - c.currentTime) * 1000;
         } catch (e) { return; }
       }
+      work = 0;
     }
 
     function speakDevice(text, opts, my) {
+      work = 0;
       if (!synth) return;
+      until = performance.now() + 300; // it starts a moment later
       const { rate = 0.88, pitch = 1.18 } = opts || {};
       try {
         const u = new SpeechSynthesisUtterance(text);
@@ -531,7 +555,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       const { pack, base } = cur();
       const files = pack ? parts.map((c) => pack.files[c]) : [];
       if (pack && parts.length && files.every(Boolean)) return playClips(files.map((f) => base + f), my, text, opts);
-      if (pack && parts.length) refresh(2 * 60 * 1000); // maybe a newer pack has this phrase
+      if (parts.length) refresh(pack ? 2 * 60 * 1000 : 25 * 1000); // no list yet, or maybe a newer one has this phrase
       speakDevice(text, opts, my);
     }
     function say(text, opts = {}) {
@@ -546,15 +570,17 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       if (Sound.muted) return;
       const my = ++token;
       stopAll();
-      if (!cur().pack && cur().load) {
-        // first seconds after opening: give the clip list a moment to arrive instead of using the device voice
-        Promise.race([cur().load, new Promise((r) => setTimeout(r, 1500))]).then(() => { if (my === token) route(parts, text, opts, my); });
+      work = my; until = 0;
+      const left = cur().last + 5000 - Date.now();
+      if (!cur().pack && cur().load && left > 0) {
+        // the first seconds on a new device: wait for the clip list instead of using the device voice
+        Promise.race([cur().load, new Promise((r) => setTimeout(r, left))]).then(() => { if (my === token) route(parts, text, opts, my); });
         return;
       }
       route(parts, text, opts, my);
     }
-    function stop() { token++; stopAll(); }
-    return { say, stop, use, get pack() { return cur().pack; } };
+    function stop() { token++; work = until = 0; stopAll(); }
+    return { say, stop, use, busy, get pack() { return cur().pack; } };
   })();
   App.Voice = Voice;
 
@@ -802,6 +828,44 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
     });
   };
 
+  // ---------- small fingers ----------
+  // A browser sends «click» only for a short, still touch with nothing else on the glass. A child of three keeps the
+  // button pressed, slides a little on it, or rests the other thumb on the screen, and then nothing happens at all.
+  // So the finger itself presses the button: when no click has come shortly after it left the button it started on, the
+  // click is made here, and a late one from the browser is ignored. Works for every <button> and [data-tap].
+  (() => {
+    const down = new Map(), lifted = new Set();
+    const NEAR = 14, REST = 4000; // a little beside the button still counts; a thumb that rested there does not
+    let made = null;
+    const btn = (n) => (n && n.closest ? n.closest('button,[data-tap]') : null);
+    const passive = { capture: true, passive: true };
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.button ? null : btn(e.target);
+      if (b) down.set(e.pointerId, { b, t: performance.now() }); else down.delete(e.pointerId);
+    }, passive);
+    document.addEventListener('pointercancel', (e) => down.delete(e.pointerId), passive);
+    document.addEventListener('pointerup', (e) => {
+      const p = down.get(e.pointerId);
+      down.delete(e.pointerId);
+      if (!p || performance.now() - p.t > REST) return;
+      const r = p.b.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      if (x < r.left - NEAR || x > r.right + NEAR || y < r.top - NEAR || y > r.bottom + NEAR) return;
+      p.id = setTimeout(() => {
+        lifted.delete(p);
+        if (p.b.disabled || !p.b.isConnected || !p.b.getClientRects().length) return;
+        made = { t: performance.now(), x, y };
+        p.b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+      }, 90);
+      lifted.add(p);
+    }, passive);
+    document.addEventListener('click', (e) => {
+      if (!e.isTrusted || !e.detail) return; // made here, or by a keyboard
+      const b = btn(e.target);
+      for (const p of lifted) if (p.b === b) { clearTimeout(p.id); lifted.delete(p); return; }
+      if (made && performance.now() - made.t < 700 && Math.hypot(e.clientX - made.x, e.clientY - made.y) < 40) { made = null; e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
+  })();
+
   // ---------- drag & drop (pointer events, one finger per piece) ----------
   App.draggable = (g, node, opts = {}) => {
     let pid = null, sx = 0, sy = 0, dx = 0, dy = 0, locked = false;
@@ -920,6 +984,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       this.on(window, 'resize', () => { if (id) this.clear(id); id = this.timeout(fn, 200); });
     }
     say(text, o) { if (this.alive) Voice.say(text, o); }
+    // go on when the sentence has been said to its end, after at least min and at most max milliseconds
+    quiet(fn, min, max) {
+      const t0 = performance.now();
+      const look = () => (Voice.busy() && performance.now() - t0 < max ? this.timeout(look, 80) : fn());
+      return this.timeout(look, min);
+    }
     // play a real recording (App.SFX) and call `then` once it has finished; returns its length (0 = none)
     sound(name, then, opts) {
       const d = name ? App.SFX.play(name, opts) : 0;
@@ -954,7 +1024,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       FX.fireworks(o.fireworks != null ? o.fireworks : 3);
       this.say(o.say || text);
       this.timeout(() => App.addStar(innerWidth / 2, innerHeight / 2), 650);
-      this.timeout(() => { ch.hidden = true; if (o.then) o.then(); }, o.ms || 2400);
+      this.quiet(() => { ch.hidden = true; if (o.then) o.then(); }, o.ms || 2400, (o.ms || 2400) + 1800);
     }
     destroy() {
       this.alive = false;
@@ -1071,6 +1141,11 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 موسيقى وحركة = Music*
 أهلا يا بطل! اختر لعبة = Hello, superstar! Pick a game!
 الصوت يعمل = Sound is on!
+لمسة أخرى للعودة = Tap again to go back!
+لمسة أخرى لإيقاف الصوت = Tap again to turn the sound off!
+لمسة أخرى للإنجليزية = Tap again for English!
+لمسة أخرى للعربية = Tap again for Arabic!
+الصوت مغلق. المسوا هنا لتشغيله = #The sound is off. Tap here to turn it on
 للأهل: ارفعوا الصوت وأوقفوا الوضع الصامت، وأضيفوا الصفحة إلى الشاشة الرئيسية لتعمل كتطبيق بملء الشاشة. = #For parents: turn the volume up, switch silent mode off, and add this page to the Home Screen to use it as a full-screen app.
 
 أحمر = red*
@@ -3302,8 +3377,8 @@ dollhouse = Dollhouse
 (() => {
   const LETTERS = [
     ['A', 'apple', '🍎'], ['B', 'ball', '⚽'], ['C', 'cat', '🐱'], ['D', 'dog', '🐶'], ['E', 'elephant', '🐘'], ['F', 'fish', '🐟'],
-    ['G', 'giraffe', '🦒'], ['H', 'horse', '🐴'], ['I', 'ice cream', '🍦'], ['J', 'juice', '🧃'], ['K', 'key', '🔑'], ['L', 'lion', '🦁'],
-    ['M', 'monkey', '🐵'], ['N', 'nose', '👃'], ['O', 'orange', '🍊'], ['P', 'penguin', '🐧'], ['Q', 'queen', '👸'], ['R', 'rabbit', '🐰'],
+    ['G', 'goat', '🐐'], ['H', 'horse', '🐴'], ['I', 'ice cream', '🍦'], ['J', 'juice', '🧃'], ['K', 'key', '🔑'], ['L', 'lion', '🦁'],
+    ['M', 'monkey', '🐵'], ['N', 'nose', '👃'], ['O', 'octopus', '🐙'], ['P', 'penguin', '🐧'], ['Q', 'queen', '👸'], ['R', 'rabbit', '🐰'],
     ['S', 'sun', '☀️'], ['T', 'tiger', '🐯'], ['U', 'umbrella', '☂️'], ['V', 'violin', '🎻'], ['W', 'whale', '🐋'], ['X', 'x-ray', '🩻'],
     ['Y', 'yo-yo', '🪀'], ['Z', 'zebra', '🦓'],
   ].map(([l, w, e]) => [l, l, w, e]);
@@ -3317,39 +3392,51 @@ dollhouse = Dollhouse
     ['G', 'grapes', '🍇'], ['G', 'guitar', '🎸'], ['H', 'house', '🏠'], ['H', 'hat', '🎩'], ['H', 'heart', '❤️'],
     ['K', 'kite', '🪁'], ['K', 'koala', '🐨'], ['K', 'kiwi', '🥝'], ['L', 'lemon', '🍋'], ['L', 'lollipop', '🍭'],
     ['M', 'moon', '🌙'], ['M', 'mouse', '🐭'], ['M', 'milk', '🥛'], ['M', 'mushroom', '🍄'],
-    ['O', 'octopus', '🐙'], ['O', 'owl', '🦉'], ['P', 'pig', '🐷'], ['P', 'panda', '🐼'], ['P', 'pizza', '🍕'], ['P', 'pencil', '✏️'],
+    ['O', 'orange', '🍊'], ['O', 'owl', '🦉'], ['P', 'pig', '🐷'], ['P', 'panda', '🐼'], ['P', 'pizza', '🍕'], ['P', 'pencil', '✏️'],
     ['R', 'rainbow', '🌈'], ['R', 'rocket', '🚀'], ['R', 'robot', '🤖'],
     ['S', 'star', '⭐'], ['S', 'snail', '🐌'], ['S', 'strawberry', '🍓'],
     ['T', 'tree', '🌳'], ['T', 'turtle', '🐢'], ['T', 'train', '🚂'], ['T', 'tomato', '🍅'],
     ['U', 'unicorn', '🦄'], ['V', 'volcano', '🌋'], ['W', 'watermelon', '🍉'], ['W', 'wolf', '🐺'], ['Y', 'yarn', '🧶'],
   ];
+  // the sound of each letter: as it is written (for the device voice) and in phonetic signs (for its clip, tools/voice.py).
+  // «I», «X» and «Z» are said as at the start of «ice cream», «x-ray» and «zebra», which is their own name.
+  const SOUND = {
+    A: ['aa', 'ææ'], B: ['buh', 'bə'], C: ['kuh', 'kə'], D: ['duh', 'də'], E: ['eh', 'ɛ'], F: ['fuh', 'fə'], G: ['guh', 'ɡə'],
+    H: ['huh', 'hə'], I: ['I'], J: ['juh', 'dʒə'], K: ['kuh', 'kə'], L: ['luh', 'lə'], M: ['mmm', 'mmmm'], N: ['nnn', 'nnnn'],
+    O: ['aw', 'ˈɑʔ'], P: ['puh', 'pə'], Q: ['kwuh', 'kwə'], R: ['ruh', 'ɹə'], S: ['suh', 'sʌ'], T: ['tuh', 'tə'], U: ['uh', 'ʌ'],
+    V: ['vuh', 'vʌ'], W: ['wuh', 'wə'], X: ['X'], Y: ['yuh', 'jə'], Z: ['Z'],
+  };
+  const OTHER = ['airplane', 'orange', 'owl', 'unicorn']; // these words start with another sound than the one taught for their letter
   // capitals a small child easily confuses
   const ALIKE = ['BDPR', 'EF', 'CGOQ', 'IJLT', 'MNW', 'UVY', 'KX', 'SZ'].map((s) => [...s]);
   const PAIRS = ['BD', 'EF', 'OQ', 'IL', 'KX', 'SZ'].map((s) => [...s]);
   const TRIPLES = ['BPR', 'CGO', 'MNW', 'UVY'].map((s) => [...s]);
 
   const cap = (w) => w[0].toUpperCase() + w.slice(1);
+  const twice = (l) => `${cap(SOUND[l][0])}! ${cap(SOUND[l][0])}!`; // «Buh! Buh!»
   // everything the letter games say in English
   const say = {
-    color: (L) => `${L[0]} is for ${L[2]}. Color the letter!`,
-    word: (L) => `${L[0]} is for ${L[2]}.`,
-    done: (L) => `${L[0]} is for ${L[2]}!`,
+    snd: (L, w = L[2]) => (OTHER.includes(w) ? '' : `${twice(L[0])} ${cap(w)}!`),
+    color: (L) => `${L[0]} is for ${L[2]}. ${say.snd(L)} Color the letter!`,
+    word: (L) => `${L[0]} is for ${L[2]}. ${say.snd(L)}`,
+    done: (L) => say.snd(L),
     find: (L) => `Where is the letter ${L[0]}?`,
-    yes: (L) => `Yes! ${L[0]} is for ${L[2]}!`,
+    ask: (L) => `${say.find(L)} ${twice(L[0])}`,
+    yes: (L) => `Yes! ${say.snd(L)}`,
     wrong: (L) => `That's the letter ${L[0]}.`,
-    name: (L) => `${L[0]}!`,
+    name: (L) => (SOUND[L[0]][1] ? `${L[0]}! ${twice(L[0])}` : twice(L[0])),
     place: (L) => `Where does the letter ${L[0]} go?`,
     pic: (w) => `${cap(w)}!`,
     first: (w) => `${cap(w)}! What letter does it start with?`,
-    starts: (w, L) => `${cap(w)} starts with ${L[0]}!`,
+    starts: (w, L) => `${cap(w)} starts with ${L[0]}! ${say.snd(L, w)}`.trim(),
   };
   const words = LETTERS.map((L) => [L[0], L[2], L[3]]).concat(EXTRA);
   // the full list, for the voice clips (tools/english.mjs)
   const phrases = () => [
-    ...LETTERS.flatMap((L) => [say.color, say.word, say.done, say.find, say.yes, say.wrong, say.name, say.place].map((f) => f(L))),
+    ...LETTERS.flatMap((L) => [say.color, say.word, say.done, say.ask, say.yes, say.wrong, say.name, say.place].map((f) => f(L))),
     ...words.flatMap(([l, w]) => [say.first(w), say.starts(w, [l])]),
   ];
-  App.ABC = { LETTERS, EXTRA, ALIKE, PAIRS, TRIPLES, cap, say, phrases };
+  App.ABC = { LETTERS, EXTRA, ALIKE, PAIRS, TRIPLES, SOUND, cap, say, phrases };
 })();
 
 /* عالم الصغار — squishy engine (App.Squish).
@@ -6097,7 +6184,7 @@ void main(){
     { k: 'joud', n: 'جود', skin: 'fair', eyes: '#3f8f5a', hair: { color: '#b5482f', fringe: 'bangs' } },
     { k: 'maryam', n: 'مريم', skin: 'deep', eyes: '#5b3a26', hair: { color: '#3a2530', fringe: 'curtain' } },
   ];
-  const make = (C, o = {}) => new Doll({ ...C, ...o, hair: { ...C.hair, ...(o.hair || {}) } });
+  const make = (C, o = {}) => new Doll({ name: C.n, ...C, ...o, hair: { ...C.hair, ...(o.hair || {}) } });
 
   const CHEER = ['أحسنتِ!', 'رائعة!', 'ممتازة!', 'شاطرة!', 'يا سلام!', 'أنتِ بطلة!', 'ما أجمل هذا!'];
   const cheer = () => pick(CHEER);
@@ -6154,15 +6241,7 @@ void main(){
     const b = el('button', 'gl-b ' + cls, '<canvas></canvas>');
     b.setAttribute('aria-label', it.n || it.k || '');
     if (it.style) b.style.cssText = it.style;
-    // a small child holds a button for long, or slides a little on it: the browser then sends no click, so the tap is made here
-    let press = null; const tap = () => { if (press) press.done = true; if (g.alive) onTap(it, b); };
-    g.on(b, 'pointerdown', () => { press = { done: false }; });
-    g.on(b, 'pointercancel', () => { press = null; });
-    g.on(b, 'pointerup', (e) => {
-      const q = press, r = b.getBoundingClientRect(), m = 14; if (!q || e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) return;
-      g.timeout(() => { if (press === q && !q.done) tap(); }, 90);
-    });
-    g.on(b, 'click', (e) => { if (press && press.done && e.isTrusted && e.detail) return; tap(); });
+    g.on(b, 'click', () => { if (g.alive) onTap(it, b); });
     b.redraw = (size) => paintIcon(b.firstChild, size || b.offsetWidth, it.draw);
     return b;
   }
@@ -6768,6 +6847,7 @@ void main(){
 @keyframes an-dance{0%,100%{transform:translateY(0) rotate(0) scale(1)}25%{transform:translateY(-12%) rotate(-12deg) scale(1.15)}50%{transform:translateY(0) rotate(0) scale(1.05)}75%{transform:translateY(-12%) rotate(12deg) scale(1.15)}}
 `);
 
+  // x: its own recording (App.SFX). An animal without one only gets its name: the tiger and the bear must not borrow the lion's roar.
   const ANIMALS = [
     { e: '🐱', n: 'القطة', x: 'cat', f: 1, s: 'مياو مياو' },
     { e: '🐶', n: 'الكلب', x: 'dog', s: 'هاو هاو' },
@@ -6782,14 +6862,14 @@ void main(){
     { e: '🐵', n: 'القرد', x: 'monkey', s: 'أو أو آ آ' },
     { e: '🐝', n: 'النحلة', x: 'bee', f: 1, s: 'بززززز' },
     { e: '🦉', n: 'البومة', x: 'owl', f: 1, s: 'هوو هوو' },
-    { e: '🐯', n: 'النمر', x: 'lion', s: 'غرررر' },
+    { e: '🐯', n: 'النمر' },
     { e: '🐰', n: 'الأرنب' },
     { e: '🦒', n: 'الزرافة', f: 1 },
     { e: '🐧', n: 'البطريق' },
     { e: '🐢', n: 'السلحفاة', f: 1 },
     { e: '🐟', n: 'السمكة', f: 1, s: 'بلب بلب' },
     { e: '🐪', n: 'الجمل' },
-    { e: '🐻', n: 'الدب', x: 'lion', s: 'غرر' },
+    { e: '🐻', n: 'الدب' },
     { e: '🦓', n: 'الحمار الوحشي' },
     { e: '🐊', n: 'التمساح' },
     { e: '🦋', n: 'الفراشة', f: 1 },
@@ -7491,6 +7571,8 @@ void main(){
     ['ق', 'قاف', 'قطة', '🐱'], ['ك', 'كاف', 'كرة', '⚽'], ['ل', 'لام', 'ليمون', '🍋'], ['م', 'ميم', 'موز', '🍌'],
     ['ن', 'نون', 'نحلة', '🐝'], ['ه', 'هاء', 'هدية', '🎁'], ['و', 'واو', 'وردة', '🌹'], ['ي', 'ياء', 'يد', '✋'],
   ];
+  // the sound of a letter, twice, as in the nursery: «بَ، بَ، بطة» (its name is said once, before that)
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`;
   const FONT = '"Baloo Bhaijaan 2","Geeza Pro","Arial",sans-serif';
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
   const CHEV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -7601,7 +7683,7 @@ void main(){
 
       function intro() {
         const L = cur();
-        g.say(en ? ABC.color(L) : `حرف ${L[1]}. ${L[1]}، ${L[2]}. لوّن الحرف!`);
+        g.say(en ? ABC.color(L) : `حرف ${L[1]}. ${snd(L)} ${L[2]}. لوّن الحرف!`);
       }
 
       function local(e) {
@@ -7684,7 +7766,7 @@ void main(){
         const r = box.getBoundingClientRect();
         for (let i = 0; i < 4; i++) g.timeout(() => FX.burst(r.left + gx + rand(-fs * 0.3, fs * 0.3), r.top + gy - fs * rand(0.2, 0.6), { count: 20 }), i * 120);
         chip.classList.add('big');
-        g.timeout(() => g.celebrate({ emoji: L[3], text: en ? App.ABC.cap(L[2]) : L[2], say: `${en ? ABC.done(L) : `${L[1]}، ${L[2]}!`} ${g.cheer()}`, then: () => go(1) }), 900);
+        g.timeout(() => g.celebrate({ emoji: L[3], text: en ? App.ABC.cap(L[2]) : L[2], say: `${en ? ABC.done(L) : `${snd(L)} ${L[2]}!`} ${g.cheer()}`, then: () => go(1) }), 900);
       }
 
       function go(d) {
@@ -7701,7 +7783,7 @@ void main(){
         const L = cur();
         Sound.tap();
         App.anim(chip.querySelector('.e'), 'shake', 500);
-        g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
+        g.say(en ? ABC.word(L) : `${snd(L)} ${L[2]}`);
       });
       prev.addEventListener('click', () => go(-1));
       next.addEventListener('click', () => go(1));
@@ -8146,6 +8228,7 @@ void main(){
       g.root.append(el('div', 'fd-table'));
       const stage = el('div', 'fd-stage');
       const animal = el('div', 'fd-animal', '<div class="fd-plate"></div><span class="a"></span><div class="fd-think"><span>؟</span></div>');
+      animal.dataset.tap = '';
       stage.append(animal);
       const tray = el('div', 'fd-foods');
       g.root.append(stage, tray);
@@ -13058,6 +13141,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
   // letters a small child easily confuses
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
 
   const COLS = [
     { c: '#ff4d6d', k: '#c2183c' }, { c: '#3b8cff', k: '#1550c0' }, { c: '#ffb81f', k: '#d07f00' },
@@ -13105,7 +13189,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       g.root.append(night, field, q);
 
-      const ask = () => { if (target) g.say(question(target)); };
+      const ask = () => { if (target) g.say(en ? ABC.ask(target) : `أين حرف ${al(target)}؟ ${snd(target)}`); };
 
       function layout() {
         const W = field.clientWidth, H = field.clientHeight, n = items.length;
@@ -13209,10 +13293,10 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
           reveal.querySelector('.re').textContent = it.L[3];
           reveal.querySelector('.rw').textContent = en ? App.ABC.cap(it.L[2]) : it.L[2];
           g.timeout(() => reveal.classList.add('show'), 200);
-          g.say(en ? ABC.yes(it.L) : `نعم! ${it.L[1]}، ${it.L[2]}!`);
+          g.say(en ? ABC.yes(it.L) : `نعم! ${snd(it.L)} ${it.L[2]}!`);
           g.progress(streak, SET);
           const T = it.L;
-          g.timeout(() => {
+          g.quiet(() => {
             reveal.classList.remove('show');
             if (streak >= SET) {
               streak = 0; setNo++;
@@ -13220,7 +13304,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
             } else {
               next();
             }
-          }, 2700);
+          }, 2400, 4000);
         } else {
           wrong++;
           App.anim(it.b, 'shake', 550);
@@ -13309,6 +13393,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
   ];
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
 
   // colour the first letter but keep the Arabic letters joined (ZWJ on both sides of the split)
   const NOLEFT = 'اأإآدذرزوؤةى';
@@ -13455,17 +13540,17 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
             const pp = App.center(picE.getBoundingClientRect());
             FX.floatUp(pp.x, pp.y, ['✨', '⭐', '💖'], 3);
           }, 650);
-          g.say(en ? ABC.starts(cur.w, cur.L) : `${cur.w} تبدأ بحرف ${al(cur.L)}!`);
+          g.say(en ? ABC.starts(cur.w, cur.L) : `${cur.w} تبدأ بحرف ${al(cur.L)}! ${snd(cur.L)} ${cur.w}`);
           g.progress(streak, SET);
           const W0 = cur;
-          g.timeout(() => {
+          g.quiet(() => {
             if (streak >= SET) {
               streak = 0;
               g.celebrate({ emoji: W0.e, then: () => { g.progress(0, SET); next(); } });
             } else {
               next();
             }
-          }, 3300);
+          }, 3000, 5600);
         } else {
           wrong++;
           App.anim(t.b, 'shake', 550);
@@ -14785,6 +14870,7 @@ ${arm('l')}${arm('r')}
   const AR_PAIRS = [['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق']];
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
   const PAINT = ['#e63950', '#2f7de1', '#1f9a45', '#8a4fd8', '#e8730c', '#d6338a'];
 
   // 2 distinct → 3 distinct → a look-alike pair → ب ت ث / ج ح خ → 4 letters with look-alikes
@@ -14864,7 +14950,7 @@ ${arm('l')}${arm('r')}
             s.classList.remove('wig');
             void s.offsetWidth;
             s.classList.add('wig');
-            g.say(en ? ABC.name(o.L) : o.L[1]);
+            g.say(en ? ABC.name(o.L) : `${o.L[1]}، ${snd(o.L)}`);
           });
           return o;
         });
@@ -14877,7 +14963,7 @@ ${arm('l')}${arm('r')}
           App.popIn(b.firstChild, 300 + i * 120);
           const item = { L, b, c: paint[i % paint.length], done: false, miss: 0 };
           App.draggable(g, b, {
-            onStart: () => { poke(); b.classList.remove('hint'); g.say(en ? ABC.name(L) : L[1]); },
+            onStart: () => { poke(); b.classList.remove('hint'); g.say(en ? ABC.name(L) : `${L[1]}، ${snd(L)}`); },
             onDrop: (pt, st) => drop(item, pt, st),
           });
           // a placed block still says its name when tapped
@@ -14887,7 +14973,7 @@ ${arm('l')}${arm('r')}
             void b.offsetWidth;
             b.classList.add('placed');
             Sound.tap();
-            g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
+            g.say(en ? ABC.word(L) : `${snd(L)} ${L[2]}`);
           });
           return item;
         });
@@ -14915,12 +15001,13 @@ ${arm('l')}${arm('r')}
           placed++;
           lastL = item.L;
           g.progress(placed, n);
-          g.say(`${item.L[1]}! ${g.cheer()}`);
-          if (placed === n) {
+          const last = placed === n; // the celebration brings its own praise
+          g.say(`${en ? ABC.done(item.L) : `${snd(item.L)} ${item.L[2]}!`} ${last ? '' : g.cheer()}`);
+          if (last) {
             busy = true;
             rounds++;
             const L = lastL;
-            g.timeout(() => g.celebrate({ emoji: L[3], then: round }), 1300);
+            g.quiet(() => g.celebrate({ emoji: L[3], then: round }), 1300, 3200);
           }
           return true;
         }
@@ -15132,8 +15219,8 @@ ${arm('l')}${arm('r')}
   };
 
   // ---------- animal voices: real recordings where we have one, otherwise synthesised ----------
-  const REAL = { bird: 'bird', bee: 'bee', dog: 'dog', monkey: 'monkey', bear: 'lion', cow: 'cow' };
-  const cry = (c) => (REAL[c] && App.SFX.play(REAL[c], { vol: c === 'bear' ? 0.7 : 1 })) || (CRY[c] && CRY[c](), 0);
+  const REAL = { bird: 'bird', bee: 'bee', dog: 'dog', monkey: 'monkey', cow: 'cow' };
+  const cry = (c) => (REAL[c] && App.SFX.play(REAL[c])) || (CRY[c] && CRY[c](), 0);
   const CRY = {
     bird() { for (let i = 0; i < 3; i++) Sound.tone({ freq: 2300, slide: 3400, dur: 0.09, vol: 0.12, delay: i * 0.12 }); },
     bee() { Sound.tone({ freq: 210, type: 'sawtooth', dur: 0.6, vol: 0.045, slide: 250 }); Sound.tone({ freq: 217, type: 'sawtooth', dur: 0.6, vol: 0.035, slide: 240 }); },
@@ -21510,6 +21597,7 @@ ${arm('l')}${arm('r')}
 
       const cv = el('canvas', 'sl-cv');
       const tag = el('div', 'sl-tag', '<i></i><span></span>');
+      tag.dataset.tap = '';
       const bar = el('div', 'sl-bar');
       g.root.append(cv, tag, bar);
       const ctx = cv.getContext('2d');
@@ -25303,7 +25391,7 @@ ${arm('l')}${arm('r')}
       const T = G.tray(g, CATS.map((t) => ({ ...t, draw: (c) => icon(t.k)(c) })), openCat);
       const Sh = G.shelf(g);
       const go = G.button(g, { k: 'show', n: 'العرض', draw: (c) => G.TOOL.show(c) }, show, 'gl-cam');
-      const tip = el('div', 'gl-tip', '<canvas></canvas><span></span>');
+      const tip = el('div', 'gl-tip', '<canvas></canvas><span></span>'); tip.dataset.tap = '';
       g.on(tip, 'click', () => { if (!busy) { Sound.tap(); intro(); poke(); } });
       g.root.append(go, tip);
 
@@ -28750,7 +28838,13 @@ ${arm('l')}${arm('r')}
   App.register({
     id: 'mermaid',
     name: 'حورية البحر',
-    emoji: '🧜‍♀️',
+    emoji: '🐚',
+    // the mermaid of this game, in her blouse, instead of the emoji in a swimsuit
+    pic(c) {
+      const T = TAILS[0], d = G.make(G.CAST[3], { hair: { style: 'down' } }); d.s = 1; d.x = 0; d.y = 0; d.wear.dress = TOP(T); d.mood('happy'); d.setPose('wave');
+      for (let i = 0; i < 60; i++) d.update(1 / 60);
+      c.save(); c.scale(0.159, 0.159); c.translate(-112, -186); d.draw(c, { legs: false, shadow: false, under: (q) => tail(q, { T, ph: 0.9, sp: 0.25, bend: 1.5, t: 0.4 }) }); c.restore();
+    },
     colors: ['#c4f7ff', '#4ac6e6', '#2277bd'],
     bg: '#8fe6f5',
     cat: 'girls',
@@ -29699,7 +29793,7 @@ ${arm('l')}${arm('r')}
       const wake = (d) => { const o = st[d.rm]; if (d.rm === 'kitchen') { o.stack = 0; o.honey = 0; } d.mood('happy'); };
       function up(p, S0, cancel) {
         poke(); if (cu) { if (!busy && phase === 'work') ACTS[cu].up(p, toL(p.x, p.y)); return; }
-        const d = p.d; if (d) { if (d.drag) { d.drag = 0; dropped(d); } else if (!cancel && !busy) { d.twirl(1, Math.random() < 0.5 ? 1 : -1); d.mood('laugh', 1.2); d.jump(420); Sound.pop(); hearts(d.x, d.y - 40 * d.s, 4, 0.8); if (d.rm === 'bed' && !d.slot) aside(d); g.say(W && W.d === d ? ROOMS[W.k].ask : d.name + '!'); } return; }
+        const d = p.d; if (d) { if (d.drag) { d.drag = 0; dropped(d); } else if (!cancel && !busy) { d.twirl(1, Math.random() < 0.5 ? 1 : -1); d.mood('laugh', 1.2); d.jump(420); Sound.pop(); hearts(d.x, d.y - 40 * d.s, 4, 0.8); if (d.rm === 'bed' && !d.slot) aside(d); g.say(W && W.d === d ? ROOMS[W.k].ask : d.name); } return; }
         if (!p.tap || cancel || busy || phase !== 'play') return; const k = roomAt(p.x, p.y); if (!k) { Sound.tap(); return; } if (W && k === W.k && !W.d.drag) { move2(W.d, k); return granted(); }
         const r = R[k], x = (p.x - r.ox) / r.u, y = (p.y - r.oy) / r.u, h = ROOMS[k].tap.map((a) => [Math.hypot(x - a[0], y - a[1]) - a[2], a]).filter((a) => a[0] < 14).sort((a, b) => a[0] - b[0])[0]; if (h) { h[1][4](st[k]); g.say(h[1][3]); G.sparks(puffs, p.x, p.y, 6, S.u0, 150); } else { Sound.tap(); g.say(ROOMS[k].n); }
       }
@@ -29794,6 +29888,21 @@ ${arm('l')}${arm('r')}
   });
   const nameTabs = () => tabs.forEach(({ c, b }) => { b.lastChild.textContent = catName(c); b.setAttribute('aria-label', catName(c)); });
 
+  // the picture on a tile: an emoji, or the game's own drawing (g.pic, around 0,0 in a square of 100)
+  const pics = new Map();
+  function picture(g) {
+    if (!g.pic) return g.emoji;
+    if (!pics.has(g.id)) {
+      const cv = document.createElement('canvas'), c = cv.getContext('2d');
+      cv.width = cv.height = 400;
+      c.setTransform(4, 0, 0, 4, 200, 200);
+      g.pic(c);
+      pics.set(g.id, cv);
+    }
+    return pics.get(g.id);
+  }
+
+  let opening = false;
   function layoutGrid() {
     const n = grid.children.length;
     const W = grid.clientWidth, H = grid.clientHeight;
@@ -29827,11 +29936,14 @@ ${arm('l')}${arm('r')}
       const b = el('button', 'tile');
       b.style.cssText = `--c1:${g.colors[0]};--c2:${g.colors[1]};--c3:${g.colors[2]};--i:${i}`;
       b.setAttribute('aria-label', gameName(g));
-      b.innerHTML = `<span class="emo">${g.emoji}</span><span class="lbl">${gameName(g)}</span>`;
+      b.innerHTML = `<span class="emo"></span><span class="lbl">${gameName(g)}</span>`;
+      b.firstChild.append(picture(g));
       b.addEventListener('click', () => {
+        if (opening) return; // two fingers on two games: the first one wins
+        opening = true;
         Sound.tap();
         b.classList.add('press');
-        setTimeout(() => { b.classList.remove('press'); App.open(g); }, 180);
+        setTimeout(() => { opening = false; b.classList.remove('press'); App.open(g); }, 180);
       });
       grid.appendChild(b);
       if (animate) App.popIn(b, i * 45);
@@ -29843,7 +29955,36 @@ ${arm('l')}${arm('r')}
   nameTabs();
   showCat(cat, false);
   const goHome = App.home;
-  App.home = () => { goHome(); layoutGrid(); };
+  App.home = () => {
+    if (App.stale) { // a newer version is ready on the device: this is the quiet moment to change to it
+      try { sessionStorage.setItem('kw_menu', '1'); } catch (e) {}
+      location.reload();
+      return;
+    }
+    goHome();
+    layoutGrid();
+  };
+
+  // Buttons that must not work by accident. One touch on the house used to close the game, and one on the loudspeaker
+  // to silence the app for good. The first touch now only asks («لمسة أخرى للعودة»), the second one does it.
+  let asking = null; // one question at a time
+  function askFirst(btn, question, act) {
+    let at = 0, timer = 0;
+    const calm = () => { at = 0; clearTimeout(timer); btn.classList.remove('ask'); if (asking === calm) asking = null; };
+    btn.addEventListener('click', () => {
+      const text = question(), now = performance.now();
+      if (at && now - at < 350) return; // still the same touch
+      if (at || !text) { calm(); act(); return; }
+      if (asking) asking();
+      asking = calm;
+      at = now;
+      Sound.tap();
+      Voice.say(text);
+      btn.dataset.ask = App.lang === 'en' ? App.EN.show('*', text) : text;
+      btn.classList.add('ask');
+      timer = setTimeout(calm, 5000);
+    });
+  }
 
   // Arabic or English: a pill with both on the splash, and one button in the menu that switches to the other
   const langBtn = $('#langBtn'), langPill = $('#langPill');
@@ -29861,7 +30002,7 @@ ${arm('l')}${arm('r')}
     Voice.say('هيا نلعب بالعربية!');
   }
   renderLang();
-  langBtn.addEventListener('click', () => { Sound.tap(); setLang(App.lang === 'en' ? 'ar' : 'en'); });
+  askFirst(langBtn, () => (App.lang === 'en' ? 'لمسة أخرى للعربية' : 'لمسة أخرى للإنجليزية'), () => { Sound.tap(); setLang(App.lang === 'en' ? 'ar' : 'en'); });
   [...langPill.children].forEach((b) => b.addEventListener('click', () => { Sound.unlock(); Sound.tap(); setLang(b.dataset.l); }));
 
   // splash → menu
@@ -29879,18 +30020,32 @@ ${arm('l')}${arm('r')}
     FX.confetti(90);
   }
   $('#playBtn').addEventListener('click', start);
+  // back in the menu after changing to a newer version: no first screen again
+  try {
+    if (sessionStorage.getItem('kw_menu')) {
+      sessionStorage.removeItem('kw_menu');
+      started = true;
+      $('#splash').hidden = true;
+      $('#home').hidden = false;
+      layoutGrid();
+      document.addEventListener('touchend', () => App.SFX.preload(), { once: true });
+    }
+  } catch (e) {}
 
-  $('#homeBtn').addEventListener('click', () => { Sound.tap(); App.home(); });
+  askFirst($('#homeBtn'), () => 'لمسة أخرى للعودة', () => { Sound.tap(); App.home(); });
 
-  const sb = $('#soundBtn');
-  const renderSound = () => { sb.textContent = Sound.muted ? '🔇' : '🔊'; };
+  // the sound: off takes two touches, on takes one, and when it is off the first screen says so
+  const sb = $('#soundBtn'), soundOn = $('#soundOn');
+  const renderSound = () => { sb.textContent = Sound.muted ? '🔇' : '🔊'; soundOn.hidden = !Sound.muted; };
   renderSound();
-  sb.addEventListener('click', () => {
-    Sound.setMuted(!Sound.muted);
-    if (Sound.muted) Voice.stop();
+  function setMuted(m) {
+    Sound.setMuted(m);
+    if (m) Voice.stop();
     else { Sound.tap(); Voice.say('الصوت يعمل'); }
     renderSound();
-  });
+  }
+  askFirst(sb, () => (Sound.muted ? '' : 'لمسة أخرى لإيقاف الصوت'), () => setMuted(!Sound.muted));
+  soundOn.addEventListener('click', () => { Sound.unlock(); setMuted(false); });
 
   // tapping the sky on the menu makes a little burst
   $('#home').addEventListener('pointerdown', (e) => {
@@ -29913,15 +30068,35 @@ ${arm('l')}${arm('r')}
   });
   addEventListener('pagehide', away);
 
+  // The copy on the device (src/sw.js) opens the app at once and looks for a newer version in the background. When one
+  // has arrived it is shown right away on the first screen, in a still moment of the menu, or at the next return from a game.
+  App.install = () => {
+    const sw = navigator.serviceWorker, mine = document.documentElement.dataset.version;
+    if (!sw || !mine) return;
+    let reg = null, asked = Date.now(), touched = 0;
+    sw.addEventListener('message', (e) => {
+      const v = e.data && e.data.version;
+      if (!v || v === mine || App.stale) return;
+      if (!started) { location.reload(); return; }
+      App.stale = true;
+      setInterval(() => { if (!App.current && !document.hidden && !Voice.busy() && performance.now() - touched > 4000) App.home(); }, 1000);
+    });
+    addEventListener('pointerdown', () => { touched = performance.now(); }, true);
+    sw.register('sw.js').then((r) => { reg = r; }).catch(() => {});
+    // the app often stays open in the background for days instead of being opened again: ask when it comes back, too
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !reg || Date.now() - asked < 3e5) return;
+      asked = Date.now();
+      reg.update().catch(() => {});
+    });
+    try { navigator.storage.persist().catch(() => {}); } catch (e) {} // ask the device not to clear the games when space runs low
+  };
+
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   if (standalone) $('.parent-tip').hidden = true;
 })();
 
 </script>
-<script>
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) {
-  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-}
-</script>
+<script>if (location.protocol === 'https:' && window.top === window.self) App.install();</script>
 </body>
 </html>

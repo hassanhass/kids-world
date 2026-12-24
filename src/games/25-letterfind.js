@@ -55,6 +55,7 @@
   // letters a small child easily confuses
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
 
   const COLS = [
     { c: '#ff4d6d', k: '#c2183c' }, { c: '#3b8cff', k: '#1550c0' }, { c: '#ffb81f', k: '#d07f00' },
@@ -102,7 +103,7 @@
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       g.root.append(night, field, q);
 
-      const ask = () => { if (target) g.say(question(target)); };
+      const ask = () => { if (target) g.say(en ? ABC.ask(target) : `أين حرف ${al(target)}؟ ${snd(target)}`); };
 
       function layout() {
         const W = field.clientWidth, H = field.clientHeight, n = items.length;
@@ -206,10 +207,10 @@
           reveal.querySelector('.re').textContent = it.L[3];
           reveal.querySelector('.rw').textContent = en ? App.ABC.cap(it.L[2]) : it.L[2];
           g.timeout(() => reveal.classList.add('show'), 200);
-          g.say(en ? ABC.yes(it.L) : `نعم! ${it.L[1]}، ${it.L[2]}!`);
+          g.say(en ? ABC.yes(it.L) : `نعم! ${snd(it.L)} ${it.L[2]}!`);
           g.progress(streak, SET);
           const T = it.L;
-          g.timeout(() => {
+          g.quiet(() => {
             reveal.classList.remove('show');
             if (streak >= SET) {
               streak = 0; setNo++;
@@ -217,7 +218,7 @@
             } else {
               next();
             }
-          }, 2700);
+          }, 2400, 4000);
         } else {
           wrong++;
           App.anim(it.b, 'shake', 550);

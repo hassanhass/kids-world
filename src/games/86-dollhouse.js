@@ -340,7 +340,7 @@
       const wake = (d) => { const o = st[d.rm]; if (d.rm === 'kitchen') { o.stack = 0; o.honey = 0; } d.mood('happy'); };
       function up(p, S0, cancel) {
         poke(); if (cu) { if (!busy && phase === 'work') ACTS[cu].up(p, toL(p.x, p.y)); return; }
-        const d = p.d; if (d) { if (d.drag) { d.drag = 0; dropped(d); } else if (!cancel && !busy) { d.twirl(1, Math.random() < 0.5 ? 1 : -1); d.mood('laugh', 1.2); d.jump(420); Sound.pop(); hearts(d.x, d.y - 40 * d.s, 4, 0.8); if (d.rm === 'bed' && !d.slot) aside(d); g.say(W && W.d === d ? ROOMS[W.k].ask : d.name + '!'); } return; }
+        const d = p.d; if (d) { if (d.drag) { d.drag = 0; dropped(d); } else if (!cancel && !busy) { d.twirl(1, Math.random() < 0.5 ? 1 : -1); d.mood('laugh', 1.2); d.jump(420); Sound.pop(); hearts(d.x, d.y - 40 * d.s, 4, 0.8); if (d.rm === 'bed' && !d.slot) aside(d); g.say(W && W.d === d ? ROOMS[W.k].ask : d.name); } return; }
         if (!p.tap || cancel || busy || phase !== 'play') return; const k = roomAt(p.x, p.y); if (!k) { Sound.tap(); return; } if (W && k === W.k && !W.d.drag) { move2(W.d, k); return granted(); }
         const r = R[k], x = (p.x - r.ox) / r.u, y = (p.y - r.oy) / r.u, h = ROOMS[k].tap.map((a) => [Math.hypot(x - a[0], y - a[1]) - a[2], a]).filter((a) => a[0] < 14).sort((a, b) => a[0] - b[0])[0]; if (h) { h[1][4](st[k]); g.say(h[1][3]); G.sparks(puffs, p.x, p.y, 6, S.u0, 150); } else { Sound.tap(); g.say(ROOMS[k].n); }
       }

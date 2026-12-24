@@ -102,7 +102,13 @@
   App.register({
     id: 'mermaid',
     name: 'حورية البحر',
-    emoji: '🧜‍♀️',
+    emoji: '🐚',
+    // the mermaid of this game, in her blouse, instead of the emoji in a swimsuit
+    pic(c) {
+      const T = TAILS[0], d = G.make(G.CAST[3], { hair: { style: 'down' } }); d.s = 1; d.x = 0; d.y = 0; d.wear.dress = TOP(T); d.mood('happy'); d.setPose('wave');
+      for (let i = 0; i < 60; i++) d.update(1 / 60);
+      c.save(); c.scale(0.159, 0.159); c.translate(-112, -186); d.draw(c, { legs: false, shadow: false, under: (q) => tail(q, { T, ph: 0.9, sp: 0.25, bend: 1.5, t: 0.4 }) }); c.restore();
+    },
     colors: ['#c4f7ff', '#4ac6e6', '#2277bd'],
     bg: '#8fe6f5',
     cat: 'girls',

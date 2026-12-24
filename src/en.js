@@ -73,6 +73,11 @@
 موسيقى وحركة = Music*
 أهلا يا بطل! اختر لعبة = Hello, superstar! Pick a game!
 الصوت يعمل = Sound is on!
+لمسة أخرى للعودة = Tap again to go back!
+لمسة أخرى لإيقاف الصوت = Tap again to turn the sound off!
+لمسة أخرى للإنجليزية = Tap again for English!
+لمسة أخرى للعربية = Tap again for Arabic!
+الصوت مغلق. المسوا هنا لتشغيله = #The sound is off. Tap here to turn it on
 للأهل: ارفعوا الصوت وأوقفوا الوضع الصامت، وأضيفوا الصفحة إلى الشاشة الرئيسية لتعمل كتطبيق بملء الشاشة. = #For parents: turn the volume up, switch silent mode off, and add this page to the Home Screen to use it as a full-screen app.
 
 أحمر = red*

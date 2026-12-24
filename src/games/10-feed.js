@@ -57,6 +57,7 @@
       g.root.append(el('div', 'fd-table'));
       const stage = el('div', 'fd-stage');
       const animal = el('div', 'fd-animal', '<div class="fd-plate"></div><span class="a"></span><div class="fd-think"><span>؟</span></div>');
+      animal.dataset.tap = '';
       stage.append(animal);
       const tray = el('div', 'fd-foods');
       g.root.append(stage, tray);

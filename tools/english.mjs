@@ -1,7 +1,8 @@
 // The English side of the voice clips: runs src/en.js and src/abc.js (the same code as in the app) over the
 // Arabic texts of every game.
 //   stdin:  {"texts": {"game id or *": ["Arabic text", …]}}
-//   stdout: {"clauses": [English clips], "letters": [clips that name a single letter], "missing": [untranslated]}
+//   stdout: {"clauses": [English clips], "letters": [clips that name a single letter], "sounds": {clip: phonetic signs},
+//            "missing": [untranslated]}
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -33,4 +34,5 @@ for (const [id, list] of Object.entries(texts)) {
 }
 const letters = new Set(ABC.phrases().flatMap((t) => EN.split(t)));
 letters.forEach((c) => clips.add(c));
-process.stdout.write(JSON.stringify({ clauses: [...clips].sort(), letters: [...letters].filter((c) => /(^|\s)[A-Z]([\s!?.]|$)/.test(c)).sort(), missing: [...missing].sort() }));
+const sounds = Object.fromEntries(Object.values(ABC.SOUND).filter((s) => s[1]).map(([s, ipa]) => [ABC.cap(s) + '!', ipa]));
+process.stdout.write(JSON.stringify({ sounds, clauses: [...clips].sort(), letters: [...letters].filter((c) => /(^|\s)[A-Z]([\s!?.]|$)/.test(c)).sort(), missing: [...missing].sort() }));

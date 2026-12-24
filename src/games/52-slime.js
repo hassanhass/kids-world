@@ -56,6 +56,7 @@
 
       const cv = el('canvas', 'sl-cv');
       const tag = el('div', 'sl-tag', '<i></i><span></span>');
+      tag.dataset.tap = '';
       const bar = el('div', 'sl-bar');
       g.root.append(cv, tag, bar);
       const ctx = cv.getContext('2d');

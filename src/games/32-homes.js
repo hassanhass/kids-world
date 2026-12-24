@@ -161,8 +161,8 @@
   };
 
   // ---------- animal voices: real recordings where we have one, otherwise synthesised ----------
-  const REAL = { bird: 'bird', bee: 'bee', dog: 'dog', monkey: 'monkey', bear: 'lion', cow: 'cow' };
-  const cry = (c) => (REAL[c] && App.SFX.play(REAL[c], { vol: c === 'bear' ? 0.7 : 1 })) || (CRY[c] && CRY[c](), 0);
+  const REAL = { bird: 'bird', bee: 'bee', dog: 'dog', monkey: 'monkey', cow: 'cow' };
+  const cry = (c) => (REAL[c] && App.SFX.play(REAL[c])) || (CRY[c] && CRY[c](), 0);
   const CRY = {
     bird() { for (let i = 0; i < 3; i++) Sound.tone({ freq: 2300, slide: 3400, dur: 0.09, vol: 0.12, delay: i * 0.12 }); },
     bee() { Sound.tone({ freq: 210, type: 'sawtooth', dur: 0.6, vol: 0.045, slide: 250 }); Sound.tone({ freq: 217, type: 'sawtooth', dur: 0.6, vol: 0.035, slide: 240 }); },

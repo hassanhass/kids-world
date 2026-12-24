@@ -37,6 +37,7 @@
   const AR_PAIRS = [['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق']];
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
   const PAINT = ['#e63950', '#2f7de1', '#1f9a45', '#8a4fd8', '#e8730c', '#d6338a'];
 
   // 2 distinct → 3 distinct → a look-alike pair → ب ت ث / ج ح خ → 4 letters with look-alikes
@@ -116,7 +117,7 @@
             s.classList.remove('wig');
             void s.offsetWidth;
             s.classList.add('wig');
-            g.say(en ? ABC.name(o.L) : o.L[1]);
+            g.say(en ? ABC.name(o.L) : `${o.L[1]}، ${snd(o.L)}`);
           });
           return o;
         });
@@ -129,7 +130,7 @@
           App.popIn(b.firstChild, 300 + i * 120);
           const item = { L, b, c: paint[i % paint.length], done: false, miss: 0 };
           App.draggable(g, b, {
-            onStart: () => { poke(); b.classList.remove('hint'); g.say(en ? ABC.name(L) : L[1]); },
+            onStart: () => { poke(); b.classList.remove('hint'); g.say(en ? ABC.name(L) : `${L[1]}، ${snd(L)}`); },
             onDrop: (pt, st) => drop(item, pt, st),
           });
           // a placed block still says its name when tapped
@@ -139,7 +140,7 @@
             void b.offsetWidth;
             b.classList.add('placed');
             Sound.tap();
-            g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
+            g.say(en ? ABC.word(L) : `${snd(L)} ${L[2]}`);
           });
           return item;
         });
@@ -167,12 +168,13 @@
           placed++;
           lastL = item.L;
           g.progress(placed, n);
-          g.say(`${item.L[1]}! ${g.cheer()}`);
-          if (placed === n) {
+          const last = placed === n; // the celebration brings its own praise
+          g.say(`${en ? ABC.done(item.L) : `${snd(item.L)} ${item.L[2]}!`} ${last ? '' : g.cheer()}`);
+          if (last) {
             busy = true;
             rounds++;
             const L = lastL;
-            g.timeout(() => g.celebrate({ emoji: L[3], then: round }), 1300);
+            g.quiet(() => g.celebrate({ emoji: L[3], then: round }), 1300, 3200);
           }
           return true;
         }

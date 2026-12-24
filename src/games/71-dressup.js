@@ -103,7 +103,7 @@
       const T = G.tray(g, CATS.map((t) => ({ ...t, draw: (c) => icon(t.k)(c) })), openCat);
       const Sh = G.shelf(g);
       const go = G.button(g, { k: 'show', n: 'العرض', draw: (c) => G.TOOL.show(c) }, show, 'gl-cam');
-      const tip = el('div', 'gl-tip', '<canvas></canvas><span></span>');
+      const tip = el('div', 'gl-tip', '<canvas></canvas><span></span>'); tip.dataset.tap = '';
       g.on(tip, 'click', () => { if (!busy) { Sound.tap(); intro(); poke(); } });
       g.root.append(go, tip);
 

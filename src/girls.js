@@ -47,7 +47,7 @@
     { k: 'joud', n: 'جود', skin: 'fair', eyes: '#3f8f5a', hair: { color: '#b5482f', fringe: 'bangs' } },
     { k: 'maryam', n: 'مريم', skin: 'deep', eyes: '#5b3a26', hair: { color: '#3a2530', fringe: 'curtain' } },
   ];
-  const make = (C, o = {}) => new Doll({ ...C, ...o, hair: { ...C.hair, ...(o.hair || {}) } });
+  const make = (C, o = {}) => new Doll({ name: C.n, ...C, ...o, hair: { ...C.hair, ...(o.hair || {}) } });
 
   const CHEER = ['أحسنتِ!', 'رائعة!', 'ممتازة!', 'شاطرة!', 'يا سلام!', 'أنتِ بطلة!', 'ما أجمل هذا!'];
   const cheer = () => pick(CHEER);
@@ -104,15 +104,7 @@
     const b = el('button', 'gl-b ' + cls, '<canvas></canvas>');
     b.setAttribute('aria-label', it.n || it.k || '');
     if (it.style) b.style.cssText = it.style;
-    // a small child holds a button for long, or slides a little on it: the browser then sends no click, so the tap is made here
-    let press = null; const tap = () => { if (press) press.done = true; if (g.alive) onTap(it, b); };
-    g.on(b, 'pointerdown', () => { press = { done: false }; });
-    g.on(b, 'pointercancel', () => { press = null; });
-    g.on(b, 'pointerup', (e) => {
-      const q = press, r = b.getBoundingClientRect(), m = 14; if (!q || e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) return;
-      g.timeout(() => { if (press === q && !q.done) tap(); }, 90);
-    });
-    g.on(b, 'click', (e) => { if (press && press.done && e.isTrusted && e.detail) return; tap(); });
+    g.on(b, 'click', () => { if (g.alive) onTap(it, b); });
     b.redraw = (size) => paintIcon(b.firstChild, size || b.offsetWidth, it.draw);
     return b;
   }

@@ -53,11 +53,18 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .lang-pill{display:flex;gap:.3em;padding:.3em;border-radius:999px;background:rgba(255,255,255,.8);font-weight:800;font-size:clamp(17px,3vmin,30px);line-height:1.5;box-shadow:0 .6vmin 0 rgba(42,34,87,.14);margin-top:1.4vmin}
 .lang-pill button{min-width:5.2em;padding:.1em .8em;border-radius:999px;transition:background .2s,color .2s}
 .lang-pill button.on{background:#6f57ff;color:#fff}
+.sound-on{padding:.35em 1.1em;border-radius:999px;background:#fff;color:#c81e4a;font-weight:800;font-size:clamp(15px,2.6vmin,24px);line-height:1.5;box-shadow:0 .6vmin 0 rgba(42,34,87,.18),0 1.2vmin 2.4vmin rgba(42,34,87,.16)}
 .parent-tip span{background:rgba(255,255,255,.75);padding:.2em .8em;border-radius:999px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* ---------- shared chrome ---------- */
 .round-btn{width:clamp(48px,9vmin,76px);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(24px,4.6vmin,40px);line-height:1;box-shadow:0 .8vmin 0 rgba(42,34,87,.22),0 1.4vmin 2.4vmin rgba(42,34,87,.15);transition:transform .1s}
 .round-btn:active{transform:translateY(.5vmin) scale(.95)}
+/* a button that asks before it works («لمسة أخرى للعودة») */
+.round-btn{position:relative}
+.round-btn.ask{z-index:5;background:#ffd23f;animation:ask .8s ease-in-out infinite}
+.round-btn.ask::after{content:attr(data-ask);position:absolute;top:calc(100% + 1.4vmin);inset-inline-start:0;padding:.25em .9em;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;font-size:clamp(17px,3.2vmin,30px);line-height:1.5;white-space:nowrap;box-shadow:0 .8vmin 0 rgba(42,34,87,.2),0 1.6vmin 3vmin rgba(42,34,87,.22)}
+@media (max-height:520px){.splash-inner:has(.sound-on:not([hidden]))+.parent-tip{display:none}}
+@keyframes ask{0%,100%{transform:scale(1.06)}50%{transform:scale(1.22)}}
 .star-pill{display:flex;align-items:center;gap:.25em;height:clamp(48px,9vmin,76px);padding:0 .6em 0 .5em;border-radius:999px;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.22),0 1.4vmin 2.4vmin rgba(42,34,87,.15);font-weight:800;font-size:clamp(22px,4.4vmin,38px);font-variant-numeric:tabular-nums;line-height:1}
 .star-pill .st{font-size:1.05em}
 .star-pill b{min-width:1ch;text-align:center;padding-top:.12em}
@@ -89,6 +96,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tile .emo{position:relative;top:.06em;font-size:min(13vmin,9.5vh,var(--eh,99vh));line-height:1;display:block;filter:drop-shadow(0 .7vmin 0 rgba(0,0,0,.16));animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
 .tile .lbl{position:relative;background:rgba(255,255,255,.94);color:var(--ink);font-weight:800;font-size:clamp(13px,2.5vmin,24px);padding:.12em .8em;border-radius:999px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .tile:active,.tile.press{transform:translateY(.8vmin) scale(.97);box-shadow:0 .2vmin 0 var(--c3),0 1vmin 2vmin rgba(42,34,87,.2)}
+.tile .emo canvas{display:block;width:1.22em;height:1.22em;margin:-.11em}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.1vmin) rotate(-4deg)}}
 
 /* ---------- stage ---------- */

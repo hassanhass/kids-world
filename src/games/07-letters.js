@@ -28,6 +28,8 @@
     ['ق', 'قاف', 'قطة', '🐱'], ['ك', 'كاف', 'كرة', '⚽'], ['ل', 'لام', 'ليمون', '🍋'], ['م', 'ميم', 'موز', '🍌'],
     ['ن', 'نون', 'نحلة', '🐝'], ['ه', 'هاء', 'هدية', '🎁'], ['و', 'واو', 'وردة', '🌹'], ['ي', 'ياء', 'يد', '✋'],
   ];
+  // the sound of a letter, twice, as in the nursery: «بَ، بَ، بطة» (its name is said once, before that)
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`;
   const FONT = '"Baloo Bhaijaan 2","Geeza Pro","Arial",sans-serif';
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
   const CHEV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -138,7 +140,7 @@
 
       function intro() {
         const L = cur();
-        g.say(en ? ABC.color(L) : `حرف ${L[1]}. ${L[1]}، ${L[2]}. لوّن الحرف!`);
+        g.say(en ? ABC.color(L) : `حرف ${L[1]}. ${snd(L)} ${L[2]}. لوّن الحرف!`);
       }
 
       function local(e) {
@@ -221,7 +223,7 @@
         const r = box.getBoundingClientRect();
         for (let i = 0; i < 4; i++) g.timeout(() => FX.burst(r.left + gx + rand(-fs * 0.3, fs * 0.3), r.top + gy - fs * rand(0.2, 0.6), { count: 20 }), i * 120);
         chip.classList.add('big');
-        g.timeout(() => g.celebrate({ emoji: L[3], text: en ? App.ABC.cap(L[2]) : L[2], say: `${en ? ABC.done(L) : `${L[1]}، ${L[2]}!`} ${g.cheer()}`, then: () => go(1) }), 900);
+        g.timeout(() => g.celebrate({ emoji: L[3], text: en ? App.ABC.cap(L[2]) : L[2], say: `${en ? ABC.done(L) : `${snd(L)} ${L[2]}!`} ${g.cheer()}`, then: () => go(1) }), 900);
       }
 
       function go(d) {
@@ -238,7 +240,7 @@
         const L = cur();
         Sound.tap();
         App.anim(chip.querySelector('.e'), 'shake', 500);
-        g.say(en ? ABC.word(L) : `${L[1]}، ${L[2]}`);
+        g.say(en ? ABC.word(L) : `${snd(L)} ${L[2]}`);
       });
       prev.addEventListener('click', () => go(-1));
       next.addEventListener('click', () => go(1));

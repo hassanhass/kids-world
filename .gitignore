@@ -4,3 +4,4 @@ artifact.html
 samples/
 tools/.sfx-download/
 tools/.test/
+__pycache__/

@@ -63,6 +63,7 @@
   ];
   const AR_ALIKE = [['ب', 'ت', 'ث', 'ن'], ['ج', 'ح', 'خ'], ['د', 'ذ'], ['ر', 'ز'], ['س', 'ش'], ['ص', 'ض'], ['ط', 'ظ'], ['ع', 'غ'], ['ف', 'ق'], ['أ', 'ل']];
   const al = (L) => 'ال' + L[1];
+  const snd = (L) => `${L[0]}َ، ${L[0]}َ،`; // its sound, twice
 
   // colour the first letter but keep the Arabic letters joined (ZWJ on both sides of the split)
   const NOLEFT = 'اأإآدذرزوؤةى';
@@ -209,17 +210,17 @@
             const pp = App.center(picE.getBoundingClientRect());
             FX.floatUp(pp.x, pp.y, ['✨', '⭐', '💖'], 3);
           }, 650);
-          g.say(en ? ABC.starts(cur.w, cur.L) : `${cur.w} تبدأ بحرف ${al(cur.L)}!`);
+          g.say(en ? ABC.starts(cur.w, cur.L) : `${cur.w} تبدأ بحرف ${al(cur.L)}! ${snd(cur.L)} ${cur.w}`);
           g.progress(streak, SET);
           const W0 = cur;
-          g.timeout(() => {
+          g.quiet(() => {
             if (streak >= SET) {
               streak = 0;
               g.celebrate({ emoji: W0.e, then: () => { g.progress(0, SET); next(); } });
             } else {
               next();
             }
-          }, 3300);
+          }, 3000, 5600);
         } else {
           wrong++;
           App.anim(t.b, 'shake', 550);

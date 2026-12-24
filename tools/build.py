@@ -24,16 +24,10 @@ js_parts = [SRC / "core.js", SRC / "en.js", SRC / "abc.js", SRC / "squish.js", S
 js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts)
 assert "</script" not in js.lower(), "script text must not contain a closing script tag"
 
-version = hashlib.sha1((css + body + js).encode("utf-8")).hexdigest()[:10]
-
-SW_REGISTER = """
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) {
-  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-}
-"""
+START = "<script>if (location.protocol === 'https:' && window.top === window.self) App.install();</script>"
 
 index = f"""<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-version="__VERSION__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -57,7 +51,7 @@ index = f"""<!doctype html>
 <script>
 {js}
 </script>
-<script>{SW_REGISTER}</script>
+{START}
 </body>
 </html>
 """
@@ -91,65 +85,19 @@ manifest = {
     ],
 }
 
-sw = f"""// Offline cache for {NAME} — version {version} (voice clips are cached as they are used)
-const CACHE = 'kids-world-{version}';
-const VOICE = 'kids-voice'; // clips are content-named, so they survive app updates
-const ML = 'kids-ml'; // body-tracking library and model (pinned versions)
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
-
-self.addEventListener('install', (e) => {{
-  e.waitUntil(caches.open(CACHE)
-    .then((c) => c.addAll(ASSETS).then(() => Promise.all(['./voice/index.json', './voice-en/index.json', './sfx/index.json'].map((u) => c.add(u).catch(() => {{}})))))
-    .then(() => self.skipWaiting()));
-}});
-
-self.addEventListener('activate', (e) => {{
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE && k !== ML).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-}});
-
-function cacheFirst(req, name = CACHE) {{
-  return caches.match(req).then((hit) => hit || fetch(req).then((res) => {{
-    if (res && (res.ok || res.type === 'opaque')) {{ const copy = res.clone(); caches.open(name).then((c) => c.put(req, copy)); }}
-    return res;
-  }}));
-}}
-
-self.addEventListener('fetch', (e) => {{
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (req.mode === 'navigate' || /\\/(voice|voice-en|sfx)\\/index\\.json$/.test(url.pathname)) {{
-    // fresh copy when online, cached copy when offline
-    const key = req.mode === 'navigate' ? './index.html' : './' + url.pathname.split('/').slice(-2).join('/');
-    // revalidate with the server every time (GitHub Pages lets browsers keep files for 10 minutes)
-    e.respondWith(fetch(req, {{ cache: 'no-cache' }}).then((res) => {{
-      if (res.ok) {{ const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }}
-      return res;
-    }}).catch(() => caches.match(key)));
-    return;
-  }}
-  if (/^https:\\/\\/(cdn\\.jsdelivr\\.net\\/npm\\/@mediapipe\\/tasks-vision@|storage\\.googleapis\\.com\\/mediapipe-models\\/)/.test(req.url)) {{
-    e.respondWith(cacheFirst(req, ML));
-    return;
-  }}
-  if (url.origin === location.origin && /\\/(voice|voice-en|sfx)\\/[^/]+\\.mp3$/.test(url.pathname)) {{
-    e.respondWith(cacheFirst(req, VOICE));
-    return;
-  }}
-  if (url.origin === location.origin || /(^|\\.)fonts\\.(googleapis|gstatic)\\.com$/.test(url.hostname)) {{
-    e.respondWith(cacheFirst(req));
-  }}
-}});
-"""
-
 DIST.mkdir(exist_ok=True)
 (DIST / "icons").mkdir(exist_ok=True)
-(DIST / "index.html").write_text(index, encoding="utf-8")
-(DIST / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-(DIST / "sw.js").write_text(sw, encoding="utf-8")
+# Every file the app needs to open. The version is taken from all of them, so nothing changes without a new version
+# (the lists of the clips are part of it: run this after tools/voice.py and tools/sfx.py).
+sw = (SRC / "sw.js").read_text(encoding="utf-8")
+files = {"index.html": index.encode("utf-8"), "manifest.webmanifest": json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")}
+for f in ["voice/index.json", "voice-en/index.json", "sfx/index.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"]:
+    files[f] = (DIST / f).read_bytes()
+version = hashlib.sha1(b"\0".join([sw.encode("utf-8"), *files.values()])).hexdigest()[:10]
+files["index.html"] = files["index.html"].replace(b"__VERSION__", version.encode())
+for name in ("index.html", "manifest.webmanifest"):
+    (DIST / name).write_bytes(files[name])
+sums = {f"./{name}": hashlib.sha1(data).hexdigest() for name, data in files.items()}
+(DIST / "sw.js").write_text(sw.replace("__VERSION__", version).replace("__FILES__", json.dumps(sums, indent=2)), encoding="utf-8")
 (ROOT / "artifact.html").write_text(artifact, encoding="utf-8")
 print("built", version, "index.html", len(index) // 1024, "KB")

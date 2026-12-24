@@ -13,6 +13,7 @@
 @keyframes an-dance{0%,100%{transform:translateY(0) rotate(0) scale(1)}25%{transform:translateY(-12%) rotate(-12deg) scale(1.15)}50%{transform:translateY(0) rotate(0) scale(1.05)}75%{transform:translateY(-12%) rotate(12deg) scale(1.15)}}
 `);
 
+  // x: its own recording (App.SFX). An animal without one only gets its name: the tiger and the bear must not borrow the lion's roar.
   const ANIMALS = [
     { e: '🐱', n: 'القطة', x: 'cat', f: 1, s: 'مياو مياو' },
     { e: '🐶', n: 'الكلب', x: 'dog', s: 'هاو هاو' },
@@ -27,14 +28,14 @@
     { e: '🐵', n: 'القرد', x: 'monkey', s: 'أو أو آ آ' },
     { e: '🐝', n: 'النحلة', x: 'bee', f: 1, s: 'بززززز' },
     { e: '🦉', n: 'البومة', x: 'owl', f: 1, s: 'هوو هوو' },
-    { e: '🐯', n: 'النمر', x: 'lion', s: 'غرررر' },
+    { e: '🐯', n: 'النمر' },
     { e: '🐰', n: 'الأرنب' },
     { e: '🦒', n: 'الزرافة', f: 1 },
     { e: '🐧', n: 'البطريق' },
     { e: '🐢', n: 'السلحفاة', f: 1 },
     { e: '🐟', n: 'السمكة', f: 1, s: 'بلب بلب' },
     { e: '🐪', n: 'الجمل' },
-    { e: '🐻', n: 'الدب', x: 'lion', s: 'غرر' },
+    { e: '🐻', n: 'الدب' },
     { e: '🦓', n: 'الحمار الوحشي' },
     { e: '🐊', n: 'التمساح' },
     { e: '🦋', n: 'الفراشة', f: 1 },
