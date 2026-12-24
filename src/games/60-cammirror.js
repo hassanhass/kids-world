@@ -2,7 +2,10 @@
    flower crown, party hat, lion mane, moustache, space helmet. Raise a hand (or tap) for the next one. */
 (() => {
   const { el, FX, Sound } = App;
-  App.style('.g-cammirror .mo-ask{top:auto;bottom:calc(var(--bot) + 1vmin)}');
+  App.style(`.g-cammirror .mo-ask{top:auto;bottom:calc(var(--bot) + 1vmin)}
+.g-cammirror .cm-shot{position:absolute;z-index:7;bottom:calc(var(--bot) + 1vmin);inset-inline-end:max(3vmin,env(safe-area-inset-right,0px));width:clamp(60px,13vmin,112px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(30px,6.6vmin,58px);line-height:1;background:#fff;box-shadow:0 .9vmin 0 rgba(42,20,80,.28),0 0 0 .8vmin rgba(255,255,255,.4)}
+.g-cammirror .cm-shot:active{transform:scale(.93)}
+.g-cammirror .cm-n{position:absolute;z-index:8;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:800;font-size:34vmin;line-height:1;color:#fff;text-shadow:0 1vmin 0 rgba(42,20,80,.4),0 0 6vmin rgba(42,20,80,.5);pointer-events:none}`);
 
   // every accessory draws in "face units": origin between the eyes, x to the child's right on screen,
   // y down, u = distance between the eyes
@@ -110,14 +113,35 @@
     cat: 'camera',
     rank: 3,
     start(g) {
-      let idx = 0, cool = 0, changes = 0, shown = 0;
+      let idx = 0, cool = 0, changes = 0, shown = 0, posing = false;
       const wasUp = new Map();
       const ask = el('button', 'mo-ask', '<span class="ic">✋</span><span class="t">ارفع يدك!</span>');
       g.root.append(ask);
       ask.addEventListener('click', () => { Sound.tap(); nextItem(); });
 
+      // the camera button: three, two, one … and the picture goes into the album (it stays on this device)
+      const snap = el('button', 'cm-shot', '📸');
+      snap.setAttribute('aria-label', 'صوّرني');
+      snap.hidden = true;
+      g.root.append(snap);
+      snap.addEventListener('click', () => {
+        if (posing || !g.alive) return;
+        posing = true;
+        Sound.tap();
+        poke();
+        const n = el('div', 'cm-n');
+        g.root.append(n);
+        [3, 2, 1].forEach((k, i) => g.timeout(() => { n.textContent = App.arNum(k); App.popIn(n); Sound.note(520 + i * 90, 0.2); g.say(App.NUMS[k]); }, 100 + i * 950));
+        g.timeout(() => {
+          n.remove();
+          const cv = cam.shot();
+          if (!cv) { posing = false; return; }
+          App.Girls.photo(g, { W: cam.S.W, H: cam.S.H, dpr: cam.dpr }, { src: [cv], rect: { x: 0, y: 0, w: cam.S.W, h: cam.S.H }, text: 'صورة رائعة!', then: () => { posing = false; } });
+        }, 3050);
+      });
+
       function nextItem() {
-        if (cool > 0) return;
+        if (cool > 0 || posing) return;
         cool = 1.1;
         idx = (idx + 1) % ITEMS.length;
         changes++;
@@ -126,7 +150,7 @@
         Sound.whoosh();
         g.say(`${ITEMS[idx].n}!`);
         ask.querySelector('.t').textContent = ITEMS[idx].n;
-        if (changes % 5 === 0) { const r = g.root.getBoundingClientRect(); App.addStar(r.left + r.width / 2, r.top + r.height / 2); }
+        if (changes % 5 === 0) { const r = g.root.getBoundingClientRect(); App.reward(r.left + r.width / 2, r.top + r.height / 2); }
         poke();
       }
       const cam = App.Motion.start(g, {
@@ -135,6 +159,8 @@
         hands: false,
         onReady(mode) {
           ask.querySelector('.t').textContent = ITEMS[idx].n;
+          snap.hidden = mode === 'touch';
+          if (!snap.hidden) App.popIn(snap, 900);
           g.say(mode === 'touch' ? 'المس الشاشة لتغيّر!' : 'انظر إلى المرآة السحرية! ارفع يدك');
         },
         onFrame(dt, S, ctx) {

@@ -25,7 +25,8 @@
     rank: 8,
     start(g) {
       const puffs = new G.Puffs(200);
-      let doll = null, who = -1, C = null, lv = -1, L = null, beads = [], want = [], bowls = [], flying = [], busy = true, held = null, swing = 0, swingV = 0, wear = 0, zoom = 0, miss = 0, still = 0, glow = -1, glowT = 0, board = { x: 0, y: 0, w: 10, h: 10 };
+      const M = App.Learn.start(g, { board: true }); // the pattern the child had reached
+      let doll = null, who = -1, C = null, lv = M.step - 1, L = null, beads = [], want = [], bowls = [], flying = [], busy = true, held = null, swing = 0, swingV = 0, wear = 0, zoom = 0, miss = 0, still = 0, glow = -1, glowT = 0, board = { x: 0, y: 0, w: 10, h: 10 };
       const S = G.stage(g, { back, layout, tick, draw, down, move, up });
       const LTR = () => App.lang === 'en';
 
@@ -87,7 +88,7 @@
 
       // ---------- a round ----------
       function round() {
-        lv++; L = LEVELS[lv < LEVELS.length ? lv : 4 + ((lv - LEVELS.length) % 8)];
+        M.setStep(++lv); L = LEVELS[lv < LEVELS.length ? lv : 4 + ((lv - LEVELS.length) % 8)];
         who = (who + 1 + (who < 0 ? Math.floor(rand(0, G.CAST.length)) : 0)) % G.CAST.length; C = G.CAST[who];
         doll = G.make(C, { hair: { length: 0.8, style: pick(['down', 'pigs', 'pony', 'braids', 'buns']) } });
         doll.wear.dress = pick(Doll.WARDROBE.dress.filter((d) => ['princess', 'sun', 'sea', 'fairy', 'dots', 'ballet', 'rainbow'].includes(d.k)));
@@ -153,7 +154,7 @@
         doll.wear.neck = { beads: beads.map((b) => ({ c: b.c, k: b.k })) }; if (LTR()) doll.wear.neck.beads = doll.wear.neck.beads.slice(); else doll.wear.neck.beads.reverse();
         beads = beads.map(() => null); doll.mood('love', 3.4); doll.setPose('hands', 1.5); zoom = 0.001;
         for (let i = 0; i < 26; i++) puffs.add({ kind: pick(['heart', 'star']), x: S.dx + rand(-90, 90) * S.ds, y: S.dy + rand(20, 190) * S.ds, vx: rand(-120, 120), vy: rand(-260, -60), g: 120, r: rand(7, 15), col: pick(['#ff7fc0', '#ffe27a', '#fff']), al: 1, life: rand(0.9, 1.6) });
-        g.timeout(() => { const t = pick(WOW); g.celebrate({ emoji: '💎', text: t, say: t + ' شكراً لكِ!', ms: 3000, then: () => { zoom = -1; g.timeout(round, 260); } }); }, 1500);
+        g.timeout(() => { const t = pick(WOW); work.touch(); g.celebrate({ work, emoji: '💎', text: t, say: t + ' شكراً لكِ!', ms: 3000, then: () => { work.next(); zoom = -1; g.timeout(round, 260); } }); }, 1500);
       }
 
       // ---------- fingers: tap a bowl, or drag a bead up to the string ----------
@@ -221,6 +222,7 @@
         puffs.draw(c);
       }
 
+      const work = g.work(() => { const h = S.H * 0.86, w = Math.min(S.W * 0.96, h * 1.05); return G.shot(S, { x: (S.W - w) / 2, y: S.H * 0.12, w, h }); });
       if (App.debug) App.debug.necklace = { S, get bowls() { return bowls; }, get want() { return want; }, get beads() { return beads; }, get busy() { return busy; }, get L() { return L; }, right, nextSlot, slot, skip(n) { lv = n - 1; round(); } };
       S.size();
       round();

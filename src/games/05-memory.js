@@ -31,7 +31,8 @@
     bg: 'radial-gradient(circle at 20% 20%,rgba(255,255,255,.5) 0 10%,transparent 30%),linear-gradient(160deg,#c9f7f1 0%,#b9e6ff 100%)',
     cat: 'logic',
     start(g) {
-      let level = 0, cards = [], open = [], lock = true, found = 0, pairs = 2;
+      const L = App.Learn.start(g, { board: true });
+      let slips = 0, seen = new Set(), cards = [], open = [], lock = true, found = 0, pairs = 2;
       const area = el('div', 'mm-area');
       const grid = el('div', 'mm-grid');
       area.append(grid);
@@ -50,8 +51,8 @@
       g.onResize(layout);
 
       function deal() {
-        pairs = PAIRS[Math.min(level, PAIRS.length - 1)];
-        found = 0; open = []; lock = true;
+        pairs = PAIRS[Math.min(Math.floor(L.step / 1.5), PAIRS.length - 1)];
+        found = 0; open = []; lock = true; slips = 0; seen = new Set();
         grid.innerHTML = '';
         const chosen = shuffle(ITEMS).slice(0, pairs);
         cards = shuffle([...chosen, ...chosen]).map(([e, name], i) => {
@@ -100,14 +101,16 @@
             found++;
             g.progress(found, pairs);
             if (found === pairs) {
-              level++;
-              g.timeout(() => g.celebrate({ emoji: '🧠', then: deal }), 700);
+              const prize = L.board(slips, Math.floor(pairs / 2), pairs * 2);
+              g.timeout(() => g.celebrate({ prize, emoji: '🧠', then: deal }), 700);
             } else {
               g.say(g.cheer());
               lock = false;
             }
           }, 450);
         } else {
+          if (seen.has(a) && seen.has(b)) slips++; // both were known already
+          seen.add(a); seen.add(b);
           g.timeout(() => {
             a.up = b.up = false;
             a.c.classList.remove('up');

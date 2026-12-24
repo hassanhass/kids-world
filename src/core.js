@@ -64,12 +64,13 @@
     Voice.stop();
     Voice.use();
     if (App.EN) App.EN.apply();
-    App.renderStars();
   };
 
   // ---------- sound (synthesised, no files) ----------
   const Sound = (() => {
     let ctx = null, master = null, noiseBuf = null, voiceGain = null;
+    let until = 0; // when the last of our own sounds ends: the microphone (src/mic.js) must not listen to them
+    const heard = (sec) => { until = Math.max(until, performance.now() + sec * 1000); };
     let muted = store.get('muted', false);
     function ensure() {
       if (!ctx) {
@@ -105,7 +106,7 @@
       unlock();
     }
     function unlock() {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      try { if (navigator.audioSession && !(App.Mic && App.Mic.on)) navigator.audioSession.type = 'playback'; } catch (e) {} // «playback» would end listening
       const c = ensure();
       if (!c) return;
       const s = c.createBufferSource();
@@ -117,6 +118,7 @@
       const c = ensure();
       if (!c || muted) return;
       const { freq = 440, type = 'sine', dur = 0.3, vol = 0.3, attack = 0.005, slide = null, delay = 0 } = o;
+      heard(delay + dur);
       const t = c.currentTime + delay + 0.005;
       const osc = c.createOscillator(), g = c.createGain();
       osc.type = type;
@@ -132,6 +134,7 @@
       const c = ensure();
       if (!c || muted) return;
       const { dur = 0.2, vol = 0.2, freq = 1000, q = 1, type = 'bandpass', delay = 0, sweep = null, attack = 0 } = o;
+      heard(delay + dur);
       const t = c.currentTime + delay + 0.005;
       const s = c.createBufferSource();
       s.buffer = noiseBuf;
@@ -148,7 +151,8 @@
       s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.03);
     }
     return {
-      unlock, ensure, reset, wake, tone, noise,
+      unlock, ensure, reset, wake, tone, noise, heard,
+      get until() { return until; },
       out() { ensure(); return master; },
       get ctx() { return ctx; },
       get muted() { return muted; },
@@ -259,12 +263,14 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(60 * 1000); });
 
     // download every clip of the current language once in the background so the app keeps talking offline
+    let waited = 0;
     function warm() {
       const { pack, base } = cur();
       if (!pack || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
-      const flag = 'voiceWarm_' + pack.v;
+      const me = App.Who.me, flag = 'voiceWarm_' + pack.v + (base === LANGS.ar.base ? me.g : '');
       if (store.get(flag, false)) return;
-      const files = [...new Set(Object.values(pack.files))];
+      if (!me.g && base === LANGS.ar.base && waited++ < 10) { setTimeout(warm, 30000); return; } // a boy or a girl? Not everything is needed then
+      const files = [...new Set(Object.keys(pack.files).filter((c) => base !== LANGS.ar.base || App.Who.need(c, pack.files)).map((c) => pack.files[c]))];
       let i = 0, active = 0, lost = 0;
       const next = () => {
         while (active < 3 && i < files.length && cur().pack === pack) {
@@ -302,10 +308,12 @@
     let work = 0, until = 0;
     const busy = () => (work && work === token) || performance.now() < until || !!(synth && synth.speaking);
 
+    // opts.tail: sounds that follow the sentence (the child's name, a parent's voice: src/who.js)
+    // opts.tune: another voice in a story: 0.8 = a big bear, 1.35 = a mouse
     async function playClips(files, my, text, opts) {
       const c = Sound.ensure();
       if (!c) return speakDevice(text, opts, my);
-      const loads = files.map(getBuf);
+      const loads = files.map(getBuf).concat((opts && opts.tail) || []), tune = (opts && opts.tune) || 1;
       let t = 0;
       for (const load of loads) {
         let buf;
@@ -315,12 +323,13 @@
         try {
           const src = c.createBufferSource();
           src.buffer = buf;
+          src.playbackRate.value = tune;
           src.connect(Sound.voiceOut());
           t = Math.max(t, c.currentTime + 0.02);
           src.start(t);
           playing.push(src);
           src.onended = () => { playing = playing.filter((x) => x !== src); };
-          t += buf.duration + 0.06;
+          t += buf.duration / tune + 0.06;
           until = performance.now() + (t - c.currentTime) * 1000;
         } catch (e) { return; }
       }
@@ -331,7 +340,7 @@
       work = 0;
       if (!synth) return;
       until = performance.now() + 300; // it starts a moment later
-      const { rate = 0.88, pitch = 1.18 } = opts || {};
+      const { rate = 0.88, tune = 1, pitch = Math.max(0.3, Math.min(2, 1.18 * tune)) } = opts || {};
       try {
         const u = new SpeechSynthesisUtterance(text);
         const { device, code } = cur();
@@ -345,9 +354,15 @@
       } catch (e) {}
     }
 
+    const filesOf = (parts) => { const { pack } = cur(), g = App.lang === 'ar' ? '#' + App.Who.me.g : '#'; return pack ? parts.map((c) => pack.files[c + g] || pack.files[c]) : []; };
+    // the sounds of a sentence, to be played in another way (the parrot): a promise of AudioBuffers, empty when there is no clip
+    async function buffers(text, id = current ? current.def.id : '*') {
+      const files = filesOf(App.lang === 'en' && App.EN ? App.EN.clauses(id, text) : vclauses(App.Who.fix(text)));
+      if (!files.length || !files.every(Boolean) || !Sound.ensure()) return [];
+      return Promise.all(files.map((f) => getBuf(cur().base + f))).catch(() => []);
+    }
     function route(parts, text, opts, my) {
-      const { pack, base } = cur();
-      const files = pack ? parts.map((c) => pack.files[c]) : [];
+      const { pack, base } = cur(), files = filesOf(parts);
       if (pack && parts.length && files.every(Boolean)) return playClips(files.map((f) => base + f), my, text, opts);
       if (parts.length) refresh(pack ? 2 * 60 * 1000 : 25 * 1000); // no list yet, or maybe a newer one has this phrase
       speakDevice(text, opts, my);
@@ -355,8 +370,9 @@
     function say(text, opts = {}) {
       if (!text) return;
       const en = App.lang === 'en' && App.EN;
-      const id = current ? current.def.id : '*';
+      const id = opts.id || (current ? current.def.id : '*');
       App.sayLog.add(id + '|' + text);
+      if (!en) text = App.Who.fix(text);
       const parts = en ? App.EN.clauses(id, text) : vclauses(text);
       if (en) text = parts.join(' ');
       if (en && !parts.length) return;
@@ -374,7 +390,7 @@
       route(parts, text, opts, my);
     }
     function stop() { token++; work = until = 0; stopAll(); }
-    return { say, stop, use, busy, get pack() { return cur().pack; } };
+    return { say, stop, use, busy, buffers, get pack() { return cur().pack; } };
   })();
   App.Voice = Voice;
 
@@ -413,6 +429,7 @@
           gn.gain.value = vol;
           src.connect(gn); gn.connect(Sound.out());
           src.start(c.currentTime + delay + 0.01);
+          Sound.heard(delay + buf.duration / rate);
         } catch (e) {}
       }).catch(() => {});
       return list[name].d / rate + delay;
@@ -464,7 +481,7 @@
       if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
     }
     function tick(t) {
-      const dt = Math.min(0.05, (t - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); // the first frame may carry an earlier time than `last`
       last = t;
       c.clearRect(0, 0, W, H);
       for (let i = parts.length - 1; i >= 0; i--) {
@@ -545,30 +562,8 @@
   })();
   App.FX = FX;
 
-  // ---------- stars (rewards) ----------
-  let stars = store.get('stars', 0);
-  App.renderStars = () => document.querySelectorAll('[data-stars]').forEach((n) => (n.textContent = arNum(stars)));
-  App.addStar = (fromX, fromY) => {
-    stars++;
-    store.set('stars', stars);
-    const target = document.querySelector('#stage:not([hidden]) [data-stars]') || document.querySelector('[data-stars]');
-    const s = el('div', 'fly-star', '⭐');
-    s.style.left = fromX + 'px';
-    s.style.top = fromY + 'px';
-    document.body.appendChild(s);
-    const r = target.getBoundingClientRect();
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      s.style.transform = `translate(${r.left + r.width / 2 - fromX}px, ${r.top + r.height / 2 - fromY}px) scale(.45)`;
-    }));
-    setTimeout(() => {
-      s.remove();
-      App.renderStars();
-      const pill = target.closest('.star-pill');
-      if (pill) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
-      Sound.ding();
-      if (stars % 10 === 0) { FX.fireworks(5); FX.emojiRain(['⭐', '🌟', '✨'], 26); }
-    }, 950);
-  };
+  // ---------- the reward ----------
+  App.reward = () => {}; // (x, y): a new sticker for the album, see src/album.js
 
   // ---------- small helpers ----------
   App.anim = (node, cls, ms = 600) => {
@@ -743,32 +738,37 @@
   };
 
   // ---------- game lifecycle ----------
-  const CHEERS = ['أحسنت!', 'رائع!', 'ممتاز!', 'شاطر!', 'برافو!', 'يا سلام!', 'أنت بطل!', 'عمل جميل!'];
   const CHEER_EMO = ['🌟', '🏆', '🥳', '🎉', '👏', '💖', '🌈', '🚀', '👑', '🦄'];
-  const CHEERS_F = ['أحسنتِ!', 'رائعة!', 'ممتازة!', 'شاطرة!', 'برافو!', 'يا سلام!', 'أنتِ بطلة!', 'عمل جميل!']; // the girls' section
-  const cheersFor = (def) => (def && def.cat === 'girls' ? CHEERS_F : CHEERS);
-  App.CHEERS = CHEERS;
+  const cheersFor = (def) => App.Who.cheers(def);
 
   class Game {
     constructor(root, def) {
       this.root = root; this.def = def; this.alive = true;
       this.T = new Set(); this.I = new Set(); this.L = []; this.raf = 0; this.extra = [];
+      this.held = false; this.waiting = []; this.works = null;
+    }
+    // something lies over the game (the album, the goodbye): everything stands still until it is gone again
+    hold(on) {
+      if (this.held === !!on || !this.alive) return;
+      this.held = !!on;
+      if (this.paused) this.paused(this.held); // a game that listens to the microphone stops listening
+      if (on) Voice.stop(); else this.waiting.splice(0).forEach((fn) => { if (this.alive) fn(); });
     }
     timeout(fn, ms = 0) {
-      const id = setTimeout(() => { this.T.delete(id); if (this.alive) fn(); }, ms);
+      const id = setTimeout(() => { this.T.delete(id); if (this.held) this.waiting.push(fn); else if (this.alive) fn(); }, ms);
       this.T.add(id);
       return id;
     }
     clear(id) { clearTimeout(id); this.T.delete(id); }
-    interval(fn, ms) { const id = setInterval(() => { if (this.alive) fn(); }, ms); this.I.add(id); return id; }
+    interval(fn, ms) { const id = setInterval(() => { if (this.alive && !this.held) fn(); }, ms); this.I.add(id); return id; }
     on(t, ev, fn, o) { t.addEventListener(ev, fn, o); this.L.push([t, ev, fn, o]); }
     loop(fn) {
       let last = performance.now();
       const step = (t) => {
         if (!this.alive) return;
-        const dt = Math.min(0.05, (t - last) / 1000);
+        const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); // the first frame may carry an earlier time than `last`
         last = t;
-        fn(dt, t);
+        if (!this.held) { try { fn(dt, t); } catch (e) { if (!this.failed) console.error(e); this.failed = true; } } // one bad picture must not freeze the game
         this.raf = requestAnimationFrame(step);
       };
       this.raf = requestAnimationFrame(step);
@@ -777,7 +777,7 @@
       let id = null;
       this.on(window, 'resize', () => { if (id) this.clear(id); id = this.timeout(fn, 200); });
     }
-    say(text, o) { if (this.alive) Voice.say(text, o); }
+    say(text, o) { if (this.alive && !this.held) Voice.say(text, o); }
     // go on when the sentence has been said to its end, after at least min and at most max milliseconds
     quiet(fn, min, max) {
       const t0 = performance.now();
@@ -793,18 +793,23 @@
     // calls fn after `ms` of no activity (and again every `ms` while idle); returns poke() to reset
     idle(ms, fn) {
       let id = null;
-      const poke = () => { if (id) this.clear(id); id = this.timeout(() => { fn(); poke(); }, ms); };
+      const poke = () => { if (id) this.clear(id); id = this.timeout(() => { if (this.learn) this.learn.shown = true; fn(); poke(); }, ms); }; // (a hint: what is answered now was not known)
       poke();
       return poke;
     }
     progress(d, t) { App.progress(d, t); }
     cheer() { return pick(cheersFor(this.def)); }
+    // o.prize: false = the party without a new sticker (a board that was only finished by trying everything)
+    // o.work = the picture the child made (g.work): it is shown instead of the emoji and then flies into the album
     celebrate(o = {}) {
       const text = o.text || pick(cheersFor(this.def));
       const ch = $('#cheer');
       const big = ch.querySelector('.cheer-emoji');
-      big.textContent = o.emoji || pick(CHEER_EMO);
-      big.classList.toggle('is-text', /^[\u0600-\u06FF0-9\s]+$/.test(big.textContent));
+      const W = o.work, now = W && W.save(), shot = W && (now && !now.then ? now : W.last), paid = W && W.paid;
+      if (W) W.paid = true;
+      big.textContent = shot ? '' : o.emoji || pick(CHEER_EMO);
+      big.classList.toggle('is-text', /^[\u0600-\u06FF0-9\s]+$/.test(big.textContent) && !shot);
+      if (shot) big.append(App.polaroid(shot, Math.min(innerWidth * 0.62, innerHeight * 0.5)));
       const words = ch.querySelector('.cheer-text');
       words.textContent = text; words.style.fontSize = '';
       ch.hidden = false;
@@ -816,11 +821,22 @@
       Sound.win();
       FX.confetti(o.confetti != null ? o.confetti : 130);
       FX.fireworks(o.fireworks != null ? o.fireworks : 3);
-      this.say(o.say || text);
-      this.timeout(() => App.addStar(innerWidth / 2, innerHeight / 2), 650);
-      this.quiet(() => { ch.hidden = true; if (o.then) o.then(); }, o.ms || 2400, (o.ms || 2400) + 1800);
+      const tail = App.Who.after('good');
+      this.say(o.say || text, { tail });
+      if (!paid && o.prize !== false) this.timeout(() => App.reward(), 650);
+      this.quiet(() => {
+        if (shot) App.toAlbum(big.firstChild);
+        ch.hidden = true;
+        this.finished(o.then);
+      }, o.ms || 2400, (o.ms || 2400) + (tail.length ? 5200 : 1800));
     }
+    // a round is over and its reward given. On today's trip this is where the child goes back to the map (src/trip.js).
+    finished(then) { if (!App.arrived(this) && then) then(); }
     destroy() {
+      if (this.works) { // leaving a picture that is not finished: it is kept, too
+        const cv = this.works.save();
+        if (cv) Promise.resolve(cv).then((k) => { if (k) App.toAlbum(k); });
+      }
       this.alive = false;
       this.T.forEach(clearTimeout); this.I.forEach(clearInterval);
       cancelAnimationFrame(this.raf);
@@ -831,6 +847,21 @@
       if (this.cleanup) { try { this.cleanup(); } catch (e) {} }
     }
   }
+
+  App.Game = Game;
+  App.arrived = () => false;
+
+  // a picture as a paper photo; `long` = its longer side on the screen
+  App.polaroid = (src, long) => {
+    const k = long / Math.max(src.width, src.height), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const box = el('span', 'polaroid'), cv = document.createElement('canvas');
+    cv.width = Math.round(src.width * k * dpr); cv.height = Math.round(src.height * k * dpr);
+    cv.style.width = Math.round(src.width * k) + 'px'; cv.style.height = Math.round(src.height * k) + 'px';
+    const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, cv.width, cv.height);
+    box.append(cv);
+    return box;
+  };
+  App.toAlbum = () => {}; // (picture or its element): it flies into the album, see src/album.js
 
   App.games = [];
   App.register = (def) => App.games.push(def);

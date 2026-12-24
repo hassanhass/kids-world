@@ -1,6 +1,6 @@
 // The English side of the voice clips: runs src/en.js and src/abc.js (the same code as in the app) over the
 // Arabic texts of every game.
-//   stdin:  {"texts": {"game id or *": ["Arabic text", …]}}
+//   stdin:  {"texts": {"game id or *": ["Arabic text", …]}, "names": {"game id": "its Arabic name"}}
 //   stdout: {"clauses": [English clips], "letters": [clips that name a single letter], "sounds": {clip: phonetic signs},
 //            "missing": [untranslated]}
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const box = vm.createContext({ window, App: window.App, console });
 for (const f of ['en.js', 'abc.js']) vm.runInContext(fs.readFileSync(path.join(src, f), 'utf8'), box, { filename: f });
 const { EN, ABC } = window.App;
 
-const { texts } = JSON.parse(fs.readFileSync(0, 'utf8'));
+const { texts, names = {} } = JSON.parse(fs.readFileSync(0, 'utf8'));
 const clips = new Set(), missing = new Set();
 const ids = Object.keys(texts).filter((id) => id !== '*');
 const LETTER_GAMES = ['letters', 'letterfind', 'firstletter', 'lettermatch']; // in English they use src/abc.js
@@ -32,6 +32,8 @@ for (const [id, list] of Object.entries(texts)) {
     for (const g of id === '*' ? ['*', ...ids] : [id]) EN.clauses(g, t).forEach((c) => clips.add(c));
   }
 }
+// the name of a game is spoken on the map of today's trip and in the album
+for (const [id, name] of Object.entries(names)) EN.split(EN.name({ id, name })).forEach((c) => clips.add(c));
 const letters = new Set(ABC.phrases().flatMap((t) => EN.split(t)));
 letters.forEach((c) => clips.add(c));
 const sounds = Object.fromEntries(Object.values(ABC.SOUND).filter((s) => s[1]).map(([s, ipa]) => [ABC.cap(s) + '!', ipa]));

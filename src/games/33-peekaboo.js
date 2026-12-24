@@ -167,7 +167,8 @@
     bg: 'linear-gradient(180deg,#8fd8ff 0%,#cfefff 20%,#a8e48e 20.2%,#78cf63 100%)',
     start(g) {
       const SET = 4;
-      let level = 0, setFinds = 0, spots = [], animal = null, lastAnimal = null, times = 0;
+      const L = App.Learn.start(g);
+      let setFinds = 0, spots = [], animal = null, lastAnimal = null, times = 0;
       let hideAt = null, lastHide = -1, busy = true, misses = 0;
 
       for (let i = 0; i < 9; i++) {
@@ -205,7 +206,7 @@
       }
 
       function newScene() {
-        const n = Math.min(6, 3 + level);
+        const n = Math.min(6, 3 + Math.floor(L.step / 4));
         wrap.innerHTML = '';
         const T = shuffle(['bush', 'box', 'cur', 'barn']);
         const types = [];
@@ -247,8 +248,9 @@
           o.c.textContent = o === hideAt ? animal.e : o.item.e;
         });
         busy = false;
+        L.ask();
         ask();
-        if (level < 2) g.timeout(() => wiggle(hideAt), 1900);
+        g.timeout(() => wiggle(hideAt), 1900); // who looks and listens finds it at once
       }
 
       function ask() {
@@ -284,7 +286,7 @@
       function found(o) {
         busy = true;
         times++;
-        setFinds++;
+        if (L.good()) setFinds++;
         o.el.classList.add('found');
         const r = o.el.getBoundingClientRect();
         const c = { x: r.left + r.width / 2, y: r.top + r.height * 0.32 };
@@ -301,7 +303,7 @@
           g.timeout(() => g.celebrate({
             emoji: animal.e,
             say: `${g.cheer()} وجدت كل الحيوانات!`,
-            then: () => { setFinds = 0; level++; g.progress(0, SET); newAnimal(); newScene(); },
+            then: () => { setFinds = 0; g.progress(0, SET); newAnimal(); newScene(); },
           }), 2400);
         } else {
           g.timeout(() => {
@@ -315,6 +317,7 @@
 
       function empty(o) {
         misses++;
+        L.bad();
         const f = o.item;
         g.timeout(() => { if (o.open) { o.c.classList.add(f.a); funnySound(f.a); } }, 280);
         g.say(f.s);

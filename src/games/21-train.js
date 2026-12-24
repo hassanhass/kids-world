@@ -67,7 +67,8 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
     cat: 'numbers',
     start(g) {
       const LTR = App.lang === 'en';
-      let roundIdx = 0, N = 3, placed = 0, wrong = 0, busy = true, moving = false;
+      const L = App.Learn.start(g, { board: true });
+      let N = 3, placed = 0, wrong = 0, busy = true, moving = false;
       let w = 100, h = 95, ew = 140, gw = 8, R = 0, span = 0;
       let slots = [], wagons = [], rows = 1, k1 = 3;
 
@@ -197,7 +198,8 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
 
       // ---------- a round ----------
       function build() {
-        N = roundIdx < SEQ.length ? SEQ[roundIdx] : pick([5, 7]);
+        N = L.step < SEQ.length ? SEQ[L.step] : pick([5, 7]);
+        L.ask();
         placed = 0; wrong = 0;
         wagons.forEach((o) => o.node.remove());
         train.innerHTML = '';
@@ -293,6 +295,7 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
         const other = slots.find((s) => s.n !== o.n && !s.el.classList.contains('full') && App.dist(pt, App.center(s.el.getBoundingClientRect())) < rad);
         if (other) {
           wrong++;
+          L.bad();
           Sound.oops();
           g.say(`هذا مكان رقم ${NUMS[other.n]}`);
           if (wrong >= 2) sl.el.classList.add('hint');
@@ -316,8 +319,8 @@ ${wheel(25, 82, 11, '#e8ebf7')}${wheel(75, 82, 11, '#e8ebf7')}
         }, 1100);
         g.timeout(() => {
           moving = false;
-          roundIdx++;
-          g.celebrate({ emoji: '🚂', text: 'قطار رائع!', say: `${g.cheer()} قطار رائع!`, then: round });
+          const prize = L.board(wrong, 1, N);
+          g.celebrate({ prize, emoji: '🚂', text: 'قطار رائع!', say: `${g.cheer()} قطار رائع!`, then: round });
         }, 1100 + 2800);
       }
 

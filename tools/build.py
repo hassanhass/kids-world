@@ -2,14 +2,17 @@
 """Bundles src/ into:
   docs/            – installable web app (index.html + manifest + offline service worker + icons)
   artifact.html    – the same app as a single page body for the Claude artifact preview
+With KW_OUT=<folder> the page goes there instead and docs/ stays as it is (to try something out).
 """
 import hashlib
 import json
+import os
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 DIST = ROOT / "docs"
+OUT = pathlib.Path(os.environ.get("KW_OUT") or DIST)
 
 NAME = "عالم الصغار"
 FONTS = (
@@ -20,8 +23,10 @@ FONTS = (
 
 css = (SRC / "style.css").read_text(encoding="utf-8")
 body = (SRC / "body.html").read_text(encoding="utf-8")
-js_parts = [SRC / "core.js", SRC / "en.js", SRC / "abc.js", SRC / "squish.js", SRC / "motion.js", SRC / "doll.js", SRC / "dollwear.js", SRC / "girls.js"] + sorted((SRC / "games").glob("*.js")) + [SRC / "app.js"]
-js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts)
+BEFORE = ["core", "en", "abc", "keep", "learn", "who", "mic", "squish", "motion", "doll", "dollwear", "girls", "story"]  # what the games use
+AFTER = ["album", "trip", "parents", "app"]  # what uses the games
+js_parts = [SRC / f"{n}.js" for n in BEFORE] + sorted((SRC / "games").glob("*.js")) + [SRC / f"{n}.js" for n in AFTER]
+js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts if p.exists())
 assert "</script" not in js.lower(), "script text must not contain a closing script tag"
 
 START = "<script>if (location.protocol === 'https:' && window.top === window.self) App.install();</script>"
@@ -96,8 +101,9 @@ for f in ["voice/index.json", "voice-en/index.json", "sfx/index.json", "icons/ic
 version = hashlib.sha1(b"\0".join([sw.encode("utf-8"), *files.values()])).hexdigest()[:10]
 files["index.html"] = files["index.html"].replace(b"__VERSION__", version.encode())
 for name in ("index.html", "manifest.webmanifest"):
-    (DIST / name).write_bytes(files[name])
+    (OUT / name).write_bytes(files[name])
 sums = {f"./{name}": hashlib.sha1(data).hexdigest() for name, data in files.items()}
-(DIST / "sw.js").write_text(sw.replace("__VERSION__", version).replace("__FILES__", json.dumps(sums, indent=2)), encoding="utf-8")
-(ROOT / "artifact.html").write_text(artifact, encoding="utf-8")
+(OUT / "sw.js").write_text(sw.replace("__VERSION__", version).replace("__FILES__", json.dumps(sums, indent=2)), encoding="utf-8")
+if OUT == DIST:
+    (ROOT / "artifact.html").write_text(artifact, encoding="utf-8")
 print("built", version, "index.html", len(index) // 1024, "KB")

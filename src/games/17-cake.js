@@ -18,6 +18,9 @@
 .g-cake .ck-cdl .stk{position:absolute;left:0;right:0;bottom:0;height:64%;border-radius:calc(var(--cw,300px)*.01);background:repeating-linear-gradient(150deg,var(--cc) 0 calc(var(--cw,300px)*.018),#fff calc(var(--cw,300px)*.018) calc(var(--cw,300px)*.03));box-shadow:inset calc(var(--cw,300px)*-.008) 0 0 rgba(0,0,0,.14)}
 .g-cake .ck-cdl .wk{position:absolute;left:44%;width:12%;bottom:63%;height:8%;background:#4a3a3a;border-radius:2px}
 .g-cake .ck-cdl .fl{position:absolute;left:50%;bottom:69%;width:170%;height:34%;margin-left:-85%;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fff 0 16%,#ffe066 32%,#ffa21f 62%,rgba(255,140,0,0) 72%);transform-origin:50% 100%;animation:cake-flick .22s ease-in-out infinite alternate}
+.g-cake .ck-cdl .fl{rotate:calc(var(--wind,0)*46deg);scale:calc(1 + var(--wind,0)*.25) calc(1 - var(--wind,0)*.42)}
+.g-cake .ck-act.hear{animation:ck-hear 1.1s ease-out infinite}
+@keyframes ck-hear{0%{box-shadow:0 1vmin 0 var(--bd),0 0 0 0 rgba(63,160,255,.75)}100%{box-shadow:0 1vmin 0 var(--bd),0 0 0 5vmin rgba(63,160,255,0)}}
 .g-cake .ck-cdl .fl::after{content:"";position:absolute;left:-90%;right:-90%;top:-60%;bottom:-60%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,110,.5),rgba(255,214,110,0) 62%)}
 .g-cake .ck-cdl.out .fl{animation:cake-outfl .35s ease-in forwards}
 .g-cake .ck-smoke{position:absolute;width:calc(var(--cw,300px)*.05);height:calc(var(--cw,300px)*.05);margin:calc(var(--cw,300px)*-.025) 0 0 calc(var(--cw,300px)*-.025);border-radius:50%;background:rgba(225,225,240,.85);opacity:0;animation:cake-smoke 1.5s ease-out forwards;animation-delay:var(--dl,0s)}
@@ -143,6 +146,26 @@
       let sprLayer, decoLayer, candleLayer;
 
       const K = () => CAKES[kIdx];
+      // the cake for the album: painted again from what lies on it
+      const work = g.work(() => {
+        const k = 4, at = (n) => [parseFloat(n.style.left) * 3 * k, parseFloat(n.style.top) * 2.8 * k];
+        const spr = [...sprLayer.children].map((n) => [at(n), parseFloat(n.style.getPropertyValue('--r')), n.style.getPropertyValue('--c')]);
+        const decos = [...decoLayer.children].map((n) => [at(n), n.textContent]), lights = candles.map((c, i) => [c.x * k, c.y * k, CANDLE_COLS[i]]);
+        const svg = cake.querySelector('svg').cloneNode(true);
+        svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', 300 * k); svg.setAttribute('height', 280 * k);
+        return App.svgPic(svg.outerHTML, 300 * k, 280 * k, (c, w, h) => { const q = c.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.45, w * 0.7); q.addColorStop(0, '#fff'); q.addColorStop(1, '#ffcfe2'); c.fillStyle = q; c.fillRect(0, 0, w, h); }).then((cv) => {
+          const c = cv.getContext('2d');
+          spr.forEach(([[x, y], r, col]) => { c.save(); c.translate(x, y); c.rotate((r * Math.PI) / 180); c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 18, 6, 0, 0, 7); c.fill(); c.restore(); });
+          decos.forEach(([[x, y], e]) => c.drawImage(FX.emojiImg(e), x - 72, y - 72, 144, 144));
+          lights.sort((a, b) => a[1] - b[1]).forEach(([x, y, col]) => {
+            for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : col; c.fillRect(x - 24, y - 26 * (i + 1), 48, 27); }
+            c.fillStyle = '#4a3a3a'; c.fillRect(x - 3, y - 172, 6, 18);
+            const f = c.createRadialGradient(x, y - 192, 2, x, y - 196, 46); f.addColorStop(0, '#fff'); f.addColorStop(0.35, '#ffe066'); f.addColorStop(0.7, '#ffa21f'); f.addColorStop(1, 'rgba(255,140,0,0)');
+            c.fillStyle = f; c.beginPath(); c.ellipse(x, y - 200, 30, 46, 0, 0, 7); c.fill();
+          });
+          return cv;
+        });
+      });
 
       function build() {
         cake.innerHTML = cakeSVG(K()) + '<div class="ck-layer spr"></div><div class="ck-layer deco"></div><div class="ck-layer cdl"></div>';
@@ -225,6 +248,7 @@
         decoLayer.append(d);
         decoCount++;
         if (decoLayer.children.length > 40) decoLayer.firstElementChild.remove();
+        if (decoCount >= 3) work.touch();
         if (decoCount === 3) g.timeout(() => g.say(`${g.cheer()} أضف شمعة!`), 700);
         if (decoCount === 3) candleBtn.classList.add('pulse');
       }
@@ -352,6 +376,7 @@
         gust();
         Sound.noise({ dur: 1.1, vol: 0.3, freq: 1000, sweep: 500, q: 0.5 });
         const n = candles.length;
+        work.touch(); work.save(); // with its lights still burning
         candles.forEach((c, i) => g.timeout(() => {
           c.node.classList.add('out');
           smoke(c);
@@ -366,11 +391,51 @@
         }, t1);
         g.timeout(() => {
           const d = tune();
-          g.timeout(() => g.celebrate({ emoji: '🎂', text: 'كعكة رائعة!', say: 'يمّ! كعكة رائعة!', then: newCake }), d * 1000 + 250);
+          g.timeout(() => g.celebrate({ work, emoji: '🎂', text: 'كعكة رائعة!', say: 'يمّ! كعكة رائعة!', then: newCake }), d * 1000 + 250);
         }, t1 + 350);
       }
 
+      // ---------- with the child's own breath (src/mic.js) ----------
+      // The first touch on the button listens, a second one blows for the child; without a microphone the first one does.
+      let ear = null, turn = 0;
+      function deaf() {
+        turn++;
+        if (ear) ear();
+        ear = null;
+        App.Mic.close();
+        cake.style.removeProperty('--wind');
+        blowBtn.classList.remove('hear');
+      }
+      g.cleanup = deaf;
+      g.paused = (on) => { if (on && ear) deaf(); };
+      function puff() {
+        if (busy || !candles.length) return;
+        if (ear || !App.Mic.wanted) { deaf(); blow(); return; }
+        poke();
+        const my = ++turn;
+        ear = () => {};
+        Sound.tap();
+        blowBtn.classList.remove('pulse'); blowBtn.classList.add('hear');
+        g.say('انفخ على الشموع بقوة!');
+        g.quiet(async () => {
+          if (my !== turn) return;
+          const ok = await App.Mic.open();
+          if (my !== turn) { if (!ear) App.Mic.close(); return; }
+          if (!ok) { deaf(); blow(); return; }
+          let wind = 0;
+          ear = App.Mic.blow((s, done) => {
+            if (!g.alive || g.held) return;
+            wind += (s - wind) * 0.5; cake.style.setProperty('--wind', wind.toFixed(2));
+            if (s > 0.2) poke();
+            if (done) { deaf(); blow(); }
+          });
+          g.timeout(() => { if (my === turn) g.say('انفخ أقوى!'); }, 7000);
+          g.timeout(() => { if (my === turn) { deaf(); blow(); } }, 16000); // nobody has to fail at a birthday cake
+        }, 500, 2600);
+      }
+
       function newCake() {
+        work.next();
         cake.classList.add('out');
         Sound.whoosh();
         g.timeout(() => {
@@ -444,7 +509,7 @@
       const instruction = () => (busy ? '' : candles.length ? 'انفخ الشموع!' : decoCount < 3 ? 'زيّن الكعكة!' : 'أضف شمعة!');
 
       const poke = g.idle(10000, () => {
-        if (busy) return;
+        if (busy || ear) return;
         if (candles.length) {
           g.say('انفخ الشموع!');
           blowBtn.classList.add('pulse');
@@ -459,7 +524,7 @@
       });
 
       candleBtn.addEventListener('click', addCandle);
-      blowBtn.addEventListener('click', blow);
+      blowBtn.addEventListener('click', puff);
       q.addEventListener('click', () => { Sound.tap(); const t = instruction(); if (t) g.say(t); });
       g.onResize(layout);
 

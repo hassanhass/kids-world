@@ -49,6 +49,7 @@
     bg: 'radial-gradient(circle at 50% 45%,#fff6fc 0,#ffd9f0 42%,#cdb8ff 100%)',
     cat: 'music',
     start(g) {
+      const L = App.Learn.start(g, { board: true }); // step = the longest row that was repeated
       let seq = [], pos = 0, mode = 'idle', wrong = 0, tok = 0;
 
       const poke = g.idle(10000, () => {
@@ -150,6 +151,7 @@
           else if (wrong >= 2) hint();
         } else {
           wrong++;
+          if (wrong >= 3 && seq.length > 1) { seq.pop(); wrong = 0; L.setStep(seq.length); } // too long: one less
           mode = 'oops';
           const my = ++tok;
           clearHint();
@@ -163,6 +165,7 @@
         mode = 'win';
         const my = ++tok;
         const done = seq.length;
+        if (done > L.step) L.setStep(done);
         g.progress(Math.min(done, TOP), TOP);
         g.timeout(() => {
           if (my !== tok) return;
@@ -174,7 +177,7 @@
         }, 380);
         const next = () => {
           if (my !== tok) return;
-          if (seq.length >= TOP) { seq = []; g.progress(0, TOP); }
+          if (seq.length >= TOP) { seq = []; addStep(); g.progress(0, TOP); }
           addStep();
           wrong = 0;
           showSeq(seq.length === 1 ? 'first' : 'next');
@@ -198,7 +201,7 @@
       });
 
       g.progress(0, TOP);
-      addStep();
+      for (let i = 0; i < Math.max(1, Math.min(L.step - 1, TOP - 2)); i++) addStep();
       g.timeout(() => showSeq('first'), 400);
     },
   });

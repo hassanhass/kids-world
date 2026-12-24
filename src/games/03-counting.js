@@ -37,14 +37,16 @@
     bg: 'radial-gradient(ellipse 80% 40% at 50% 105%,#ffe7a6 0 60%,transparent 61%),linear-gradient(180deg,#9fdcff 0%,#e6f8ff 62%,#fff1c9 100%)',
     cat: 'numbers',
     start(g) {
-      let level = 0, N = 2, thing = null, lastThing = null, count = 0, busy = false;
+      const L = App.Learn.start(g, { set: 'count', board: true });
+      let slips = 0, N = 2, thing = null, lastThing = null, count = 0, counted = 0, busy = false;
       let items = [], slots = [];
       const tray = el('div', 'ct-tray');
       g.root.append(tray);
 
       function newRound() {
-        const maxN = Math.min(10, 3 + Math.floor(level / 2));
-        N = randi(Math.max(2, maxN - 3), maxN);
+        const maxN = Math.min(10, 3 + Math.floor(L.step / 2));
+        N = L.next(Array.from({ length: maxN - Math.max(2, maxN - 3) + 1 }, (_, i) => maxN - i));
+        slips = 0;
         thing = pick(THINGS.filter((t) => t !== lastThing));
         lastThing = thing;
         build();
@@ -132,12 +134,21 @@
       }
 
       function finish() {
-        if (level >= 3 && Math.random() < 0.45) quiz();
+        if (L.step >= 2 && Math.random() < 0.6) quiz();
         else win();
       }
       function win() {
-        level++;
-        g.celebrate({ emoji: arNum(N), text: `${thing.e} ${g.cheer()}`, say: `${NUMS[N]}! ${g.cheer()}`, then: newRound });
+        const prize = L.board(slips, 0, 2);
+        counted += N;
+        if (counted < 10) { // a party for every ten things that were counted; small groups follow one another
+          Sound.good();
+          slots.forEach((s, i) => g.timeout(() => { const p = App.center(s.slot.getBoundingClientRect()); FX.burst(p.x, p.y, { count: 14, speed: 380 }); }, i * 90));
+          g.say(`${NUMS[N]}! ${g.cheer()}`);
+          g.quiet(newRound, 1300, 3000);
+          return;
+        }
+        counted = 0;
+        g.celebrate({ prize, emoji: arNum(N), text: `${thing.e} ${g.cheer()}`, say: `${NUMS[N]}! ${g.cheer()}`, then: newRound });
       }
 
       function quiz() {
@@ -156,11 +167,14 @@
             if (!g.alive || box.dataset.done) return;
             if (v === N) {
               box.dataset.done = '1';
+              L.good();
               const p = App.center(b.getBoundingClientRect());
               FX.burst(p.x, p.y, { count: 30 });
               g.timeout(() => { box.remove(); win(); }, 500);
             } else {
               App.anim(b, 'shake', 550);
+              slips++;
+              L.bad(v);
               Sound.oops();
               g.say(`هذا ${NUMS[v]}. عدّ مرة ثانية`);
             }

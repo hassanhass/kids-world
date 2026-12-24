@@ -71,7 +71,8 @@
     cat: 'words',
     start(g) {
       const en = App.lang === 'en', ABC = App.ABC.say;
-      let rounds = 0, placed = 0, n = 2, busy = true, slots = [], blocks = [], lastL = null;
+      const M = App.Learn.start(g, { board: true });
+      let slips = 0, placed = 0, n = 2, busy = true, slots = [], blocks = [], lastL = null;
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t">ضع الحرف في مكانه</span>');
       const board = el('div', 'lm-board');
@@ -98,8 +99,9 @@
       }
 
       function round() {
-        busy = false; placed = 0;
-        const set = pickSet(rounds);
+        busy = false; placed = 0; slips = 0;
+        M.ask();
+        const set = pickSet(M.step);
         n = set.length;
         slotsEl.innerHTML = '';
         blocksEl.innerHTML = '';
@@ -172,15 +174,16 @@
           g.say(`${en ? ABC.done(item.L) : `${snd(item.L)} ${item.L[2]}!`} ${last ? '' : g.cheer()}`);
           if (last) {
             busy = true;
-            rounds++;
+            const prize = M.board(slips, 1, Math.max(2, n));
             const L = lastL;
-            g.quiet(() => g.celebrate({ emoji: L[3], then: round }), 1300, 3200);
+            g.quiet(() => g.celebrate({ prize, emoji: L[3], then: round }), 1300, 3200);
           }
           return true;
         }
         const other = slots.find((o) => o !== mine && App.dist(pt, App.center(o.el.getBoundingClientRect())) < s * 0.62);
         if (other) {
-          item.miss++;
+          item.miss++; slips++;
+          M.bad();
           Sound.oops();
           other.el.classList.remove('wig');
           void other.el.offsetWidth;

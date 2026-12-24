@@ -115,6 +115,10 @@ def texts(read):
     for gid, f in (("squishy", "51-squishy.js"), ("mochi", "56-mochi.js")):
         out[gid] = [n + "!" for n in re.findall(r"^\s*id: '\w+', n: " + S, read(f), re.M)]
 
+    out["ball"] = [f"الدور لك! المس {n}!" for n in re.findall(r"\w+: " + S, between(read("88-ball.js"), "const NAMES", "}"))]
+    out["missions"] = [f"أحضر شيئاً لونه {n}!" for n in re.findall(r"\[" + S + r", '#", between(read("91-missions.js"), "const COLORS", ";"))]
+    out["*"] = [f"حكاية {re.search(' title: ' + S, read(f))[1]}! المس الكتاب لنبدأ!" for f in ("92-bears.js", "93-hood.js", "94-hare.js", "95-lion.js")]
+
     s = read("37-fruitveg.js")
     fruit = re.findall(r"d: " + S, between(s, "const FRUITS", "].map"))
     veg = re.findall(r"d: " + S, between(s, "const VEG", "].map"))

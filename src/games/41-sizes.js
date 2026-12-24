@@ -54,7 +54,8 @@
     bg: 'repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 4vmin,transparent 4vmin 8vmin),linear-gradient(180deg,#fff0c9 0%,#ffe1ec 55%,#f4e6ff 100%)',
     cat: 'logic',
     start(g) {
-      let round = 0, n = 3, thing = null, lastThing = null, busy = true, wrong = 0, sizes = [];
+      const L = App.Learn.start(g, { board: true });
+      let told = false, n = 3, thing = null, lastThing = null, busy = true, wrong = 0, sizes = [];
       let slots = [], pieces = [];
       const q = el('button', 'q-bubble', '<span class="sz-dots"><i></i><i></i><i></i></span><span class="t">من الصغير للكبير</span><span class="spk">🔊</span>');
       const shelf = el('div', 'sz-shelf');
@@ -139,7 +140,8 @@
 
       function newRound() {
         busy = true; wrong = 0;
-        n = round < 3 ? 3 : round < 6 ? 4 : round % 2 ? 4 : 5;
+        L.ask();
+        n = L.step < 3 ? 3 : L.step < 6 ? 4 : L.step % 2 ? 4 : 5;
         if (g.root.clientWidth < g.root.clientHeight * 0.8) n = Math.min(n, 4);
         thing = pick(THINGS.filter((t) => t !== lastThing));
         lastThing = thing;
@@ -155,7 +157,8 @@
         buildPieces(true);
         g.progress(0, n);
         g.timeout(() => {
-          g.say(round === 0 ? 'ضع كل واحد في مكانه، من الصغير إلى الكبير!' : 'من الصغير إلى الكبير!');
+          g.say(!told ? 'ضع كل واحد في مكانه، من الصغير إلى الكبير!' : 'من الصغير إلى الكبير!');
+          told = true;
           busy = false;
           poke();
         }, 450);
@@ -200,6 +203,7 @@
         const other = slotAt(pt);
         if (other) {
           wrong++;
+          L.bad();
           Sound.oops();
           App.anim(it.v, 'shake', 550);
           const big = it.i > other.i;
@@ -222,8 +226,7 @@
             }, 200 + i * 620)
           );
           g.timeout(() => {
-            round++;
-            g.celebrate({ emoji: thing[0], then: newRound });
+            g.celebrate({ prize: L.board(wrong, 1, n), emoji: thing[0], then: newRound });
           }, 400 + n * 620 + 500);
         }, 500);
       }

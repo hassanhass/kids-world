@@ -37,7 +37,7 @@
     bg: 'radial-gradient(circle at 50% 46%,#33257a 0,#1a1350 50%,#0b0828 100%)',
     cat: 'colors',
     start(g) {
-      let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, N = 6, ink = 0, lastNote = 0, sweeping = false, demo = null;
+      let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, N = 6, ink = 0, sheet = 0, lastNote = 0, sweeping = false, demo = null;
       const ptrs = new Map();
 
       for (let i = 0; i < 30; i++) {
@@ -115,6 +115,17 @@
         drawGuide();
       }
 
+      // the finished picture for the album
+      const work = g.work(() => {
+        const k = document.createElement('canvas'), c = k.getContext('2d');
+        k.width = art.width; k.height = art.height;
+        const sky = c.createRadialGradient(cx * dpr, cy * dpr, 0, cx * dpr, cy * dpr, Math.hypot(k.width, k.height) / 2);
+        [[0, '#33257a'], [0.5, '#1a1350'], [1, '#0b0828']].forEach(([a, b]) => sky.addColorStop(a, b));
+        c.fillStyle = sky; c.fillRect(0, 0, k.width, k.height);
+        c.drawImage(art, 0, 0);
+        return k;
+      });
+
       // draw one smoothed piece of stroke in all 2N mirrored copies
       function stroke(st, pts) {
         if (!pts.length) return;
@@ -122,7 +133,7 @@
         for (const p of pts) {
           const mid = { x: (st.p.x + p.x) / 2, y: (st.p.y + p.y) / 2 };
           segs.push([st.m.x - cx, st.m.y - cy, st.p.x - cx, st.p.y - cy, mid.x - cx, mid.y - cy]);
-          if (!st.demo) ink += App.dist(st.p, p);
+          if (!st.demo) { ink += App.dist(st.p, p); sheet += App.dist(st.p, p); if (sheet > 260) work.touch(); }
           st.hue = (st.hue + App.dist(st.p, p) * 0.35) % 360;
           st.m = mid; st.p = p;
         }
@@ -230,6 +241,8 @@
         if (sweeping) return;
         poke();
         sweeping = true;
+        const old = work.next();
+        if (old) App.toAlbum(old);
         ptrs.clear();
         demo = null;
         Sound.whoosh();
@@ -237,7 +250,7 @@
         g.say('لوحة جديدة!');
         g.timeout(() => {
           ctx.clearRect(0, 0, W, H);
-          ink = 0;
+          ink = sheet = 0;
           art.classList.add('reset');
           art.classList.remove('sweep');
           void art.offsetWidth;
@@ -255,7 +268,7 @@
           return;
         }
         ink = 0;
-        g.celebrate({ emoji: '❄️', text: 'لوحة سحرية!', say: 'واو! لوحة سحرية!' });
+        g.celebrate({ work, emoji: '❄️', text: 'لوحة سحرية!', say: 'واو! لوحة سحرية!' });
       });
 
       const poke = g.idle(15000, () => g.say('ارسم بإصبعك، وشاهد المرآة السحرية!'));

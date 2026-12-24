@@ -61,7 +61,8 @@
     bg: 'linear-gradient(180deg,#fff7df 0%,#ffeec2 100%)',
     start(g) {
       const SET = 6;
-      let queue = [], cur = null, piece = null, done = 0, wrong = 0, busy = true, downC = null;
+      const L = App.Learn.start(g, { set: 'kind', key: (x) => x.e, name: what, board: true });
+      let queue = [], cur = null, piece = null, done = 0, wrong = 0, slips = 0, busy = true, downC = null;
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t">فاكهة أم خضار؟</span>');
       const spot = el('div', 'fv-spot');
@@ -107,10 +108,10 @@
       g.onResize(layout);
 
       function newSet() {
-        done = 0;
+        done = 0; slips = 0;
         baskets.forEach((b) => { b.pile.innerHTML = ''; });
         g.progress(0, SET);
-        let list = shuffle(shuffle(FRUITS).slice(0, 3).concat(shuffle(VEG).slice(0, 3)));
+        let list = shuffle(L.some(FRUITS, 3).concat(L.some(VEG, 3)));
         for (let k = 0; k < 20 && list.some((it, i) => i > 1 && it.k === list[i - 1].k && it.k === list[i - 2].k); k++) list = shuffle(list);
         queue = list;
         nextItem();
@@ -122,6 +123,7 @@
         busy = false; wrong = 0;
         baskets.forEach((b) => b.el.classList.remove('hint'));
         cur = queue.shift();
+        L.ask(cur);
         spot.innerHTML = '';
         piece = el('div', 'fv-it', `<span class="v">${cur.e}</span>`);
         piece.setAttribute('aria-label', cur.n);
@@ -154,7 +156,8 @@
           return false;
         }
         if (hit.k !== item.k) {
-          wrong++;
+          wrong++; slips++;
+          L.bad();
           Sound.oops();
           App.anim(hit.bx, 'shake', 550);
           g.say(`لا! ${what(item)}`);
@@ -183,9 +186,10 @@
           FX.burst(c.x, r.top + r.height * 0.3, { emojis: [item.e, '✨'], count: 5, speed: 360, g: 500 });
         }, 380);
         g.say(what(item));
+        if (!wrong) L.good();
         done++;
         g.progress(done, SET);
-        if (done >= SET) g.timeout(() => g.celebrate({ emoji: '🧺', say: `${g.cheer()} رتبت كل الفواكه والخضار!`, then: newSet }), 2000);
+        if (done >= SET) g.timeout(() => g.celebrate({ prize: L.board(slips), emoji: '🧺', say: `${g.cheer()} رتبت كل الفواكه والخضار!`, then: newSet }), 2000);
         else g.timeout(nextItem, 2000);
         return true;
       }

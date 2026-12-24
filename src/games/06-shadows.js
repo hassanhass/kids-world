@@ -33,7 +33,8 @@
     bg: 'radial-gradient(circle at 50% 0%,rgba(255,255,255,.6) 0 20%,transparent 55%),linear-gradient(180deg,#ffc89a 0%,#ff9fb0 55%,#c7a6ff 100%)',
     cat: 'logic',
     start(g) {
-      let rounds = 0, placed = 0, n = 2, busy = false, pieces = [], slots = [];
+      const L = App.Learn.start(g, { board: true });
+      let slips = 0, placed = 0, n = 2, busy = false, pieces = [], slots = [];
       const wall = el('div', 'sd-wall');
       const floor = el('div', 'sd-floor');
       g.root.append(wall, floor);
@@ -44,8 +45,9 @@
       }
 
       function round() {
-        busy = false; placed = 0;
-        n = Math.min(5, 2 + Math.floor(rounds / 2));
+        busy = false; placed = 0; slips = 0;
+        n = Math.min(5, 2 + Math.floor(L.step / 2));
+        L.ask();
         wall.innerHTML = ''; floor.innerHTML = '';
         const set = shuffle(THINGS).slice(0, n);
         sizeIt();
@@ -87,8 +89,8 @@
           g.progress(placed, n);
           if (placed === n) {
             busy = true;
-            rounds++;
-            g.timeout(() => g.celebrate({ emoji: '🔦', then: round }), 800);
+            const prize = L.board(slips, 1, Math.max(2, n));
+            g.timeout(() => g.celebrate({ prize, emoji: '🔦', then: round }), 800);
           } else {
             g.say(`${item.t[1]}! ${g.cheer()}`);
           }
@@ -96,6 +98,8 @@
         }
         const other = slots.find((o) => o.t !== item.t && App.dist(pt, App.center(o.s.getBoundingClientRect())) < s * 0.62);
         if (other) {
+          slips++;
+          L.bad();
           Sound.oops();
           g.say('ليس هذا الظل. حاول مرة ثانية');
         }

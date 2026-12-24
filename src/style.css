@@ -62,21 +62,17 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 /* a button that asks before it works («لمسة أخرى للعودة») */
 .round-btn{position:relative}
 .round-btn.ask{z-index:5;background:#ffd23f;animation:ask .8s ease-in-out infinite}
-.round-btn.ask::after{content:attr(data-ask);position:absolute;top:calc(100% + 1.4vmin);inset-inline-start:0;padding:.25em .9em;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;font-size:clamp(17px,3.2vmin,30px);line-height:1.5;white-space:nowrap;box-shadow:0 .8vmin 0 rgba(42,34,87,.2),0 1.6vmin 3vmin rgba(42,34,87,.22)}
-@media (max-height:520px){.splash-inner:has(.sound-on:not([hidden]))+.parent-tip{display:none}}
+.round-btn.ask::after{content:attr(data-ask);pointer-events:none;position:absolute;top:calc(100% + 1.4vmin);inset-inline-start:0;padding:.25em .9em;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;font-size:clamp(17px,3.2vmin,30px);line-height:1.5;white-space:nowrap;box-shadow:0 .8vmin 0 rgba(42,34,87,.2),0 1.6vmin 3vmin rgba(42,34,87,.22)}
+@media (max-height:520px){.splash-inner:has(.sound-on:not([hidden]))~.parent-tip{display:none}}
 @keyframes ask{0%,100%{transform:scale(1.06)}50%{transform:scale(1.22)}}
-.star-pill{display:flex;align-items:center;gap:.25em;height:clamp(48px,9vmin,76px);padding:0 .6em 0 .5em;border-radius:999px;background:#fff;box-shadow:0 .8vmin 0 rgba(42,34,87,.22),0 1.4vmin 2.4vmin rgba(42,34,87,.15);font-weight:800;font-size:clamp(22px,4.4vmin,38px);font-variant-numeric:tabular-nums;line-height:1}
-.star-pill .st{font-size:1.05em}
-.star-pill b{min-width:1ch;text-align:center;padding-top:.12em}
-.star-pill.bump{animation:bump .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes bump{40%{transform:scale(1.25)}}
 
 /* ---------- home ---------- */
 .home-wrap{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:2vmin;padding:calc(env(safe-area-inset-top,0px) + 1.6vmin) max(16px,3vmin,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 2.4vmin) max(16px,3vmin,env(safe-area-inset-left,0px))}
 .home-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
-.cats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(6px,1.8vmin,22px);flex:none}
+.cats{display:flex;justify-content:center;align-items:flex-start;gap:clamp(5px,min(1.7vmin,1.1vw),20px);flex:none}
 .cat{display:flex;flex-direction:column;align-items:center;gap:.5vmin;min-width:0}
-.cat .ic{width:clamp(46px,8.6vmin,80px);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(24px,4.6vmin,42px);line-height:1;box-shadow:0 .7vmin 0 rgba(42,34,87,.2);transition:transform .2s,background .2s,box-shadow .2s}
+.cat .ic{width:clamp(44px,min(8.6vmin,6.7vw),80px);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(24px,4.6vmin,42px);line-height:1;box-shadow:0 .7vmin 0 rgba(42,34,87,.2);transition:transform .2s,background .2s,box-shadow .2s}
 .cat .lb{font-weight:800;font-size:clamp(12px,2vmin,19px);line-height:1.5;color:var(--ink);white-space:nowrap;background:rgba(255,255,255,.8);padding:0 .6em;border-radius:999px;transition:background .2s,color .2s}
 .cat.on .ic{background:var(--cc);transform:scale(1.12);box-shadow:0 0 0 .6vmin #fff,0 .7vmin 0 .6vmin rgba(42,34,87,.2)}
 .cat.on .lb{background:var(--cc);color:#fff}
@@ -87,8 +83,10 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @media (max-width:560px){
   .home-top{gap:8px}
   .home-top .logo{font-size:clamp(20px,6.6vw,30px)}
-  .home-top .star-pill{padding:0 .5em 0 .35em}
-  .cats{flex-wrap:wrap;gap:8px 14px;max-width:320px;margin:0 auto}
+  .cats{flex-wrap:wrap;gap:8px 10px;max-width:326px;margin:0 auto}
+  .cat .ic{width:46px}
+  .home-btns{gap:7px}
+  .home-top .round-btn{width:44px}
 }
 .grid{flex:1;min-height:0;display:grid;gap:2.6vmin;justify-content:center;align-content:center}
 .tile{position:relative;min-width:0;min-height:0;border-radius:clamp(18px,4vmin,38px);background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 1vmin 0 var(--c3),0 2vmin 3vmin rgba(42,34,87,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;transition:transform .12s,box-shadow .12s}
@@ -113,6 +111,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 /* ---------- celebration + effects ---------- */
 #cheer{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;background:radial-gradient(circle,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 62%)}
 .cheer-emoji{font-size:clamp(90px,30vmin,300px);line-height:1.05;font-weight:800;color:#fff;filter:drop-shadow(0 1.5vmin 0 rgba(42,34,87,.18))}
+.cheer-emoji .polaroid{font-size:0;filter:none}
 .cheer-emoji.is-text{text-shadow:var(--outline),0 .06em 0 #ff5f9e}
 .cheer-text{font-weight:800;color:#fff;font-size:clamp(40px,11vmin,110px);line-height:1.2;text-shadow:var(--outline),0 .1em 0 #ff5f9e,0 .14em .25em rgba(42,34,87,.3);white-space:nowrap}
 #cheer.show .cheer-emoji{animation:cheer-in .7s cubic-bezier(.34,1.56,.64,1) both,wiggle 1s .7s ease-in-out infinite}
@@ -120,7 +119,6 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @keyframes cheer-in{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
 @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:100;pointer-events:none}
-.fly-star{position:fixed;z-index:110;font-size:12vmin;line-height:1;margin:-6vmin 0 0 -6vmin;pointer-events:none;transition:transform .9s cubic-bezier(.55,-0.35,.6,1)}
 .hand-hint{position:fixed;z-index:80;font-size:clamp(48px,11vmin,110px);line-height:1;margin:-.6vmin 0 0 -4.6vmin;pointer-events:none;filter:drop-shadow(0 1vmin 1vmin rgba(0,0,0,.3))}
 
 /* ---------- shared game pieces ---------- */
@@ -130,6 +128,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .shake{animation:shake .5s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-2vmin) rotate(-5deg)}40%{transform:translateX(2vmin) rotate(5deg)}60%{transform:translateX(-1.4vmin) rotate(-3deg)}80%{transform:translateX(1.4vmin) rotate(3deg)}}
 .pulse{animation:pulse .9s ease-in-out infinite}
+.q-bubble.pulse{animation-name:qpulse}
+@keyframes qpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .dragging{filter:drop-shadow(0 2.4vmin 1.6vmin rgba(42,34,87,.3))}

@@ -90,7 +90,7 @@
           const d = App.SFX.play(A.x);
           g.timeout(() => g.say(`${A.n}!`), d ? d * 1000 + 100 : 0);
         }, 500);
-        g.timeout(() => App.addStar(r.left + ax, r.top + ay), 1400);
+        g.timeout(() => App.reward(r.left + ax, r.top + ay), 1400);
         g.timeout(() => {
           if (found % 3 === 0) g.celebrate({ emoji: A.e, text: 'نافذة نظيفة!', say: 'رائع! نظّفت النافذة', then: () => { next(cam.S); g.say('نافذة جديدة!'); } });
           else { next(cam.S); g.say('من يختبئ هنا؟'); }

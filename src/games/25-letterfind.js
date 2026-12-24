@@ -91,8 +91,8 @@
       const alike = (a, b) => { const gr = groupOf(a); return !!gr && gr.includes(b); };
       const question = (L) => (en ? ABC.find(L) : `أين حرف ${al(L)}؟`);
       const SET = 5;
-      let round = 0, setNo = 0, streak = 0, wrong = 0, busy = true, target = null, items = [], askT = null, kind = 'bal';
-      const recent = [];
+      const M = App.Learn.start(g, { set: 'letter', key: (L) => L[0] });
+      let setNo = 0, streak = 0, busy = true, target = null, items = [], askT = null, kind = 'bal';
 
       g.root.insertAdjacentHTML('beforeend', '<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>');
       const night = el('div', 'lf-night', '<span class="lf-moon">🌙</span>');
@@ -103,7 +103,7 @@
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       g.root.append(night, field, q);
 
-      const ask = () => { if (target) g.say(en ? ABC.ask(target) : `أين حرف ${al(target)}؟ ${snd(target)}`); };
+      const ask = (M.repeat = () => { if (target) g.say(en ? ABC.ask(target) : `أين حرف ${al(target)}؟ ${snd(target)}`); });
 
       function layout() {
         const W = field.clientWidth, H = field.clientHeight, n = items.length;
@@ -118,16 +118,9 @@
       g.onResize(layout);
 
       function pickSet() {
-        const n = round < 3 ? 2 : round < 11 ? 3 : 4;
+        const round = M.step, n = round < 3 ? 2 : round < 11 ? 3 : 4;
         const tricky = round >= 7;
-        let pool = LETTERS.filter((L) => !recent.includes(L[0]));
-        if (tricky && Math.random() < 0.8) {
-          const p2 = pool.filter((L) => groupOf(L[0]));
-          if (p2.length) pool = p2;
-        }
-        const T = pick(pool);
-        recent.push(T[0]);
-        if (recent.length > 10) recent.shift();
+        const T = M.next(LETTERS);
         const set = [T];
         if (tricky) {
           const k = round >= 11 ? 2 : 1;
@@ -142,7 +135,7 @@
       }
 
       function next() {
-        busy = false; wrong = 0;
+        busy = false;
         kind = setNo % 2 ? 'star' : 'bal';
         g.root.classList.toggle('lf-dark', kind === 'star');
         const set = pickSet();
@@ -181,7 +174,7 @@
         poke();
         if (askT) { g.clear(askT); askT = null; }
         if (it.L === target) {
-          busy = true; round++; streak++;
+          busy = true; if (M.good()) streak++;
           const vis = it.b.querySelector(kind === 'bal' ? '.lf-bal' : '.lf-star');
           const r = vis.getBoundingClientRect();
           const p = App.center(r);
@@ -220,7 +213,7 @@
             }
           }, 2400, 4000);
         } else {
-          wrong++;
+          const wrong = M.bad(it.L);
           App.anim(it.b, 'shake', 550);
           Sound.oops();
           g.say(en ? ABC.wrong(it.L) : `هذا حرف ${al(it.L)}`);

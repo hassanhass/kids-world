@@ -94,7 +94,8 @@
       const DECK = 6, QUIZ = 3;
       const side = App.lang === 'en' ? -1 : 1; // cards travel with the reading direction
       let mode = 'menu', theme = null, deck = [], idx = 0, card = null, tok = 0, busy = false, lock = false;
-      let qn = 0, target = null, asked = [], wrong = 0, choices = [], askT = null, drag = null, tiles = [];
+      const M = App.Learn.start(g, { set: 'pic', key: (it) => it.e, name: (it) => it.d });
+      let qn = 0, target = null, asked = [], choices = [], askT = null, drag = null, tiles = [];
       const done = new Set(App.store.get('words_done', []));
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
@@ -182,7 +183,7 @@
 
       function startDeck(t) {
         tok++; mode = 'cards'; theme = t; lock = false; drag = null;
-        deck = shuffle(t.items).slice(0, DECK);
+        deck = M.some(t.items, DECK);
         idx = 0;
         show('cards');
         g.root.style.setProperty('--tl', t.c[0]);
@@ -306,7 +307,7 @@
         qwrap.style.setProperty('--ww', f.cols * cs + (f.cols - 1) * gap + 2 + 'px');
       }
 
-      const askQ = () => { if (target) g.say(`أين ${target.d}؟`); };
+      const askQ = (M.repeat = () => { if (target && mode === 'quiz') g.say(`أين ${target.d}؟`); });
 
       function startQuiz() {
         tok++; mode = 'quiz'; qn = 0; asked = []; target = null; busy = true;
@@ -321,10 +322,10 @@
       }
 
       function nextQ() {
-        busy = false; wrong = 0;
-        target = pick(deck.filter((x) => !asked.includes(x)));
+        busy = false;
+        target = M.next(deck.filter((x) => !asked.includes(x)));
         asked.push(target);
-        const opts = shuffle([target, ...shuffle(deck.filter((x) => x !== target)).slice(0, 2)]);
+        const opts = shuffle([target, ...M.others(deck, 2)]);
         qwrap.innerHTML = '';
         choices = opts.map((it, i) => {
           const b = el('button', 'wd-choice', `<span>${it.e}</span>`);
@@ -345,7 +346,7 @@
         poke();
         if (askT) { g.clear(askT); askT = null; }
         if (o.it === target) {
-          busy = true; qn++;
+          busy = true; if (M.good()) qn++;
           o.b.classList.remove('pulse');
           o.b.classList.add('right');
           choices.forEach((x) => { if (x !== o) x.b.classList.add('fade'); });
@@ -354,7 +355,7 @@
           FX.burst(p.x, p.y, { count: 30 });
           g.say(`نعم! ${dem(target)} ${target.d}!`);
           g.progress(qn, QUIZ);
-          if (qn >= QUIZ) {
+          if (qn >= QUIZ || asked.length >= deck.length) {
             done.add(theme.n);
             App.store.set('words_done', [...done]);
             const t = theme;
@@ -363,7 +364,7 @@
             later(nextQ, 2100);
           }
         } else {
-          wrong++;
+          const wrong = M.bad(o.it);
           App.anim(o.b, 'shake', 550);
           Sound.oops();
           g.say(`${dem(o.it)} ${o.it.n}`);

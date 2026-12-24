@@ -106,7 +106,7 @@
     emoji: '👠',
     colors: ['#cfd3ff', '#9aa0f5', '#5f5fce'],
     bg: '#f1d4ab',
-    cat: 'girls',
+    cat: 'girls', also: { stories: 5 },
     rank: 9,
     start(g) {
       const puffs = new G.Puffs(360);

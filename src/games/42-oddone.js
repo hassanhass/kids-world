@@ -66,14 +66,15 @@
     cat: 'logic',
     start(g) {
       const SET = 5;
-      let solved = 0, streak = 0, busy = true, wrong = 0, idleN = 0, round = null, cards = [], askT = null;
+      const L = App.Learn.start(g);
+      let streak = 0, busy = true, idleN = 0, round = null, cards = [], askT = null;
       const q = el('button', 'q-bubble', '<span>👀</span><span class="t">أيّها مختلف؟</span><span class="spk">🔊</span>');
       const area = el('div', 'od-area');
       const wrap = el('div', 'od-wrap');
       area.append(wrap);
       g.root.append(area, q);
 
-      const ask = () => g.say('أيّها مختلف؟');
+      const ask = (L.repeat = () => g.say('أيّها مختلف؟'));
       const diff = (f) => (f ? 'مختلفة' : 'مختلف');
 
       function layout() {
@@ -89,6 +90,7 @@
       g.onResize(layout);
 
       function makeRound() {
+        const solved = L.step;
         const kind = solved < 5 ? 'same' : solved < 10 ? 'kind' : solved < 15 ? 'color' : pick(['same', 'kind', 'kind', 'color', 'color']);
         const n = solved < 15 && solved % 5 < 2 ? 3 : 4;
         if (kind === 'same') {
@@ -122,7 +124,8 @@
       }
 
       function next() {
-        busy = false; wrong = 0; idleN = 0;
+        busy = false; idleN = 0;
+        L.ask();
         round = makeRound();
         const list = shuffle([{ ...round.odd, odd: true }, ...round.same.map((s) => ({ ...s, odd: false }))]);
         wrap.classList.remove('out');
@@ -146,6 +149,7 @@
         const v = c.querySelector('.v');
         if (it.odd) {
           busy = true;
+          if (L.good()) streak++;
           c.classList.remove('hint');
           c.classList.add('right');
           cards.forEach((o) => { if (o.c !== c) o.c.classList.add('same'); });
@@ -154,7 +158,6 @@
           FX.burst(p.x, p.y, { count: 30 });
           FX.ring(p.x, p.y, '#ffd23f', c.offsetWidth * 1.1);
           g.say(`${g.cheer()} ${round.why}`);
-          streak++; solved++;
           g.progress(streak, SET);
           const after = () => {
             wrap.classList.add('out');
@@ -167,7 +170,7 @@
             g.timeout(after, 3800);
           }
         } else {
-          wrong++;
+          const wrong = L.bad();
           Sound.oops();
           App.anim(v, 'shake', 550);
           g.say(it.say);

@@ -8,6 +8,7 @@
       <div id="langPill" class="lang-pill" dir="ltr" data-raw><button data-l="ar" lang="ar">العربية</button><button data-l="en" lang="en">English</button></div>
       <button id="soundOn" class="sound-on" hidden>🔇 الصوت مغلق. المسوا هنا لتشغيله</button>
     </div>
+    <button class="round-btn pa-btn pa-corner" aria-label="للأهل" data-en="For parents"></button>
     <p class="parent-tip"><span>للأهل: ارفعوا الصوت وأوقفوا الوضع الصامت، وأضيفوا الصفحة إلى الشاشة الرئيسية لتعمل كتطبيق بملء الشاشة.</span></p>
   </section>
 
@@ -20,7 +21,10 @@
           <button id="langBtn" class="round-btn lang-btn" data-raw>EN</button>
         </div>
         <h1 class="logo">عالم الصغار</h1>
-        <div class="star-pill" aria-label="النجوم" data-en="Stars"><span class="st">⭐</span><b data-stars>٠</b></div>
+        <div class="home-btns">
+          <button class="round-btn pa-btn" aria-label="للأهل" data-en="For parents"></button>
+          <button id="albumBtn" class="round-btn book-btn" aria-label="ألبومي" data-en="My album"></button>
+        </div>
       </header>
       <nav id="cats" class="cats" aria-label="أقسام الألعاب" data-en="Game sections"></nav>
       <main id="grid" class="grid"></main>
@@ -32,7 +36,10 @@
     <div class="stage-top">
       <button id="homeBtn" class="round-btn" aria-label="العودة إلى القائمة" data-en="Back to the menu">🏠</button>
       <div id="progress" class="progress"></div>
-      <div class="star-pill" aria-label="النجوم" data-en="Stars"><span class="st">⭐</span><b data-stars>٠</b></div>
+      <div class="home-btns">
+        <button id="nextBtn" class="round-btn next-btn" aria-label="إلى المحطة التالية" data-en="Next stop" hidden></button>
+        <button id="bookBtn" class="round-btn book-btn" aria-label="ألبومي" data-en="My album"></button>
+      </div>
     </div>
   </section>
 

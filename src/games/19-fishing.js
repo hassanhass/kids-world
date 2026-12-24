@@ -43,7 +43,8 @@
     cat: 'numbers',
     start(g) {
       const SET = 5;
-      let level = 0, caught = 0, wrong = 0, busy = false, target = null, lastN = 0, askT = null;
+      const L = App.Learn.start(g, { set: 'num', key: (f) => f.n || f });
+      let caught = 0, dot = false, upTo = 5, many = 3, busy = false, target = null, askT = null;
       let W = 0, H = 0, wt = 0, fsz = 100, lanes = [];
       let fish = [];
       const hook = { st: 'idle', x: 0, y: 0, f: null, t: 0, splashed: false };
@@ -67,9 +68,7 @@
         water.append(d);
       });
 
-      const pool = () => (level === 0 ? 5 : level === 1 ? 7 : 9);
-      const nFish = () => (level === 0 ? 3 : 4);
-      const ask = () => { if (target) g.say(`اصطد السمكة رقم ${NUMS[target.n]}!`); };
+      const ask = (L.repeat = () => { if (target) g.say(`اصطد السمكة رقم ${NUMS[target.n]}!`); });
 
       function measure() {
         W = g.root.clientWidth; H = g.root.clientHeight;
@@ -77,7 +76,7 @@
         g.root.style.setProperty('--wt', wt + 'px');
         const ins = App.insets();
         const bot = ins.bottom + Math.min(W, H) * 0.06;
-        const n = nFish();
+        const n = many;
         const top = wt + Math.min(W, H) * 0.03;
         const laneH = Math.max(40, (H - bot - top) / n);
         fsz = Math.max(56, Math.min(laneH * 0.9, W * 0.27, 180));
@@ -101,7 +100,7 @@
         const f = {
           node, n, lane, e: node.querySelector('.e'), b: node.querySelector('.b'),
           laneY: lanes[lane], y: lanes[lane], x: 0, dir: 1, st: 'swim', boost: 1,
-          speed: W * rand(0.06, 0.09) * (1 + Math.min(level, 4) * 0.08), ph: rand(0, 6), bf: rand(1.2, 2), amp: Math.min(10, fsz * 0.07),
+          speed: W * rand(0.06, 0.09) * (1 + Math.min(L.step / 5, 4) * 0.08), ph: rand(0, 6), bf: rand(1.2, 2), amp: Math.min(10, fsz * 0.07),
         };
         if (enter) {
           const fromLeft = Math.random() < 0.5;
@@ -125,15 +124,17 @@
       function freshNumber() {
         const have = fish.map((f) => f.n);
         const opts = [];
-        for (let i = 1; i <= pool(); i++) if (!have.includes(i)) opts.push(i);
-        return pick(opts);
+        for (let i = 1; i <= upTo; i++) if (!have.includes(i)) opts.push(i);
+        return L.some(opts, 1)[0];
       }
 
       function newSchool() {
         fish.forEach((f) => f.node.remove());
         fish = [];
+        upTo = L.step < 5 ? 5 : L.step < 10 ? 7 : 9;
+        many = L.step < 4 ? 3 : 4;
         measure();
-        const nums = shuffle(Array.from({ length: pool() }, (_, i) => i + 1)).slice(0, nFish());
+        const nums = L.some(Array.from({ length: upTo }, (_, i) => i + 1), many);
         nums.forEach((n, i) => makeFish(i, n, false));
       }
 
@@ -142,10 +143,7 @@
         const onScreen = free.filter((f) => f.x > fsz * 0.3 && f.x < W - fsz * 0.3);
         const list = onScreen.length ? onScreen : free;
         if (!list.length) { g.timeout(newTarget, 500); return; }
-        const prefer = list.filter((f) => f.n !== lastN);
-        target = pick(prefer.length ? prefer : list);
-        lastN = target.n;
-        wrong = 0;
+        target = L.next(list);
         busy = false;
         fish.forEach((f) => f.b.classList.remove('pulse'));
         q.querySelector('.nb').textContent = arNum(target.n);
@@ -159,11 +157,12 @@
         if (askT) { g.clear(askT); askT = null; }
         if (f === target) {
           busy = true;
+          dot = L.good();
           cast(f);
           return;
         }
         // wrong fish: it says its number and darts away
-        wrong++;
+        const wrong = L.bad(f);
         Sound.oops();
         g.say(`هذه السمكة رقم ${NUMS[f.n]}`);
         const r = f.node.getBoundingClientRect();
@@ -217,7 +216,7 @@
         g.say(`${g.cheer()} رقم ${NUMS[f.n]}!`);
         // fly into the next progress star
         const pr = App.$('#progress');
-        const slot = pr && pr.children[caught];
+        const slot = dot && pr && pr.children[caught];
         const t = slot ? App.center(slot.getBoundingClientRect()) : { x: rr.left + W / 2, y: rr.top + 20 };
         g.timeout(() => {
           hook.st = 'up';
@@ -228,14 +227,14 @@
         g.timeout(() => {
           f.node.remove();
           fish = fish.filter((o) => o !== f);
-          caught++;
+          if (dot) caught++;
           g.progress(caught, SET);
           if (caught >= SET) {
             g.timeout(() => g.celebrate({
               emoji: '🎣',
               text: 'صياد ماهر!',
               say: 'صياد ماهر! أحسنت!',
-              then: () => { level++; caught = 0; g.progress(0, SET); newSchool(); g.timeout(newTarget, 900); },
+              then: () => { caught = 0; g.progress(0, SET); newSchool(); g.timeout(newTarget, 900); },
             }), 300);
           } else {
             makeFish(f.lane, freshNumber(), true);

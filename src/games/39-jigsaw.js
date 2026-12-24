@@ -168,7 +168,8 @@
     bg: 'radial-gradient(rgba(255,255,255,.55) 2px,transparent 2.5px) 0 0/28px 28px,linear-gradient(160deg,#ffe7f3 0%,#e3ecff 55%,#dff8ea 100%)',
     cat: 'logic',
     start(g) {
-      let level = 0, scene = null, lastScene = null, cols = 2, rows = 1, n = 2, busy = true, L = null;
+      const M = App.Learn.start(g, { board: true });
+      let slips = 0, scene = null, lastScene = null, cols = 2, rows = 1, n = 2, busy = true, L = null;
       let pieces = [], cells = [];
       const q = el('button', 'q-bubble', '<span>🧩</span><span class="t">ركّب الصورة</span><span class="spk">🔊</span>');
       const area = el('div', 'jg-area busy');
@@ -282,7 +283,9 @@
       function round() {
         busy = true;
         area.classList.add('busy');
-        n = LEVELS[level] || pick([6, 9, 9]);
+        slips = 0;
+        M.ask();
+        n = LEVELS[M.step] || pick([6, 9, 9]);
         const land = area.clientWidth >= area.clientHeight;
         [cols, rows] = n === 2 ? (land ? [2, 1] : [1, 2]) : n === 4 ? [2, 2] : n === 6 ? (land ? [3, 2] : [2, 3]) : [3, 3];
         scene = pick(SCENES.filter((s) => s !== lastScene));
@@ -338,7 +341,8 @@
         const R = own.r;
         const onBoard = pt.x > R.left - own.cw * 0.3 && pt.x < R.right + own.cw * 0.3 && pt.y > R.top - own.ch * 0.3 && pt.y < R.bottom + own.ch * 0.3;
         if (onBoard) {
-          item.wrong++;
+          item.wrong++; slips++;
+          M.bad();
           Sound.oops();
           g.say(pick(['ليس هنا', 'مكان آخر!', 'جرّب مكاناً آخر']));
           if (item.wrong >= 2) {
@@ -377,8 +381,8 @@
         );
         g.timeout(() => FX.floatUp(r.left + r.width / 2, r.top + r.height * 0.4, [scene.e, '✨', '💖'], 4), 300);
         g.say(`${scene.n}! ${g.cheer()}`);
-        level++;
-        g.timeout(() => g.celebrate({ emoji: scene.e, then: round }), 2000);
+        const prize = M.board(slips, 1, n);
+        g.timeout(() => g.celebrate({ prize, emoji: scene.e, then: round }), 2000);
       }
 
       const poke = g.idle(10000, () => {

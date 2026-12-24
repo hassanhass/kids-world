@@ -135,6 +135,9 @@
     sparkle: () => (c, d) => { for (let i = 0; i < 9; i++) { const s = seeds[i]; twinkle(c, lerp(-36, 36, s[0]), lerp(140, 202, s[1]), 5 + s[2] * 6, 0.4 + 0.6 * Math.abs(Math.sin(d.t * 2.2 + s[3] * 8))); } },
     apron: (col) => (c) => { c.fillStyle = css(col); c.beginPath(); c.moveTo(-20, 150); c.lineTo(20, 150); c.lineTo(24, 215); c.lineTo(-24, 215); c.fill(); },
     dots: (col) => (c) => { c.fillStyle = css(col); for (let y = 0; y < 5; y++) for (let x = -3; x <= 3; x++) { c.beginPath(); c.arc(x * 15 + (y % 2) * 7.5, 132 + y * 17, 4.2, 0, TAU); c.fill(); } },
+    stripes: (col) => (c) => { c.fillStyle = css(col); for (let y = 0; y < 5; y++) c.fillRect(-60, 142 + y * 24, 120, 11); },
+    star: (col) => (c) => { star(c, 0, 184, 19, 0.5, 5, 0); c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = css(col); c.stroke(); c.fillStyle = css(col); c.fill(); },
+    rocket: (col) => (c) => { c.save(); c.translate(0, 186); c.rotate(0.35); c.fillStyle = '#ff9a3d'; c.beginPath(); c.moveTo(-6, 17); c.lineTo(0, 32); c.lineTo(6, 17); c.fill(); c.fillStyle = '#ff5f6d'; c.beginPath(); c.moveTo(-8, 4); c.lineTo(-17, 19); c.lineTo(17, 19); c.lineTo(8, 4); c.fill(); c.fillStyle = css(col); c.beginPath(); c.moveTo(0, -27); c.bezierCurveTo(13, -14, 12, 8, 8, 18); c.lineTo(-8, 18); c.bezierCurveTo(-12, 8, -13, -14, 0, -27); c.fill(); c.fillStyle = '#5fb7ff'; c.beginPath(); c.arc(0, -4, 5.4, 0, TAU); c.fill(); c.restore(); },
   };
 
   // ---------- the wardrobe ----------
@@ -151,6 +154,8 @@
     { k: 'ballet', n: 'فستان الباليه!', type: 'tutu', a: '#ffe3f0', b: '#ffb3d6', top: '#ff9fcb', trim: '#ffffff', sleeve: 'ruffle', sleeveC: '#ffd3e8', neck: 'sweet', belt: '#ffffff', chest: 'sparkle', tights: '#fff0f6', beltBow: '#ff7fb8' },
   ];
   const TEE = { k: 'tee', n: 'قميص', type: 'tee', a: '#cdbcff', b: '#b79cf5', top: '#cdbcff', sleeve: 'tee', neck: 'round', chest: 'heart', chestC: '#ff8fbd', tights: '#8d7ad8' };
+  // a boy's clothes: a T-shirt and trousers
+  const shirt = (top, pants, chest, chestC = '#ffffff', o = {}) => chestOf({ k: 'shirt', n: 'قميص', type: 'tee', a: top, b: top, top, sleeve: 'tee', neck: 'round', chest, chestC, pants, ...o });
   const chestOf = (D) => { if (!D.chest || typeof D.chest === 'function') return D; const f = CHEST[D.chest](D.chestC || '#fff'); return { ...D, chest: f }; };
   [TEE, ...DRESSES].forEach((D) => { if (D.chest) D.chest = chestOf(D).chest; });
 
@@ -263,6 +268,10 @@
       c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(15, 5, 5, 2.6, 0.4, 0, TAU); c.fill();
       c.strokeStyle = css(a); c.lineWidth = 4; c.beginPath(); c.moveTo(-11, -9); c.quadraticCurveTo(0, -4, 11, -9); c.stroke();
       bow(c, 9, 1, 7.5, shoe.b || '#fff');
+    } else if (shoe.type === 'sneaker') {
+      c.beginPath(); c.moveTo(-13, -13); c.lineTo(10, -13); c.bezierCurveTo(14, -4, 28, -3, 27, 9); c.lineTo(-14, 9); c.bezierCurveTo(-17, 2, -15, -6, -13, -13); c.closePath(); c.fillStyle = css(a); c.fill(); c.strokeStyle = L; c.stroke();
+      c.beginPath(); c.moveTo(-15, 8); c.lineTo(27, 8); c.quadraticCurveTo(29, 16, 22, 16); c.lineTo(-10, 16); c.quadraticCurveTo(-17, 16, -15, 8); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = 2.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(2, -9); c.lineTo(10, -5); c.moveTo(6, -4); c.lineTo(15, -1); c.stroke(); c.fillStyle = '#fff'; star(c, -5, -1, 5, 0.5); c.fill();
     } else if (shoe.type === 'glass') {
       foot(); c.fillStyle = css(sk, 0.75); c.fill();
       c.beginPath(); c.moveTo(-13, -5); c.bezierCurveTo(-17, 8, -13, 15, 0, 15); c.lineTo(15, 15); c.bezierCurveTo(28, 15, 26, 0, 12, -4); c.quadraticCurveTo(2, 5, -13, -5); c.closePath();
@@ -463,6 +472,7 @@
 
   Doll.WARDROBE = { dress: DRESSES, shoes: SHOES, head: HEADS, wings: WINGS, hand: HANDS, neck: NECKS };
   Doll.TEE = TEE;
+  Doll.shirt = shirt;
   Doll.skirt = skirt;
   Doll.PATS = PATS;
   Doll.item = (kind, k) => (Doll.WARDROBE[kind] || []).find((x) => x.k === k);

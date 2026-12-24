@@ -112,9 +112,9 @@
     cat: 'words',
     start(g) {
       const SETS = { faces: 5, sits: 4 };
-      let setNo = 0, mode = 'faces', faceRound = 0, streak = 0, wrong = 0, busy = true;
+      const L = App.Learn.start(g, { set: 'feel', key: (f) => f.k, name: (f) => f.n });
+      let setNo = 0, mode = 'faces', streak = 0, busy = true;
       let target = null, sit = null, cards = [], askT = null, sitBag = [];
-      const recent = [];
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       const area = el('div', 'fe-area');
@@ -124,10 +124,10 @@
       g.root.append(area, q);
 
       const setQ = (t) => { q.querySelector('.t').textContent = t; };
-      const ask = () => {
+      const ask = (L.repeat = () => {
         if (!target) return;
         g.say(mode === 'faces' ? `أين الوجه ${target.d}؟` : sit.s);
-      };
+      });
 
       function layout() {
         const W = area.clientWidth, H = area.clientHeight, n = cards.length || 2;
@@ -176,28 +176,27 @@
       }
 
       function nextRound() {
-        busy = false; wrong = 0;
+        busy = false;
         if (askT) { g.clear(askT); askT = null; }
         mode = setNo % 2 ? 'sits' : 'faces';
         g.progress(streak, SETS[mode]);
         let opts;
         if (mode === 'faces') {
-          const n = faceRound < 3 ? 2 : faceRound < 8 ? 3 : 4;
-          target = pick(FACES.filter((f) => !recent.includes(f)));
-          opts = shuffle([target, ...shuffle(FACES.filter((f) => f !== target)).slice(0, n - 1)]);
+          const n = L.step < 3 ? 2 : L.step < 8 ? 3 : 4;
+          target = L.next(FACES);
+          opts = shuffle([target, ...L.others(FACES, n - 1)]);
           scene.hidden = true;
           setQ(`أين الوجه ${target.d}؟`);
         } else {
           if (!sitBag.length) sitBag = shuffle(SITS.filter((s) => s !== sit));
           sit = sitBag.pop();
           target = byK(sit.a);
+          L.ask();
           opts = shuffle([target, ...shuffle(FACES.filter((f) => f.k !== sit.a && !sit.no.includes(f.k))).slice(0, 2)]);
           scene.hidden = false;
           buildScene();
           setQ(`${sit.t} كيف يشعر؟`);
         }
-        recent.push(target);
-        if (recent.length > 3) recent.shift();
         buildCards(opts);
         layout();
         Sound.flip();
@@ -209,8 +208,7 @@
         poke();
         if (askT) { g.clear(askT); askT = null; }
         if (o.f === target) {
-          busy = true; streak++;
-          if (mode === 'faces') faceRound++;
+          busy = true; if (L.good()) streak++;
           o.b.classList.remove('pulse');
           o.b.classList.add('right', 'k-' + target.k);
           cards.forEach((x) => { if (x !== o) x.b.classList.add('fade'); });
@@ -233,7 +231,7 @@
             g.timeout(nextRound, 3000);
           }
         } else {
-          wrong++;
+          const wrong = mode === 'faces' ? L.bad(o.f) : L.bad();
           App.anim(o.b, 'shake', 550);
           Sound.oops();
           g.say(`هذا الوجه ${o.f.n}`);

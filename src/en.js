@@ -379,6 +379,119 @@
 باقة ورد! = A bunch of flowers!
 مصاصة! = A lollipop!
 
+رحلة اليوم = Today's Trip*
+نلعب معا = Play Together*
+قصص = Stories*
+أعمالي = My Album*
+ملصقاتي = My Stickers*
+اختر لعبة = Pick a game!
+أهلا! = Hello!
+أهلا يا بطل! = Hello, superstar!
+أهلا! من يلعب هنا؟ = Hello! Who is playing here?
+من سيلعب؟ = Who is going to play?
+هل أنت ولد أم بنت؟ = Are you a boy or a girl?
+ولد = Boy*
+بنت = Girl*
+أيهم يشبهك؟ = Which one looks like you?
+أيهن تشبهك؟ = Which one looks like you?
+للأهل: يمكنكم كتابة الاسم وتسجيل صوتكم في صفحة الأهل. = #For parents: you can enter the name and record your voice on the parents' page.
+هيا إلى رحلة اليوم! المس صورة، ونبدأ اللعب! = Time for today's trip! Touch a picture, and let's play!
+المس صورة، ونبدأ اللعب! = Touch a picture, and let's play!
+عندما تنتهي، المس السهم ونكمل الرحلة! = When you're done, touch the arrow, and we'll go on!
+رائع! بقيت محطتان. = Great! Two more stops.
+رائع! بقيت محطة واحدة. = Great! One more stop.
+وصلنا إلى الحديقة! = Here we are in the garden!
+هذه أرض حديقتك. المسها، وستنمو زهرة! = This is your garden. Touch the ground, and a flower will grow!
+ازرع زهرتك! = Plant your flower!
+ما أجمل زهرتك! ستبقى في حديقتك. = What a beautiful flower! It will stay in your garden.
+أحسنت! أنهيت رحلة اليوم. = Well done! You finished today's trip.
+أنهيت رحلة اليوم! = You finished today's trip!
+أنهيت رحلة اليوم! رحلة جديدة غدا. = You finished today's trip! There's a new trip tomorrow.
+رحلة جديدة غدا = A new trip tomorrow
+بعد قليل نقول: إلى اللقاء! = Soon it will be time to say goodbye!
+انتهى وقت اللعب اليوم = Playtime is over for today
+انتهى وقت اللعب اليوم. كان يوما رائعا! = Playtime is over for today. What a wonderful day!
+والآن نترك الشاشة = Now let's put the screen away
+إلى اللقاء! = Goodbye!
+إلى اللقاء! أراك غدا. = Goodbye! See you tomorrow.
+هيا نرسم شجرة على الورق! = Let's draw a tree on paper!
+هيا نقفز مثل الأرنب عشر قفزات! = Let's hop like a bunny ten times!
+هيا نعيد الألعاب إلى صندوقها! = Let's put the toys back in their box!
+هيا نشرب كأسا من الماء! = Let's drink a glass of water!
+هيا نقرأ قصة معا! = Let's read a story together!
+هيا نسقي النبتة! = Let's water the plant!
+هيا نلعب بالكرة! = Let's play with a ball!
+هيا نلعب الغميضة! = Let's play hide and seek!
+هيا نعانق من نحب! = Let's hug someone we love!
+هيا نغني أغنية معا! = Let's sing a song together!
+هيا نرقص معا! = Let's dance together!
+هيا نبني برجا عاليا! = Let's build a tall tower!
+هيا نساعد في ترتيب المائدة! = Let's help set the table!
+هيا نخرج ونبحث عن ورقة شجر جميلة! = Let's go outside and find a pretty leaf!
+انظر جيدا! = Look carefully!
+على مهلك! = Take your time!
+اسمع جيدا! = Listen carefully!
+ارسم شيئا، وستجده هنا! = Draw something, and you'll find it here!
+العب، واربح الملصقات! = Play and win stickers!
+اسحب الملصق إلى الصورة! = Drag the sticker onto the picture!
+ما أجمل هذه الصورة! = What a beautiful picture!
+افتح الكتاب! = Open the book!
+المس الكتاب لنبدأ الحكاية! = Touch the book to start the story!
+تمت الحكاية! = The end!
+تمت الحكاية! هل أعجبتك؟ = The end! Did you like the story?
+حكاية ذات الشعر الذهبي والدببة الثلاثة! المس الكتاب لنبدأ! = The story of Goldilocks and the Three Bears! Touch the book to start!
+حكاية ليلى والذئب! المس الكتاب لنبدأ! = The story of Little Red Riding Hood! Touch the book to start!
+حكاية الأرنب والسلحفاة! المس الكتاب لنبدأ! = The story of the rabbit and the turtle! Touch the book to start!
+حكاية الأسد والفأر! المس الكتاب لنبدأ! = The story of the lion and the mouse! Touch the book to start!
+
+الحديقة = Garden*
+المزرعة = Farm*
+الغابة = Forest*
+البحر = Sea*
+الفضاء = Space*
+المدينة = City*
+القلعة = Castle*
+الحفلة = Party*
+الدكان = Shop*
+الثلج = Snow*
+ألماسة = diamond
+أمير = prince
+أميرة = princess
+إشارة المرور = traffic light
+بوق = trumpet
+بيت = house
+تنين = dragon
+ثعبان = snake
+ثعلب = fox
+جنية = fairy
+حبار = squid
+حمار وحشي = zebra
+رائد فضاء = astronaut
+رجل آلي = robot
+رجل الثلج = snowman
+زلاجة = sled
+سمكة منفوخة = pufferfish
+سيارة شرطة = police car
+صحن طائر = flying saucer
+صدفة = seashell
+طبل = drum
+غزال = deer
+فرس النهر = hippo
+قرش = shark
+قلعة = castle
+قمر صناعي = satellite
+كائن فضائي = alien
+كب كيك = cupcake
+كوكب الأرض = planet Earth*
+كوكب زحل = planet Saturn*
+ماعز = goat
+مذنب = comet
+مفرقعات الحفلة = party popper
+نخلة = palm tree
+ندفة ثلج = snowflake
+وردة = rose
+يونيكورن = unicorn
+
 @names
 balloons = Color Balloons
 animals = Find the Animal
@@ -466,6 +579,15 @@ mermaid = Mermaid
 ice = Ice Princess
 vet = Animal Doctor
 dollhouse = Dollhouse
+parrot = Talking Parrot
+ball = Pass the Ball
+lift = Lift Together
+wings = Butterfly for Two
+missions = Superstar Missions
+bears = The Three Bears
+hood = Little Red Riding Hood
+hare = Rabbit and Turtle
+lion = Lion and Mouse
 
 @balloons
 بالونات الألوان = Color Balloons
@@ -642,6 +764,8 @@ dollhouse = Dollhouse
 ارسم بإصبعك، والمرآة ترسم معك! = Draw with your finger, and the mirror draws with you!
 
 @cake
+انفخ على الشموع بقوة! = Blow hard on the candles!
+انفخ أقوى! = Blow harder!
 شوكولاتة = chocolate~
 الشوكولاتة = chocolate
 حلوى = candy~
@@ -2089,6 +2213,270 @@ dollhouse = Dollhouse
 كل الصديقات سعيدات! = All the friends are happy!
 أحلى بيت! = Home sweet home!
 تم! = Done!
+@labels
+رجوع = #Back
+التالي = #Next
+السابق = #Previous
+أحبها = #I love it
+صورني = #Take my picture
+مهمة أخرى = #Another mission
+أضف شمعة = #Add a candle
+انفخ = #Blow
+رشة ملونة = #Sprinkles
+اتصل بصديق = #Call a friend
+الأرقام = #Numbers
+الحرف التالي = #Next letter
+الحرف السابق = #Previous letter
+الرقم التالي = #Next number
+الرقم السابق = #Previous number
+الصورة التالية = #Next picture
+الصورة السابقة = #Previous picture
+المجموعات = #Groups
+النرد = #Dice
+امسح = #Clear
+امسح الرسم = #Clear the drawing
+بطاقة = #Card
+زينة = #Decorations
+سلايم جديد = #New slime
+عزف حر = #Free play
+قلدني = #Copy me
+قوس قزح = #Rainbow
+لمعة = #Glitter
+ملصق = #Sticker
+نجوم لامعة = #Sparkling stars
+السلة {} = #The {} basket
+
+@parrot
+الببغاء = Talking Parrot
+أنا الببغاء! المسني وتكلم، وسأعيد كلامك! = I'm the parrot! Touch me and talk, and I'll repeat what you say!
+المس الببغاء وتكلم! = Touch the parrot and talk!
+المس صورة، وسأقول اسمها! = Touch a picture, and I'll say its name!
+صوت الببغاء = Parrot voice
+صوت الفأر = Mouse voice
+صوت الدب = Bear voice
+صوت الروبوت = Robot voice
+صوت الكهف = Cave voice
+قل: مرحبا! = Say: hello!
+قل: أحبك! = Say: I love you!
+قل: بطة! = Say: duck!
+قل: سيارة! = Say: car!
+قل: موزة! = Say: banana!
+قل: مياو! = Say: meow!
+قل: فيل كبير! = Say: big elephant!
+قل: واحد، اثنان، ثلاثة! = Say: one, two, three!
+ما اسمك؟ = What's your name?
+اصنع صوت الأسد! = Roar like a lion!
+اضحك بصوت عال! = Laugh out loud!
+غن لي أغنية! = Sing me a song!
+
+@ball
+الكرة بيننا = Pass the Ball
+الثعلب = fox
+الدور لك! المس {}! = Your turn! Touch the {}!
+هدية! ماذا في داخلها؟ نعد إلى عشرة لنفتحها! = A present! What's inside? Let's count to ten to open it!
+ارميا الكرة، ونعد معا إلى عشرة! = Throw the ball, and let's count to ten together!
+بالون! يكبر مع كل رمية! = A balloon! It gets bigger with every throw!
+بيضة! ارمياها بلطف، فقد يخرج منها أحد! = An egg! Throw it gently, somebody may come out!
+عشر رميات! أنتما فريق رائع! = Ten throws! You two are a great team!
+خرج كتكوت صغير! = A little chick came out!
+بوم! كل هذه المفاجآت لكما! = Pop! All these surprises are for you two!
+مفاجأة! هدية لكما! = Surprise! A present for you two!
+فريق رائع! = Great team!
+
+@lift
+ارفعا معا = Lift Together
+الثعلب = fox
+هيا إلى القمر! اضغطا معا لترتفع السلة! = Let's go to the moon! Press together to lift the basket!
+هيا إلى قصر الغيوم! اضغطا معا لترتفع السلة! = Let's go to the castle in the clouds! Press together to lift the basket!
+اضغطا معا لترتفع السلة! = Press together to lift the basket!
+ساعد صديقك! اضغط أنت أيضا! = Help your friend! You press, too!
+السلة مائلة! ارفعا معا! = The basket is tilting! Lift together!
+هيا، ارفعا معا! = Come on, lift together!
+اقتربنا! ارفعا معا! = Almost there! Lift together!
+وصلنا إلى القمر! أنتما فريق رائع! = We made it to the moon! You two are a great team!
+وصلنا إلى قصر الغيوم! أنتما فريق رائع! = We made it to the castle in the clouds! You two are a great team!
+فريق رائع! = Great team!
+ركب {} معنا! = The {} is riding with us!
+ركبت {} معنا! = The {} is riding with us!
+
+@wings
+جناح لك وجناح لي = Butterfly for Two
+فراشة بلا ألوان! لونا الجناحين معا، جناح لك وجناح لي! = A butterfly without colors! Color the wings together, one wing for you and one wing for me!
+فراشة جديدة! لونا الجناحين معا! = A new butterfly! Color the wings together!
+لونا الجناحين معا! = Color the wings together!
+مرر إصبعك على الجناح لتلونه! = Slide your finger over a wing to color it!
+كل رسمة على جناح تظهر على الجناح الآخر! = What you draw on one wing shows up on the other wing!
+والآن الجناح الآخر! = Now the other wing!
+فراشة رائعة! المس الزر لتطير! = What a wonderful butterfly! Touch the button to let it fly!
+المس الزر لتطير الفراشة! = Touch the button to let the butterfly fly!
+طيري يا فراشة! = Fly, butterfly!
+فراشتنا! = Our butterfly!
+ما أجمل فراشتكما! حفظتها في الألبوم. = Your butterfly is beautiful! I saved it in the album.
+
+@missions
+مهمات الأبطال = Superstar Missions
+أنا الثعلب! عندي لك مهمات. هيا يا بطل! = I'm Fox! I have missions for you. Let's go, superstar!
+وجدته! = I found it!
+فعلتها! = I did it!
+هل وجدته؟ المس الزر! = Did you find it? Touch the button!
+هل فعلتها؟ المس الزر! = Did you do it? Touch the button!
+خمس مهمات! = Five missions!
+أتممت خمس مهمات! أنت بطل! = You finished five missions! You're a superstar!
+أحضر شيئا لونه {}! = Bring something {}!
+أحضر جوربين! = Bring two socks!
+أحضر حذاءك! = Bring your shoes!
+أحضر كتابا تحبه! = Bring a book you love!
+أحضر ملعقة! = Bring a spoon!
+أحضر شيئا صغيرا جدا! = Bring something very small!
+أحضر شيئا كبيرا! = Bring something big!
+أحضر شيئا مستديرا! = Bring something round!
+أحضر شيئا ناعما! = Bring something soft!
+ارقص معي! = Dance with me!
+اقفز خمس مرات! = Jump five times!
+اقفز مثل الضفدع! = Jump like a frog!
+امش مثل الفيل! = Walk like an elephant!
+امش مثل البطة! = Walk like a duck!
+در حول نفسك! = Turn around in a circle!
+صفق خمس مرات! = Clap five times!
+قف على قدم واحدة! = Stand on one foot!
+المس الأرض، ثم المس السماء! = Touch the ground, then reach for the sky!
+المس أنفك، ثم المس أذنيك! = Touch your nose, then touch your ears!
+عد أصابع يدك! = Count the fingers on your hand!
+أغمض عينيك واسمع! ماذا تسمع؟ = Close your eyes and listen! What can you hear?
+انظر من النافذة! ماذا ترى؟ = Look out of the window! What can you see?
+اشرب قليلا من الماء! = Drink a little water!
+ضع لعبة واحدة في مكانها! = Put one toy back in its place!
+عانق من بجانبك! = Give a hug to somebody near you!
+اضرب كفك بكف من بجانبك! = Give a high five to somebody near you!
+أرسل قبلة لمن تحبه! = Blow a kiss to somebody you love!
+أضحك من بجانبك! = Make somebody near you laugh!
+قل شكرا لمن ساعدك اليوم! = Say thank you to somebody who helped you today!
+قل لمن بجانبك: أنا أحبك! = Say to somebody near you: I love you!
+
+@bears
+الدببة الثلاثة = The Three Bears
+ذات الشعر الذهبي والدببة الثلاثة = Goldilocks and the Three Bears
+في بيت صغير في الغابة عاشت ثلاثة دببة. المس الدببة لتسلم عليك! = Three bears lived in a little house in the forest. Touch the bears to say hello!
+المس الدببة! = Touch the bears!
+أنا بابا دب! = I'm Papa Bear!
+أنا ماما دبة! = I'm Mama Bear!
+وأنا الدب الصغير! = And I'm Baby Bear!
+كان الحساء ساخنا جدا، فخرجت الدببة إلى الغابة حتى يبرد. المس الباب! = The porridge was too hot, so the bears went for a walk in the forest. Touch the door!
+المس الباب! = Touch the door!
+هيا بنا نتمشى! = Let's go for a walk!
+ثم جاءت بنت اسمها ذهبية، ودخلت البيت، وكانت جائعة. أي حساء يعجبها؟ = Then a girl called Goldilocks came into the house, and she was hungry. Which porridge will she like?
+المس الأطباق! = Touch the bowls!
+آه! هذا الحساء ساخن جدا! = Ouch! This porridge is too hot!
+أوه! هذا الحساء بارد جدا! = Oh! This porridge is too cold!
+هذا الحساء لذيذ! = This porridge is just right!
+يم! ما ألذ هذا الحساء! = Yum! This porridge is just right!
+وأكلت ذهبية حساء الدب الصغير كله! = And Goldilocks ate all of Baby Bear's porridge!
+تعبت ذهبية، وأرادت أن تجلس. أي كرسي يناسبها؟ = Goldilocks was tired and wanted to sit down. Which chair is right for her?
+المس الكراسي! = Touch the chairs!
+هذا الكرسي كبير جدا! = This chair is too big!
+وهذا الكرسي قاس جدا! = And this chair is too hard!
+هذا الكرسي مناسب تماما! = This chair is just right!
+آه! انكسر الكرسي! = Oh no! The chair broke!
+صعدت ذهبية إلى غرفة النوم، ووجدت ثلاثة أسرة. أين تنام؟ = Goldilocks went up to the bedroom and found three beds. Where will she sleep?
+المس الأسرة! = Touch the beds!
+هذا السرير قاس جدا! = This bed is too hard!
+وهذا السرير طري جدا! = And this bed is too soft!
+هذا السرير مريح! = This bed is just right!
+ونامت ذهبية نوما عميقا. = And Goldilocks fell fast asleep.
+عادت الدببة إلى البيت، ورأت كل شيء! ماذا تقول الدببة؟ = The bears came home and saw everything! What do the bears say?
+من جلس على الكراسي؟ = Who has been sitting on our chairs?
+من أكل من حسائي؟ = Who has been eating my porridge?
+ومن ينام في سريري؟ = And who is sleeping in my bed?
+استيقظت ذهبية، ورأت الدببة! = Goldilocks woke up and saw the bears!
+خجلت ذهبية، وقالت: أنا آسفة! ثم أصلحت الكرسي. المس المطرقة لتساعدها! = Goldilocks was sorry. She said: I'm sorry! Then she fixed the chair. Touch the hammer to help her!
+المس المطرقة! = Touch the hammer!
+صار الكرسي جديدا! شكرا! = The chair is as good as new! Thank you!
+ومنذ ذلك اليوم صارت ذهبية صديقة الدببة، وأكلوا الحساء معا! المس الأصدقاء! = From that day on, Goldilocks was the bears' friend, and they ate their porridge together! Touch the friends!
+المس الأصدقاء! = Touch the friends!
+أهلا بك في بيتنا! = Welcome to our home!
+هيا نلعب معا بعد الطعام! = Let's play together after we eat!
+شكرا يا أصدقائي! = Thank you, my friends!
+
+@hood
+ليلى والذئب = Little Red Riding Hood
+أعدت أم ليلى كعكا لذيذا للجدة. المس الكعكات الثلاث لتضعها في السلة! = Red Riding Hood's mom made yummy cakes for Grandma. Touch the three cakes to put them in the basket!
+المس الكعكات! = Touch the cakes!
+مع السلامة يا ليلى! سلمي على جدتك! = Goodbye, Red Riding Hood! Say hello to Grandma!
+مشت ليلى في الغابة، ورأت أزهارا جميلة. اقطف خمس زهرات للجدة! = Red Riding Hood walked through the forest and saw beautiful flowers. Pick five flowers for Grandma!
+المس الأزهار! = Touch the flowers!
+ششش! من يختبئ خلف الشجرة؟ المس الشجرة! = Shh! Who is hiding behind the tree? Touch the tree!
+المس الشجرة! = Touch the tree!
+مرحبا يا ليلى! إلى أين؟ = Hello, Red Riding Hood! Where are you going?
+إلى بيت جدتي! معي كعك لذيذ! = To my grandma's house! I have yummy cakes!
+يم! أنا أحب الكعك! = Yum! I love cakes!
+ركض الذئب إلى بيت الجدة، والجدة في الحديقة! لبس ثيابها ليأخذ الكعك. المس القبعة، والنظارة، والسرير! = The wolf ran to Grandma's house, but Grandma was in the garden! He put on her clothes to get the cakes. Touch the cap, the glasses and the bed!
+المس القبعة والنظارة والسرير! = Touch the cap, the glasses and the bed!
+لبس القبعة! = He put on the cap!
+ولبس النظارة! = He put on the glasses!
+ونام في سرير الجدة! = And he got into Grandma's bed!
+دخلت ليلى، وقالت: ما أكبر أذنيك يا جدتي! المس أذني الذئب، ثم عينيه، ثم فمه! = Red Riding Hood came in and said: Grandma, what big ears you have! Touch the wolf's ears, then his eyes, then his mouth!
+المس الذئب! = Touch the wolf!
+حتى أسمعك جيدا! = So I can hear you better!
+وما أكبر عينيك! = And what big eyes you have!
+حتى أراك جيدا! = So I can see you better!
+وما أكبر فمك! = And what a big mouth you have!
+حتى آكل الكعك! = So I can eat the cakes!
+أنت لست جدتي! أنت الذئب! = You're not my grandma! You're the wolf!
+عادت الجدة، وقالت: يا ذئب، الكعك نطلبه بأدب! خجل الذئب، وقال: أنا آسف، أنا جائع. المس السلة لتعطيه كعكة! = Grandma came back and said: Wolf, we ask for cakes nicely! The wolf was sorry. He said: I'm sorry, I'm hungry. Touch the basket to give him a cake!
+المس السلة! = Touch the basket!
+شكرا! ما ألذ هذا الكعك! = Thank you! This cake is so yummy!
+شربوا الشاي معا، وصار الذئب صديقا مؤدبا. المس الأصدقاء! = They all had tea together, and the wolf became a polite friend. Touch the friends!
+المس الأصدقاء! = Touch the friends!
+أهلا بكم في حديقتي! = Welcome to my garden!
+من فضلكم، كعكة أخرى! = Another cake, please!
+ما أجمل هذا اليوم! = What a lovely day!
+ومنذ ذلك اليوم تمشي ليلى في الغابة مع أمها، لا وحدها. = From that day on, Red Riding Hood walks in the forest with her mom, never alone.
+
+@hare
+الأرنب والسلحفاة = The Rabbit and the Turtle
+كان الأرنب سريعا جدا، وكانت السلحفاة بطيئة جدا. المس الأرنب، ثم المس السلحفاة! = The rabbit was very fast, and the turtle was very slow. Touch the rabbit, then touch the turtle!
+المس الأرنب والسلحفاة! = Touch the rabbit and the turtle!
+الأرنب يركض بسرعة! = The rabbit runs fast!
+السلحفاة تمشي ببطء. = The turtle walks slowly.
+قال الأرنب: أنا أسرع منك! فقالت السلحفاة: هيا نتسابق! المس العلم ثلاث مرات ليبدأ السباق! = The rabbit said: I'm faster than you! The turtle said: Let's have a race! Touch the flag three times to start the race!
+المس العلم! = Touch the flag!
+واحد! انطلقا! = One! Go!
+سبق الأرنب السلحفاة، وصار بعيدا جدا. ثم قال: سأنام قليلا تحت الشجرة! المس الأرنب لينام! = The rabbit ran far ahead of the turtle. Then he said: I'll take a little nap under the tree! Touch the rabbit to put him to sleep!
+المس الأرنب! = Touch the rabbit!
+نام الأرنب! = The rabbit fell asleep!
+أما السلحفاة فلم تتوقف. خطوة، ثم خطوة، ثم خطوة! المسها لتمشي، ولا توقظ الأرنب! = But the turtle did not stop. Step by step by step! Touch her to help her walk, but don't wake the rabbit!
+المس السلحفاة لتمشي! = Touch the turtle to help her walk!
+المس السلحفاة! = Touch the turtle!
+ششش! الأرنب نائم! = Shh! The rabbit is sleeping!
+استيقظ الأرنب، وركض بسرعة! لكن السلحفاة قريبة من خط النهاية. المسها لتصل! = The rabbit woke up and ran fast! But the turtle is close to the finish line. Touch her to help her get there!
+وصلت السلحفاة أولا! فازت السلحفاة! = The turtle got there first! The turtle won!
+فازت السلحفاة لأنها لم تتوقف! المس الميدالية لتلبسها السلحفاة! = The turtle won because she never stopped! Touch the medal to give it to the turtle!
+المس الميدالية! = Touch the medal!
+مبارك يا سلحفاة! = Congratulations, turtle!
+أحسنت يا صديقتي! لن أنام في السباق مرة أخرى! = Well done, my friend! I will never sleep in a race again!
+النهاية = #FINISH
+
+@lion
+الأسد والفأر = The Lion and the Mouse
+كان الأسد الكبير نائما تحت الشجرة. جاء فأر صغير يلعب فوقه! المس الفأر! = The big lion was sleeping under the tree. A little mouse came to play on top of him! Touch the mouse!
+المس الفأر! = Touch the mouse!
+على رأس الأسد! = On the lion's head!
+على بطن الأسد! = On the lion's tummy!
+على ذيل الأسد! = On the lion's tail!
+استيقظ الأسد، وأمسك الفأر! المس الأسد لتسمع صوته! = The lion woke up and caught the mouse! Touch the lion to hear his voice!
+المس الأسد! = Touch the lion!
+أرجوك، اتركني! وسأساعدك يوما ما! = Please, let me go! One day I will help you!
+ضحك الأسد، وقال: أنت صغير جدا! كيف تساعدني؟ لكنه كان طيبا. المس يده ليترك الفأر! = The lion laughed and said: You are so little! How can you help me? But he was kind. Touch his paw to let the mouse go!
+المس يد الأسد! = Touch the lion's paw!
+شكرا أيها الأسد الطيب! = Thank you, kind lion!
+وبعد أيام وقع الأسد في شبكة الصياد! زأر الأسد، فسمعه الفأر. المس الفأر ليأتي بسرعة! = Some days later, the lion fell into a hunter's net! The lion roared, and the mouse heard him. Touch the mouse to make him come quickly!
+أنا قادم يا صديقي! = I'm coming, my friend!
+قال الفأر: سأقطع الحبال بأسناني! المس العقد، وعد معي! = The mouse said: I'll cut the ropes with my teeth! Touch the knots, and count with me!
+المس العقد! = Touch the knots!
+صار الأسد حرا! = The lion is free!
+قال الأسد: شكرا يا صديقي الصغير! الصغير يساعد الكبير أيضا. المس الأسد ليعانق الفأر! = The lion said: Thank you, my little friend! Little ones can help big ones, too. Touch the lion to make him hug the mouse!
+أنت أفضل صديق! = You're the best friend ever!
+وعاش الأسد والفأر صديقين. = And the lion and the mouse were friends forever.
 `;
 
   // ---------- normalisation (same rules as App.vnorm in core.js) ----------
@@ -2227,17 +2615,27 @@ dollhouse = Dollhouse
   const gameId = () => (App.current && App.current.def ? App.current.def.id : '*');
   let obs = null;
   const originals = new Map(); // text nodes of the fixed page, to restore Arabic
+  // what stands on the screen instead of an Arabic text: English, or the words for this boy or girl (src/who.js)
+  const turn = (v) => (App.lang === 'en' ? show(gameId(), v) : App.Who ? App.Who.fix(v) : v);
   function text(n, keep) {
     const v = n.nodeValue;
     if (!v || !ARABIC.test(v) || (n.parentElement && n.parentElement.closest('[data-raw]'))) return;
-    const en = show(gameId(), v);
+    const en = turn(v);
     if (en === v) return;
     if (keep) originals.set(n, v);
     n.nodeValue = en;
   }
+  // names of buttons without words (for a screen reader): section @labels, or what the game itself calls the thing
+  function label(e) {
+    const v = App.lang === 'en' && e.getAttribute('aria-label');
+    if (!v || !LETTER.test(v)) return;
+    const en = show(['labels', gameId()].find((id) => tr(id, v).ok) || 'labels', v);
+    if (en !== v) e.setAttribute('aria-label', en);
+  }
   function walk(n, keep) {
     if (n.nodeType === 3) return text(n, keep);
     if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    if (!keep) { label(n); n.querySelectorAll('[aria-label]').forEach(label); }
     const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
     const all = []; while (w.nextNode()) all.push(w.currentNode);
     all.forEach((t) => text(t, keep));
@@ -2258,7 +2656,7 @@ dollhouse = Dollhouse
   const CTX = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
   if (CTX) for (const k of ['fillText', 'strokeText', 'measureText']) {
     const real = CTX[k];
-    CTX[k] = function (t, ...a) { return real.call(this, App.lang === 'en' && ARABIC.test(t) ? show(gameId(), String(t)) : t, ...a); };
+    CTX[k] = function (t, ...a) { return real.call(this, ARABIC.test(t) ? turn(String(t)) : t, ...a); };
   }
   function apply() {
     const en = App.lang === 'en';
@@ -2272,12 +2670,15 @@ dollhouse = Dollhouse
       if (!n.dataset.ar) n.dataset.ar = n.getAttribute('aria-label');
       n.setAttribute('aria-label', en ? n.dataset.en : n.dataset.ar);
     });
-    if (en) {
+    originals.forEach((v, n) => { if (n.isConnected) n.nodeValue = v; });
+    originals.clear();
+    if (en || (App.Who && App.Who.me.g)) {
       if (app) walk(app, true);
       if (!obs) {
         obs = new MutationObserver((list) => {
           const bubbles = new Set();
           for (const m of list) {
+            if (m.type === 'attributes') { label(m.target); continue; }
             if (m.type === 'characterData') text(m.target);
             else m.addedNodes.forEach((n) => walk(n));
             const at = m.target.nodeType === 1 ? m.target : m.target.parentElement;
@@ -2285,15 +2686,11 @@ dollhouse = Dollhouse
             if (b) bubbles.add(b);
             m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.isConnected) { if (n.matches(BUBBLE)) bubbles.add(n); else n.querySelectorAll(BUBBLE).forEach((x) => bubbles.add(x)); } });
           }
-          bubbles.forEach(fit);
+          if (App.lang === 'en') bubbles.forEach(fit);
         });
-        obs.observe(document.body, { subtree: true, childList: true, characterData: true });
+        obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'] });
       }
-    } else {
-      if (obs) { obs.disconnect(); obs = null; }
-      originals.forEach((v, n) => { if (n.isConnected) n.nodeValue = v; });
-      originals.clear();
-    }
+    } else if (obs) { obs.disconnect(); obs = null; }
   }
   const name = (def) => { if (!T) parse(); return T.names[def.id] || show('*', def.name); };
 

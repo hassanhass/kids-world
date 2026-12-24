@@ -203,7 +203,8 @@
     colors: ['#9be37a', '#5cc23f', '#3a8a26'],
     bg: 'linear-gradient(180deg,#86d3ff 0%,#d4f2ff 100%)',
     start(g) {
-      let rounds = 0, placed = 0, n = 2, busy = true, pieces = [], homes = [], lastSet = [];
+      const L = App.Learn.start(g, { set: 'home', key: (p) => p.a, name: (p) => p.say, board: true });
+      let slips = 0, placed = 0, n = 2, busy = true, pieces = [], homes = [], lastSet = [];
 
       g.root.insertAdjacentHTML('beforeend', '<div class="cloud c1"></div><div class="cloud c3"></div>');
       const grass = el('div', 'hm-grass');
@@ -238,9 +239,10 @@
       g.onResize(layout);
 
       function round() {
-        busy = false; placed = 0;
-        n = rounds < 2 ? 2 : rounds < 4 ? 3 : 4;
-        const set = shuffle(PAIRS.filter((p) => !lastSet.includes(p))).concat(shuffle(lastSet)).slice(0, n);
+        busy = false; placed = 0; slips = 0;
+        L.ask();
+        n = L.step < 2 ? 2 : L.step < 4 ? 3 : 4;
+        const set = L.some(PAIRS.filter((p) => !lastSet.includes(p)), n);
         lastSet = set;
         trayW.innerHTML = '';
         yardW.innerHTML = '';
@@ -297,7 +299,8 @@
         });
         if (!best || bd > hs * 0.66) return false;
         if (best.p !== it.p) {
-          it.wrong++;
+          it.wrong++; slips++;
+          L.bad(best.p, it.p);
           Sound.oops();
           App.anim(best.box, 'shake', 550);
           g.say(`${thisHome(best.p)}! أين ${lives(it.p)} ${it.p.n}؟`);
@@ -319,6 +322,7 @@
         st.snapTo(tp, (r.width * k) / (it.el.offsetWidth * 0.62), 420);
         st.lock();
         it.done = best.done = true;
+        if (!it.wrong) L.good(it.p);
         it.el.classList.add('placed');
         Sound.drop();
         const home = best;
@@ -337,8 +341,8 @@
         g.progress(placed, n);
         if (placed === n) {
           busy = true;
-          rounds++;
-          g.timeout(() => g.celebrate({ emoji: '🏡', say: `${g.cheer()} كل حيوان في بيته!`, then: round }), 2800);
+          const prize = L.board(slips, 1, Math.max(2, n));
+          g.timeout(() => g.celebrate({ prize, emoji: '🏡', say: `${g.cheer()} كل حيوان في بيته!`, then: round }), 2800);
         }
         return true;
       }

@@ -43,6 +43,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 HARVEST = ROOT / "tools" / "voice-harvest.json"
 LEXICON = ROOT / "tools" / "voice-lexicon.json"
+NAMES = ROOT / "tools" / "names.txt"
 ENV = pathlib.Path.home() / ".kids-world-azure.env"
 VOICES = {
     "ar": {"out": ROOT / "docs" / "voice", "voice": "ar-SA-HamedNeural", "rate": "-8%", "pitch": "+4%", "batch": 20},
@@ -346,6 +347,7 @@ def expand_template(parts, tables, limit=600):
 
 
 PROPS = {}
+SHOWN = re.compile("^(للأهل: |صفحة الأهل$|عالم( الصغار)?$|عالم $)")  # for the parents' eyes
 
 
 def say_args(src):
@@ -420,6 +422,10 @@ def collect(texts_by_game=None, marks=None):
     clauses, skipped = {}, []
 
     def add(text, f, gid):
+        if re.search(r"<\w", text) or SHOWN.search(text):
+            return  # page markup: written, never said
+        if gid == "*" and len(DIAC.sub("", text).strip()) == 1:
+            return  # a letter in a table of the program (the letters that are said belong to the letter games)
         cs = vclauses(text)
         for c in cs:
             clauses.setdefault(c, f.name)
@@ -430,10 +436,15 @@ def collect(texts_by_game=None, marks=None):
         if cs and texts_by_game is not None and not guessed:
             texts_by_game.setdefault(gid, set()).add(text)
 
-    files = [SRC / "core.js", SRC / "squish.js", SRC / "motion.js", SRC / "doll.js", SRC / "dollwear.js", SRC / "girls.js", SRC / "app.js"] + sorted((SRC / "games").glob("*.js"))
+    files = [SRC / f"{n}.js" for n in ("core", "squish", "motion", "doll", "dollwear", "girls", "learn", "who", "story", "album", "trip", "app")] + sorted((SRC / "games").glob("*.js"))
     for f in files:
         src = f.read_text(encoding="utf-8")
-        gid = (re.search(r"App\.register\(\{\s*id: '(\w+)'", src) or re.search(r"^\s*id: '(\w+)',\s*$", src, re.M) or [None, "*"])[1]
+        if f.name == "who.js":
+            src = src[src.index("// ---------- the profile"):]  # above it: tables of single words for a boy and a girl
+        if f.name == "learn.js":
+            src = re.search(r"SLOW = \[[^\]]*\]", src)[0]  # the rest is for the parents' page
+        src = re.sub(r"\blabel: '[^']*'|'aria-label', (?:[^;]*?\? )?'[^']*'(?: : '[^']*')?", "''", src)  # only written, never said
+        gid = (re.search(r"(?:App\.register|Story\.make)\(\{\s*id: '(\w+)'", src) or re.search(r"^\s*id: '(\w+)',\s*$", src, re.M) or [None, "*"])[1]
         tables = data_tables(src)
         PROPS = {}
         for k, v in re.findall(r"(\w+)\s*:\s*" + QSTR, src):
@@ -483,12 +494,41 @@ def collect(texts_by_game=None, marks=None):
     return clauses, skipped
 
 
+def variants(texts, marks):
+    """The same sentences as they are said to a girl and to a boy (src/who.js) → {clip key: how it is spelled}.
+    Another word («المسي») makes a clip with a text of its own; where only a vowel differs, the key is «clause#f» or «clause#m»."""
+    r = subprocess.run(["node", str(ROOT / "tools" / "who.mjs")], capture_output=True, text=True, input=json.dumps(sorted(texts)))
+    if r.returncode:
+        sys.exit(r.stderr)
+    out = {}
+    for g, forms in json.loads(r.stdout).items():
+        for text, form in forms.items():
+            for (k0, m0), (k, m) in zip(marked(text), marked(form)):
+                if m == m0:
+                    continue
+                if k != k0:
+                    if k not in marks:
+                        out.setdefault(k, set()).add(m)
+                elif m != marks.get(k):
+                    out.setdefault(f"{k}#{g}", set()).add(m)
+    return {k: fullest(v) for k, v in out.items()}
+
+
+def spell(word, lex):
+    """How a word is written for the voice: as in the lexicon (found with its marks, «ركّب», or without, «ركب»), but with
+    the last vowel that the sentence asks for (لكِ); a word that is fully marked in the source («العُقَد») stays as it is."""
+    spelled = lex.get(word) or (word if len(re.findall("[\u064e-\u0650]", word[:-1])) > 1 else lex.get(DIAC.sub("", word), word))
+    a = re.search("[\u064e-\u0650]$", word)
+    return re.sub("[\u064e-\u0650]$", "", spelled) + a[0] if a else spelled
+
+
 def collect_en():
     """→ (sorted English clips, clips that name a single letter, untranslated texts, {letter sound: its phonetic signs})."""
     texts = {}
     collect(texts)
+    names = dict(re.findall(r"\bid: '(\w+)',\s*name: '([^']+)'", "\n".join(f.read_text(encoding="utf-8") for f in (SRC / "games").glob("*.js"))))
     r = subprocess.run(["node", str(ROOT / "tools" / "english.mjs")], capture_output=True, text=True,
-                       input=json.dumps({"texts": {k: sorted(v) for k, v in texts.items()}}))
+                       input=json.dumps({"texts": {k: sorted(v) for k, v in texts.items()}, "names": names}))
     if r.returncode:
         sys.exit(r.stderr)
     o = json.loads(r.stdout)
@@ -623,6 +663,53 @@ def generate(lang, keys, spoken, args):
     files, todo = plan(lang, keys, spoken)
     if args.list:
         return
+    make_clips(lang, files, todo, spoken, args)
+    out, voice = VOICES[lang]["out"], VOICES[lang]["voice"]
+    used = set(files.values())
+    removed = 0
+    for f in out.glob("*.mp3"):
+        if f.name not in used:
+            f.unlink(); removed += 1
+    version = hashlib.sha1(json.dumps(files, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
+    (out / "index.json").write_text(json.dumps({"v": version, "voice": voice, "files": files}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    size = sum(f.stat().st_size for f in out.glob("*.mp3"))
+    print(f"{lang}: index.json written: {len(files)} clips, {size / 1e6:.1f} MB, removed {removed} unused")
+
+
+def bare_name(s):
+    """The same as bare() in src/who.js: a name without marks and without the ways of writing that differ."""
+    s = re.sub("[أإآٱ]", "ا", DIAC.sub("", s)).replace("ة", "ه").replace("ى", "ي")
+    return re.sub(r"\s+", " ", re.sub("[^ء-ي ]", "", s)).strip()
+
+
+def generate_names(args):
+    """tools/names.txt → docs/names: «يا سارة!» and “Sarah!” for the name that the parents write, and index.json"""
+    rows = [l.strip().split(" = ") for l in NAMES.read_text(encoding="utf-8").splitlines() if l.strip() and l[0] != "#"]
+    out, made, used = ROOT / "docs" / "names", {}, set()
+    for lang, texts in (("ar", [f"يا {ar.split('|')[0]}!" for ar, _ in rows]), ("en", [f"{en}!" for _, en in rows])):
+        VOICES["names-" + lang] = {**VOICES[lang], "out": out}
+        files, todo = plan("names-" + lang, texts, xml_escape)
+        made[lang] = [files[t] for t in texts]
+        used |= set(files.values())
+        if not args.list:
+            make_clips("names-" + lang, files, todo, xml_escape, args)
+    if args.list:
+        return
+    n = {}
+    for (ar, en), a, e in zip(rows, made["ar"], made["en"]):
+        for w in ar.split("|"):
+            n.setdefault(bare_name(w), [a, en, e])
+    for f in out.glob("*.mp3"):
+        if f.name not in used:
+            f.unlink()
+    version = hashlib.sha1(json.dumps(n, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
+    (out / "index.json").write_text(json.dumps({"v": version, "n": n}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"names: {len(n)} spellings of {len(rows)} names, {sum(f.stat().st_size for f in out.glob('*.mp3')) / 1e6:.1f} MB")
+
+
+def make_clips(lang, files, todo, spoken, args):
+    if not todo:
+        return
     cfg = VOICES[lang]
     out, voice, rate, pitch = cfg["out"], cfg["voice"], cfg["rate"], cfg["pitch"]
     key, region = load_env()
@@ -650,20 +737,10 @@ def generate(lang, keys, spoken, args):
         for fut in [pool.submit(make, todo[b:b + n]) for b in range(0, len(todo), n)]:
             fut.result()
 
-    used = set(files.values())
-    removed = 0
-    for f in out.glob("*.mp3"):
-        if f.name not in used:
-            f.unlink(); removed += 1
-    version = hashlib.sha1(json.dumps(files, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
-    (out / "index.json").write_text(json.dumps({"v": version, "voice": voice, "files": files}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    size = sum(f.stat().st_size for f in out.glob("*.mp3"))
-    print(f"{lang}: index.json written: {len(files)} clips, {size / 1e6:.1f} MB, removed {removed} unused")
-
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", choices=["ar", "en", "both"], default="both")
+    ap.add_argument("--lang", choices=["ar", "en", "both", "names"], default="both", help="names: the children's names of tools/names.txt")
     ap.add_argument("--list", action="store_true", help="only collect and count phrases")
     ap.add_argument("--pause", type=float, default=3.2, help="seconds between requests (free tier: 20/min)")
     ap.add_argument("--workers", type=int, default=3, help="parallel requests (free tier allows 20 per minute)")
@@ -671,10 +748,16 @@ def main():
     args = ap.parse_args()
     dump = {}
 
+    if args.lang == "names":
+        generate_names(args)
+        return
     if args.lang != "en":
-        marks = {}
-        clauses, skipped = collect(marks=marks)
-        keys = dump["ar"] = sorted(clauses)
+        marks, texts = {}, {}
+        clauses, skipped = collect(texts, marks)
+        more = variants({t for ts in texts.values() for t in ts} | set(json.loads(HARVEST.read_text(encoding="utf-8")) if HARVEST.exists() else []), marks)
+        marks.update(more)
+        keys = dump["ar"] = sorted({*clauses, *more})
+        print(f"ar: {len(more)} clips for the other form (boy / girl), {sum(k.count('#') for k in more)} of them differ in a vowel only")
         print(f"ar: {len(keys)} clips, {sum(map(len, keys))} characters")
         if skipped and args.list:
             print(f"{len(skipped)} templates could not be expanded statically (covered by extra.py / harvest / device voice):")
@@ -682,7 +765,7 @@ def main():
                 print("   ", s)
         lex = json.loads(LEXICON.read_text(encoding="utf-8")) if LEXICON.exists() else {}
         generate("ar", keys, lambda c: letter_sound(marks.get(c, c)) or
-                 xml_escape(WORD.sub(lambda m: lex.get(DIAC.sub("", m[0]), m[0]), marks.get(c, c))), args)
+                 xml_escape(WORD.sub(lambda m: spell(m[0], lex), marks.get(c, c))), args)
 
     if args.lang != "ar":
         keys, letters, missing, sounds = collect_en()

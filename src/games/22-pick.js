@@ -48,7 +48,8 @@
     cat: 'numbers',
     start(g) {
       const SET = 3;
-      let round = 0, done = 0, target = 2, lastTarget = 0, fruit = '🍎', busy = true, settleT = null, askT = null;
+      const L = App.Learn.start(g, { set: 'count' });
+      let done = 0, target = 2, fruit = '🍎', busy = true, settleT = null, askT = null;
       let fs = 80, bw = 200, bh = 100, bx = 0, by = 0;
       let canopyR = { x: 0, y: 0, w: 1, h: 1 };
       let items = [], inB = [];
@@ -69,7 +70,7 @@
       sign.setAttribute('role', 'button');
       g.root.append(trunk, canopy, handle, back, front, sign, q);
 
-      const ask = () => g.say(`ضع ${acc(target)} في السلة`);
+      const ask = (L.repeat = () => g.say(`ضع ${acc(target)} في السلة`));
 
       // ---------- layout ----------
       function layout() {
@@ -234,6 +235,7 @@
         const to = App.center(fresh.node.getBoundingClientRect());
         const dx = from.x - to.x, dy = from.y - to.y, k = slotScale();
         Sound.tone({ freq: 260, slide: 820, dur: 0.3, type: 'sine', vol: 0.3 });
+        if (!L.tries) L.bad(); // one too many: this basket earns no dot any more
         g.say(`كثير! نحتاج ${acc(target)} فقط`);
         try {
           const a = fresh.node.animate(
@@ -259,7 +261,7 @@
       function success() {
         if (busy || inB.length !== target || inB.some((o) => !o.landed)) return;
         busy = true;
-        round++; done++;
+        if (L.good()) done++;
         front.classList.remove('yay'); void front.offsetWidth; front.classList.add('yay');
         sign.classList.add('glow');
         Sound.good();
@@ -282,9 +284,8 @@
         items = []; inB = [];
         front.classList.remove('yay');
         sign.classList.remove('glow');
-        const lo = round < 3 ? 1 : round < 6 ? 2 : 3, hi = round < 3 ? 3 : round < 6 ? 4 : 6;
-        do { target = randi(lo, hi); } while (target === lastTarget && hi > lo);
-        lastTarget = target;
+        const s = L.step, lo = s < 3 ? 1 : s < 6 ? 2 : 3, hi = s < 3 ? 3 : s < 6 ? 4 : 6;
+        target = L.next(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
         fruit = pick(FRUITS.filter((f) => f !== fruit));
         const total = Math.min(9, Math.max(4, target + randi(2, 3)));
         layout();

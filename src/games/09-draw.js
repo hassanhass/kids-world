@@ -29,7 +29,7 @@
     bg: 'radial-gradient(ellipse at 50% 120%,#5b2a86 0,transparent 60%),linear-gradient(180deg,#120f3a 0%,#22185a 60%,#341d6b 100%)',
     cat: 'colors',
     start(g) {
-      let tool = { kind: 'rainbow' }, W = 0, H = 0, dpr = 1, ink = 0, lastNote = 0;
+      let tool = { kind: 'rainbow' }, W = 0, H = 0, dpr = 1, ink = 0, sheet = 0, lastNote = 0;
       const cv = el('canvas', 'dr-canvas');
       g.root.append(cv);
       for (let i = 0; i < 26; i++) {
@@ -49,6 +49,18 @@
       }
       setup();
       g.onResize(setup);
+      // the finished picture for the album: the night sky and the glowing lines
+      const work = g.work(() => {
+        const k = document.createElement('canvas'), c = k.getContext('2d'), sky = c.createLinearGradient(0, 0, 0, cv.height);
+        k.width = cv.width; k.height = cv.height;
+        [[0, '#120f3a'], [0.6, '#22185a'], [1, '#341d6b']].forEach(([a, b]) => sky.addColorStop(a, b));
+        c.fillStyle = sky; c.fillRect(0, 0, k.width, k.height);
+        c.fillStyle = 'rgba(255,255,255,.75)';
+        for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(App.rand(0, k.width), App.rand(0, k.height), App.rand(0.8, 2.6) * dpr, 0, 7); c.fill(); }
+        c.drawImage(cv, 0, 0);
+        return k;
+      });
+      const drawn = (n) => { ink += n; sheet += n; if (sheet > 60) work.touch(); };
 
       // tool bar
       const bar = el('div', 'dr-bar');
@@ -97,7 +109,7 @@
         const r = cv.getBoundingClientRect();
         FX.ring(r.left + p.x, r.top + p.y, '#fff', s * 0.7);
         Sound.pop();
-        ink += 40;
+        drawn(40);
       }
       function sparkles(p, n = 3) {
         for (let i = 0; i < n; i++) {
@@ -116,7 +128,7 @@
         }
         const rr = cv.getBoundingClientRect();
         FX.sparkle(rr.left + p.x, rr.top + p.y);
-        ink += 4;
+        drawn(4);
       }
       function line(st, p) {
         const mid = { x: (st.p.x + p.x) / 2, y: (st.p.y + p.y) / 2 };
@@ -133,7 +145,7 @@
         ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = w * 0.32;
         ctx.stroke();
-        ink += App.dist(st.p, p) * 0.1;
+        drawn(App.dist(st.p, p) * 0.1);
         st.m = mid; st.p = p;
       }
       function music(y) {
@@ -173,18 +185,20 @@
       g.on(cv, 'pointercancel', up);
 
       broom.addEventListener('click', () => {
+        const old = work.next(); // the old sheet goes into the album
+        if (old) App.toAlbum(old);
         const b = el('div', 'dr-broom', '🧹');
         g.root.append(b);
         Sound.whoosh();
         cv.classList.add('fade');
-        g.timeout(() => { ctx.clearRect(0, 0, W, H); cv.classList.remove('fade'); ink = 0; }, 480);
+        g.timeout(() => { ctx.clearRect(0, 0, W, H); cv.classList.remove('fade'); ink = sheet = 0; }, 480);
         g.timeout(() => b.remove(), 950);
         g.say('لوحة جديدة!');
       });
       clap.addEventListener('click', () => {
         if (ink < 60) { Sound.tap(); g.say('ارسم شيئاً جميلاً أولاً!'); return; }
         ink = 0;
-        g.celebrate({ emoji: '🖼️', text: 'رسمة رائعة!', say: 'واو! رسمة رائعة!' });
+        g.celebrate({ work, emoji: '🖼️', text: 'رسمة رائعة!', say: 'واو! رسمة رائعة!' });
       });
 
       const poke = g.idle(15000, () => g.say('ارسم بإصبعك! جرّب الألوان والنجوم'));

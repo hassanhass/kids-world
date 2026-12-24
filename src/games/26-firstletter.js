@@ -91,8 +91,8 @@
         .concat((en ? App.ABC.EXTRA : AR_EXTRA).map(([ch, w, e]) => ({ L: LETTERS.find((L) => L[0] === ch), w, e })));
       const alike = (a, b) => { const gr = ALIKE.find((x) => x.includes(a)); return !!gr && gr.includes(b); };
       const SET = 5;
-      let round = 0, streak = 0, wrong = 0, busy = true, cur = null, tiles = [], askT = null;
-      const recent = [];
+      const M = App.Learn.start(g, { set: 'first', key: (w) => w.L[0] });
+      let streak = 0, busy = true, cur = null, tiles = [], askT = null, waited = 0;
 
       const q = el('button', 'q-bubble', `<span class="spk">🔊</span><span class="t">${en ? 'What letter does it start with?' : 'بأيّ حرف تبدأ؟'}</span>`);
       const area = el('div', 'fs-area');
@@ -105,7 +105,7 @@
       const badge = card.querySelector('.fs-badge');
       const word = card.querySelector('.fs-word');
 
-      const ask = () => { if (cur) g.say(en ? ABC.first(cur.w) : `${cur.w}، ${cur.w}! بأيّ حرف تبدأ؟`); };
+      const ask = (M.repeat = () => { if (cur) g.say(en ? ABC.first(cur.w) : `${cur.w}، ${cur.w}! بأيّ حرف تبدأ؟`); });
 
       function layout() {
         const W = area.clientWidth, H = area.clientHeight;
@@ -123,13 +123,9 @@
       g.onResize(layout);
 
       function next() {
-        busy = false; wrong = 0;
-        const n = round < 4 ? 2 : 3;
-        let pool = WORDS.filter((w) => !recent.includes(w.L[0]) && w !== cur);
-        if (!pool.length) pool = WORDS.filter((w) => w !== cur);
-        cur = pick(pool);
-        recent.push(cur.L[0]);
-        if (recent.length > 6) recent.shift();
+        busy = false;
+        const n = M.step < 4 ? 2 : 3;
+        cur = M.next(shuffle(WORDS)); waited = 0;
         const set = [cur.L];
         for (const L of shuffle(LETTERS)) {
           if (set.length >= n) break;
@@ -186,7 +182,7 @@
         poke();
         if (askT) { g.clear(askT); askT = null; }
         if (t.L === cur.L) {
-          busy = true; round++; streak++;
+          busy = true; if (M.good()) streak++;
           const p = App.center(t.b.getBoundingClientRect());
           Sound.good();
           FX.burst(p.x, p.y, { colors: [t.c.c, t.c.k, '#ffffff', '#ffd23f'], count: 26 });
@@ -222,7 +218,7 @@
             }
           }, 3000, 5600);
         } else {
-          wrong++;
+          const wrong = M.bad(t);
           App.anim(t.b, 'shake', 550);
           Sound.oops();
           g.say(en ? ABC.wrong(t.L) : `هذا حرف ${al(t.L)}`);
@@ -251,7 +247,7 @@
       const poke = g.idle(9000, () => {
         if (busy) return;
         ask();
-        if (wrong >= 1) {
+        if (M.tries || waited++) { // the first time only the question comes again
           const r = tiles.find((o) => o.L === cur.L);
           if (r) r.b.classList.add('pulse');
         }

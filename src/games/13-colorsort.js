@@ -46,7 +46,8 @@
     bg: 'radial-gradient(circle at 88% 12%,#fff6b8 0 5%,rgba(255,246,184,0) 12%),linear-gradient(180deg,#a8e2ff 0%,#dff6ff 48%,#bdeb9a 48.2%,#8fd56f 100%)',
     cat: 'colors',
     start(g) {
-      let rnd = 0, placed = 0, busy = true, items = [], baskets = [], lastSet = '';
+      const L = App.Learn.start(g, { set: 'color', key: (c) => c.n, board: true });
+      let slips = 0, placed = 0, busy = true, items = [], baskets = [], lastSet = '';
       const mat = el('div', 'cs-mat');
       const row = el('div', 'cs-row');
       const q = el('button', 'q-bubble', '<span class="t">ضع كل شيء في سلة لونه!</span><span class="spk">🔊</span>');
@@ -114,12 +115,13 @@
       }
 
       function round() {
-        busy = false; placed = 0;
-        const [nb, per] = plan(rnd);
-        const pool = rnd < 2 ? COLS.slice(0, 4) : COLS;
+        busy = false; placed = 0; slips = 0;
+        L.ask();
+        const [nb, per] = plan(L.step);
+        const pool = L.step < 2 ? COLS.slice(0, 4) : COLS;
         let cols, key;
         do {
-          cols = shuffle(pool).slice(0, nb);
+          cols = L.some(pool, nb);
           key = cols.map((c) => c.n).sort().join();
         } while (key === lastSet && pool.length > nb);
         lastSet = key;
@@ -169,7 +171,8 @@
         const b = basketAt(pt);
         if (!b) return false;
         if (b.col !== it.col) {
-          it.miss++;
+          it.miss++; slips++;
+          L.bad(b.col, it.col);
           Sound.oops();
           App.anim(b.node, 'shake', 520);
           g.say(`هذا ${it.col.n}`);
@@ -182,6 +185,7 @@
         st.snapTo(mouth, (r.width * 0.3) / is, 300);
         st.lock();
         it.done = true;
+        if (!it.miss) L.good(it.col);
         Sound.drop();
         g.timeout(() => {
           it.node.classList.add('gone');
@@ -199,9 +203,9 @@
         g.progress(placed, items.length);
         if (placed === items.length) {
           busy = true;
-          rnd++;
+          const prize = L.board(slips, 1, items.length);
           g.say(`${it.col.n}! ${g.cheer()}`);
-          g.timeout(() => g.celebrate({ emoji: '🧺', then: round }), 1100);
+          g.timeout(() => g.celebrate({ prize, emoji: '🧺', then: round }), 1100);
         } else {
           g.say(placed % 2 ? `${it.col.n}!` : `${it.col.n}! ${g.cheer()}`);
         }

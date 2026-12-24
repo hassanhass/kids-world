@@ -137,7 +137,8 @@ ${arm('l')}${arm('r')}
     cat: 'words',
     start(g) {
       const QN = 4;
-      let mode = 'intro', taps = 0, qn = 0, target = null, last = null, wrong = 0, busy = true, sayT = null, askT = null, laughT = null, hopT = null;
+      const M = App.Learn.start(g, { set: 'body', name: (k) => PARTS[k].d });
+      let mode = 'intro', taps = 0, qn = 0, target = null, busy = true, sayT = null, askT = null, laughT = null, hopT = null;
       const explored = new Set();
       const actT = {};
 
@@ -222,10 +223,10 @@ ${arm('l')}${arm('r')}
       }
 
       // ---------- quiz ----------
-      const askQ = () => { if (target) g.say(`أين ${PARTS[target].d}؟`); };
+      const askQ = (M.repeat = () => { if (target) g.say(`أين ${PARTS[target].d}؟`); });
 
       function startQuiz() {
-        mode = 'quiz'; qn = 0; last = null; busy = true;
+        mode = 'quiz'; qn = 0; busy = true;
         g.progress(0, QN);
         setQ('هيا نلعب! 🎲');
         hop();
@@ -235,10 +236,9 @@ ${arm('l')}${arm('r')}
       }
 
       function nextQ() {
-        busy = false; wrong = 0;
+        busy = false;
         clearHint();
-        target = pick(QKEYS.filter((k) => k !== last));
-        last = target;
+        target = M.next(QKEYS);
         setQ(`أين ${PARTS[target].d}؟`);
         askQ();
       }
@@ -248,7 +248,7 @@ ${arm('l')}${arm('r')}
         if (askT) { g.clear(askT); askT = null; }
         const P = PARTS[k];
         if (k === target) {
-          busy = true; qn++;
+          busy = true; if (M.good()) qn++;
           clearHint();
           act(k);
           SFX[k]();
@@ -262,7 +262,7 @@ ${arm('l')}${arm('r')}
           if (qn >= QN) g.timeout(() => g.celebrate({ emoji: '🧒', then: () => startExplore(false) }), 1700);
           else g.timeout(nextQ, 2400);
         } else {
-          wrong++;
+          const wrong = M.bad(k);
           act(k, false);
           Sound.oops();
           sayLater(`${dem(P)} ${P.d}`, 150);

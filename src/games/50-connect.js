@@ -45,7 +45,8 @@
     bg: 'radial-gradient(rgba(255,255,255,.75) 1.5px,rgba(255,255,255,0) 2px) 0 0/28px 28px,linear-gradient(160deg,#e3fff5 0%,#d6ecff 55%,#f1e3ff 100%)',
     cat: 'music',
     start(g) {
-      let rounds = 0, n = 2, doneN = 0, wrong = 0, busy = false, gid = 0, recent = [];
+      const M = App.Learn.start(g, { board: true });
+      let told = false, n = 2, doneN = 0, wrong = 0, busy = false, gid = 0, recent = [];
       let items = [], doneLines = [], drag = null, sz = 100, lw = 10;
 
       const poke = g.idle(9000, () => {
@@ -150,7 +151,8 @@
       // ----- rounds -----
       function round() {
         busy = false; doneN = 0; wrong = 0; drag = null;
-        n = rounds < 2 ? 2 : rounds < 4 ? 3 : 4;
+        M.ask();
+        n = M.step < 2 ? 2 : M.step < 4 ? 3 : 4;
         items.forEach((it) => it.node.remove());
         doneLines.forEach((d) => d.L.remove());
         items = []; doneLines = [];
@@ -165,7 +167,8 @@
         items.forEach((it, i) => App.popIn(it.node, 120 + (it.side === 'L' ? 0 : 200) + it.k * 110));
         g.progress(0, n);
         g.timeout(() => g.say('وصّل كل صورة بصاحبتها!'), 350);
-        if (rounds === 0) g.timeout(() => { if (!doneN && !drag) showHint(); }, 3000);
+        if (!told) g.timeout(() => { if (!doneN && !drag) showHint(); }, 3000);
+        told = true;
       }
 
       function addItem(pair, side, k) {
@@ -255,13 +258,14 @@
         g.progress(doneN, n);
         if (doneN >= n) {
           busy = true;
-          rounds++;
-          g.timeout(() => g.celebrate({ emoji: '🌈', then: round }), 1500);
+          const prize = M.board(wrong, 1, Math.max(2, n));
+          g.timeout(() => g.celebrate({ prize, emoji: '🌈', then: round }), 1500);
         }
       }
 
       function miss(from, cand, L) {
         wrong++;
+        M.bad();
         Sound.oops();
         App.anim(cand.node, 'shake', 520);
         snapBack(L, from);

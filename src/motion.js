@@ -605,8 +605,19 @@
     else if (App.Motion._granted && stream) begin();
     else { mode = 'start'; message('start'); g.say('هيا نلعب بالكاميرا!'); }
 
+    // what is on the screen now, as a picture: the mirror view and what the game painted over it (null without a camera)
+    function shot() {
+      if (mode !== 'pose' && mode !== 'motion') return null;
+      const k = el('canvas'), c = k.getContext('2d'); k.width = cv.width; k.height = cv.height;
+      if (sim) { c.fillStyle = '#5b3fa8'; c.fillRect(0, 0, k.width, k.height); } else {
+        const q = cover(); c.save(); c.setTransform(-dpr, 0, 0, dpr, W * dpr, 0); c.drawImage(video, q.ox, q.oy, q.vw * q.s, q.vh * q.s); c.restore();
+      }
+      c.drawImage(cv, 0, 0);
+      return k;
+    }
+
     const api = {
-      S, ctx, wrap, video,
+      S, ctx, wrap, video, shot, get dpr() { return dpr; },
       get mode() { return mode; },
       toScreen,
       message,

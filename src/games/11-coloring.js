@@ -268,6 +268,13 @@
       });
 
       const pic = () => PICS[idx];
+      // the coloured picture for the album; the styles of the page have to travel inside the drawing
+      const work = g.work(() => {
+        const k = svg.cloneNode(true), line = 'fill:none;stroke:#2a2257;stroke-linejoin:round;stroke-linecap:round;stroke-width:';
+        k.setAttribute('width', 900); k.setAttribute('height', 900);
+        k.insertAdjacentHTML('afterbegin', `<style>.f{fill:#fff}.o{${line}4.2}.cl-dt{${line}3.2}</style>`);
+        return App.svgPic(k.outerHTML, 960, 960, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); });
+      });
 
       function choose(k) {
         poke();
@@ -355,6 +362,8 @@
       }
 
       function go(d) {
+        const old = work.next(); // a picture that is not finished is kept, too
+        if (old) old.then((cv) => { if (cv) App.toAlbum(cv); });
         idx = (idx + d + PICS.length) % PICS.length;
         Sound.whoosh();
         render();
@@ -406,6 +415,7 @@
           a.c.remove();
           if (!colored.has(a.i)) {
             colored.add(a.i);
+            if (colored.size > 1) work.touch();
             g.progress(colored.size, regions.length);
             if (colored.size === regions.length) complete();
             else if (colored.size === Math.ceil(regions.length / 2)) g.say(pick(['رائع! أكمل', 'جميل! أكمل التلوين', 'أحسنت! أكمل']));
@@ -431,6 +441,7 @@
       function complete() {
         done = true;
         clearHint();
+        work.save();
         const P = pic();
         Sound.sparkle();
         paper.classList.add('happy');
@@ -438,7 +449,7 @@
         for (let k = 0; k < 4; k++) {
           g.timeout(() => FX.burst(r.left + r.width * rand(0.2, 0.8), r.top + r.height * rand(0.2, 0.7), { count: 18 }), k * 150);
         }
-        g.timeout(() => g.celebrate({ emoji: P.e, text: P.p, say: `واو! ${P.p}`, then: () => go(1) }), 1000);
+        g.timeout(() => g.celebrate({ work, emoji: P.e, text: P.p, say: `واو! ${P.p}`, then: () => go(1) }), 1000);
       }
 
       const poke = g.idle(10000, () => {

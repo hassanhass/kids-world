@@ -135,8 +135,9 @@
     cat: 'words',
     start(g) {
       const SET = 5;
-      let streak = 0, wrong = 0, busy = true, pair = null, last = null, askI = 0, cards = [], askT = null;
-      let bag = [];
+      const L = App.Learn.start(g, { set: 'opp', key: (a) => a.w });
+      const ASKS = PAIRS.flatMap((p) => p.w.map((w, i) => ({ p, i, w })));
+      let streak = 0, busy = true, pair = null, askI = 0, cards = [], askT = null;
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       const row = el('div', 'op-row');
@@ -144,7 +145,7 @@
       row.append(wrap);
       g.root.append(row, q);
 
-      const ask = () => { if (pair) g.say(Q(pair, askI)); };
+      const ask = (L.repeat = () => { if (pair) g.say(Q(pair, askI)); });
 
       function layout() {
         const W = row.clientWidth, H = row.clientHeight;
@@ -159,11 +160,10 @@
       g.onResize(layout);
 
       function next() {
-        busy = false; wrong = 0;
-        if (!bag.length) bag = shuffle(PAIRS.filter((p) => p !== last));
-        pair = bag.pop();
-        last = pair;
-        askI = randi(0, 1);
+        busy = false;
+        const a = L.next(ASKS.filter((x) => x.p !== pair));
+        pair = a.p;
+        askI = a.i;
         const v = pair.v ? pair.v() : null;
         wrap.innerHTML = '';
         cards = shuffle([0, 1]).map((i, n) => {
@@ -186,7 +186,7 @@
         poke();
         if (askT) { g.clear(askT); askT = null; }
         if (o.i === askI) {
-          busy = true; streak++;
+          busy = true; if (L.good()) streak++;
           const other = cards.find((c) => c !== o);
           o.b.classList.remove('pulse');
           o.b.classList.add('lit', 'named');
@@ -208,7 +208,7 @@
             g.timeout(next, 3700);
           }
         } else {
-          wrong++;
+          const wrong = L.bad({ w: pair.w[o.i] });
           App.anim(o.b, 'shake', 550);
           o.b.classList.add('named');
           Sound.oops();

@@ -51,7 +51,8 @@
     cat: 'logic',
     start(g) {
       const SET = 5;
-      let streak = 0, skill = 0, rounds = 0, busy = true, idleN = 0, cw = 100, ch = 110, baseY = 0;
+      const L = App.Learn.start(g);
+      let streak = 0, rounds = 0, busy = true, idleN = 0, cw = 100, ch = 110, baseY = 0;
       let slotX = [0, 0, 0], chickCup = null, watching = false, lastNag = 0;
       const table = el('div', 'cp-table');
       const stage = el('div', 'cp-stage');
@@ -91,6 +92,7 @@
 
       function newRound() {
         busy = true; idleN = 0;
+        L.ask();
         cups.forEach((c) => c.node.classList.remove('ready', 'wig', 'peek'));
         const anyUp = cups.some((c) => c.node.classList.contains('up'));
         let t = 0;
@@ -111,7 +113,7 @@
             g.say(rounds === 0 ? 'هذا الصوص! سيختبئ تحت الكوب' : 'هذا الصوص!');
           }, 300);
         }, t);
-        const swaps = Math.min(4, 1 + Math.floor(skill / 2));
+        const swaps = Math.min(4, 1 + Math.floor(L.step / 2));
         const dur = 1250 - (swaps - 1) * 100;
         const hold = rounds === 0 ? 2600 : 1700;
         g.timeout(() => {
@@ -181,7 +183,8 @@
             FX.burst(p.x, p.y, { count: 30, colors: ['#ffd23f', '#fff3a0', '#ffffff', '#ff9f43'] });
             FX.floatUp(p.x, p.y, ['💛', '✨', '🐥'], 3);
             g.say(`وجدت الصوص! ${g.cheer()}`);
-            streak++; skill++; rounds++;
+            if (L.good()) streak++;
+            rounds++;
             g.progress(streak, SET);
             if (streak >= SET) {
               streak = 0;
@@ -193,7 +196,8 @@
             Sound.tone({ freq: 330, slide: 290, dur: 0.3, type: 'triangle', vol: 0.15 });
             App.anim(cup.node, 'wig', 520);
             g.say('فارغ!');
-            skill = Math.max(0, skill - 1);
+            L.bad();
+            L.setStep(L.step - 1);
             rounds++;
             g.timeout(() => {
               setUp(chickCup, true);

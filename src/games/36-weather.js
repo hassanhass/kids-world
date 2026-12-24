@@ -138,7 +138,8 @@
     bg: 'radial-gradient(rgba(255,255,255,.55) 1.5px,transparent 2px) 0 0/5vmin 5vmin,linear-gradient(180deg,#fff0d4 0%,#ffe2b3 100%)',
     start(g) {
       const SET = 4;
-      let w = null, last = null, queue = [], done = 0, wrong = 0, busy = true, items = [], correct = '', askT = null;
+      const L = App.Learn.start(g, { set: 'weather', key: (x) => x.k, name: (x) => x.t });
+      let w = null, done = 0, busy = true, items = [], correct = '', askT = null;
       let ww = 300, wh = 200, dpr = 1, parts = [];
 
       const floor = el('div', 'wt-floor');
@@ -272,16 +273,11 @@
       }
 
       // ---------- rounds ----------
-      const ask = () => g.say(`${w.t} ${w.q}`);
+      const ask = (L.repeat = () => g.say(`${w.t} ${w.q}`));
 
       function nextWeather() {
-        busy = false; wrong = 0;
-        if (!queue.length) {
-          queue = shuffle(WEATHER);
-          if (queue[0] === last) queue.push(queue.shift());
-        }
-        w = queue.shift();
-        last = w;
+        busy = false;
+        w = L.next(WEATHER);
         Object.keys(skies).forEach((k) => skies[k].classList.toggle('on', k === w.k));
         resetParts();
         undress();
@@ -348,7 +344,7 @@
             FX.burst(tp.x, tp.y, { emojis: ['💖', '✨'], count: 6, speed: 380, g: 300 });
           }, 460);
           g.say(`نعم! ${info.n} ${w.yes}!`);
-          done++;
+          if (L.good()) done++;
           g.progress(done, SET);
           if (done >= SET) {
             g.timeout(() => g.celebrate({ emoji: '🌈', say: `${g.cheer()} أنت تعرف الطقس!`, then: () => { done = 0; g.progress(0, SET); nextWeather(); } }), 2800);
@@ -357,7 +353,7 @@
           }
           return true;
         }
-        wrong++;
+        const wrong = L.bad();
         Sound.oops();
         App.anim(o.v, 'shake', 550);
         if (w.k === 'wind' && info.fly) { Sound.whoosh(); g.say(`الريح قوية! ستطير ${info.n}!`); }

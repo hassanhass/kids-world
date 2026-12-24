@@ -51,7 +51,8 @@
     bg: 'radial-gradient(circle at 85% 10%,#fff6c4 0 7%,transparent 8%),linear-gradient(180deg,#bdf0a8 0%,#e9fbd9 55%,#c6efa9 100%)',
     cat: 'numbers',
     start(g) {
-      let level = 0, P = 8, pos = 0, busy = true, crx = 0, cry = 0;
+      const M = App.Learn.start(g, { board: true });
+      let level = M.step, P = 8, pos = 0, busy = true, crx = 0, cry = 0;
       let ps = 80, fz = 70, ds = 160, pw = 300, ph = 300;
       let pts = [], jit = [];
 
@@ -290,7 +291,7 @@
           text: 'وصل الضفدع!',
           say: `${g.cheer()} وصل الضفدع!`,
           then: () => {
-            level++;
+            M.setStep(++level);
             buildPath();
             g.timeout(() => { busy = false; die.classList.add('ready'); ask(); }, 700);
           },

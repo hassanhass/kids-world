@@ -44,6 +44,8 @@
   ];
   const FOODS = PAIRS.map((p) => ({ e: p.food, n: p.fn }));
 
+  const eat = (p) => (p.f ? 'تأكل' : 'يأكل');
+
   App.register({
     id: 'feed',
     name: 'أطعم الحيوان',
@@ -53,7 +55,8 @@
     cat: 'nature',
     start(g) {
       const SET = 5;
-      let rounds = 0, streak = 0, wrong = 0, busy = false, pair = null, last = null, foods = [];
+      const L = App.Learn.start(g, { set: 'food', key: (p) => p.a, name: (p) => p.n });
+      let streak = 0, busy = false, pair = null, foods = [];
       g.root.append(el('div', 'fd-table'));
       const stage = el('div', 'fd-stage');
       const animal = el('div', 'fd-animal', '<div class="fd-plate"></div><span class="a"></span><div class="fd-think"><span>؟</span></div>');
@@ -72,14 +75,13 @@
         g.root.style.setProperty('--fs', fs + 'px');
       }
 
-      const eat = (p) => (p.f ? 'تأكل' : 'يأكل');
       const ask = () => g.say(`${pair.n} ${pair.f ? 'جائعة' : 'جائع'}! ماذا ${eat(pair)} ${pair.n}؟`);
+      L.repeat = ask;
 
       function round() {
-        busy = false; wrong = 0;
-        pair = pick(PAIRS.filter((p) => p !== last));
-        last = pair;
-        const n = rounds < 5 ? 3 : 4;
+        busy = false;
+        pair = L.next(PAIRS);
+        const n = L.step < 5 ? 3 : 4;
         const distract = shuffle(FOODS.filter((f) => f.e !== pair.food && !pair.no.includes(f.e))).slice(0, n - 1);
         const options = shuffle([{ e: pair.food, n: pair.fn }, ...distract]);
         face.textContent = pair.a;
@@ -122,7 +124,7 @@
           FX.burst(c.x, c.y, { emojis: ['💖', '✨', '💕'], count: 8, speed: 420, g: 300 });
           FX.burst(c.x, c.y, { count: 24 });
           g.say(`ممم! ${pair.n} ${pair.f ? 'تحب' : 'يحب'} ${pair.fn}!`);
-          streak++; rounds++;
+          if (L.good()) streak++;
           g.progress(streak, SET);
           if (streak >= SET) {
             streak = 0;
@@ -132,7 +134,7 @@
           }
           return true;
         }
-        wrong++;
+        const wrong = L.bad();
         face.className = 'a nope';
         g.timeout(() => { if (!busy) face.className = 'a idle'; }, 650);
         Sound.oops();

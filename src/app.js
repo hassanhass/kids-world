@@ -3,36 +3,52 @@
   const { $, el, Sound, Voice, FX } = App;
 
   FX.init();
-  App.renderStars();
 
   // menu: category tabs, each showing its own grid of game tiles
-  const CATS = [
-    { id: 'squishy', name: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
-    { id: 'camera', name: 'الكاميرا', emoji: '📷', c: '#ff6a3d' },
-    { id: 'girls', name: 'ألعاب بنات', emoji: '👸', c: '#ef5fb4' },
-    { id: 'colors', name: 'ألوان وفن', emoji: '🎨', c: '#ff4f8b' },
-    { id: 'numbers', name: 'أرقام', emoji: '🧮', c: '#f5a300' },
-    { id: 'words', name: 'حروف وكلمات', emoji: '📖', c: '#6f57ff' },
-    { id: 'nature', name: 'حيوانات وطبيعة', emoji: '🐾', c: '#2fae45' },
-    { id: 'logic', name: 'ذكاء وألغاز', emoji: '🧩', c: '#2f86ff' },
-    { id: 'music', name: 'موسيقى وحركة', emoji: '🎵', c: '#a63fff' },
+  const CATS = [ // label: the short name under the picture; the voice says the whole one
+    { id: 'trip', name: 'رحلة اليوم', label: 'رحلة اليوم', emoji: '🗺️', c: '#ff8a1f' }, // no games of its own: src/trip.js
+    { id: 'together', name: 'نلعب معاً', label: 'معاً', emoji: '🤝', c: '#16a34a' },
+    { id: 'stories', name: 'قصص', label: 'قصص', emoji: '📚', c: '#c2571a' },
+    { id: 'squishy', name: 'سكويشي', label: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
+    { id: 'camera', name: 'الكاميرا', label: 'كاميرا', emoji: '📷', c: '#ff6a3d' },
+    { id: 'girls', name: 'ألعاب بنات', label: 'بنات', emoji: '👸', c: '#ef5fb4' },
+    { id: 'colors', name: 'ألوان وفن', label: 'ألوان', emoji: '🎨', c: '#ff4f8b' },
+    { id: 'numbers', name: 'أرقام', label: 'أرقام', emoji: '🧮', c: '#f5a300' },
+    { id: 'words', name: 'حروف وكلمات', label: 'حروف', emoji: '📖', c: '#6f57ff' },
+    { id: 'nature', name: 'حيوانات وطبيعة', label: 'حيوانات', emoji: '🐾', c: '#2fae45' },
+    { id: 'logic', name: 'ذكاء وألغاز', label: 'ألغاز', emoji: '🧩', c: '#2f86ff' },
+    { id: 'music', name: 'موسيقى وحركة', label: 'موسيقى', emoji: '🎵', c: '#a63fff' },
   ];
   App.CATS = CATS;
   const grid = $('#grid');
   const catsEl = $('#cats');
   let cat = App.store.get('cat', CATS[0].id);
   if (!CATS.some((c) => c.id === cat)) cat = CATS[0].id;
-  const gamesIn = (id) => App.games
-    .map((g, i) => ({ g, i }))
-    .filter((o) => (o.g.cat || 'logic') === id)
-    .sort((a, b) => (a.g.rank || 99) - (b.g.rank || 99) || a.i - b.i)
+  const gamesIn = (id) => App.games // a game can also be shown in a second section: also: { stories: 5 } (its place there)
+    .map((g, i) => ({ g, i, r: (g.cat || 'logic') === id ? g.rank || 99 : (g.also || {})[id] }))
+    .filter((o) => o.r)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
     .map((o) => o.g);
 
   // names in the current language
   const gameName = (g) => (App.lang === 'en' ? App.EN.name(g) : g.name);
   const catName = (c) => (App.lang === 'en' ? App.EN.show('*', c.name) : c.name);
+  const catLabel = (c) => (App.lang === 'en' ? catName(c) : c.label);
+  App.gameName = (g) => (App.lang === 'en' ? App.EN.name(g) : App.Who.fix(g.name));
 
-  const tabs = CATS.filter((c) => gamesIn(c.id).length).map((c) => {
+  // sections that the parents have switched off (src/parents.js)
+  const off = new Set(App.store.get('hide', []));
+  App.hidden = (id) => off.has(id);
+  App.hide = (id, yes) => {
+    if (yes) off.add(id); else off.delete(id);
+    App.store.set('hide', [...off]);
+    showTabs();
+  };
+  const showTabs = () => {
+    tabs.forEach(({ c, b }) => { b.hidden = off.has(c.id); });
+    if (off.has(cat)) { const t = tabs.find((x) => !x.b.hidden); if (t) showCat(t.c.id, false); }
+  };
+  const tabs = CATS.filter((c) => c.id === 'trip' || gamesIn(c.id).length).map((c) => {
     const b = el('button', 'cat', `<span class="ic">${c.emoji}</span><span class="lb"></span>`);
     b.style.setProperty('--cc', c.c);
     b.addEventListener('click', () => {
@@ -44,7 +60,7 @@
     catsEl.appendChild(b);
     return { c, b };
   });
-  const nameTabs = () => tabs.forEach(({ c, b }) => { b.lastChild.textContent = catName(c); b.setAttribute('aria-label', catName(c)); });
+  const nameTabs = () => tabs.forEach(({ c, b }) => { b.lastChild.textContent = catLabel(c); b.setAttribute('aria-label', catName(c)); });
 
   // the picture on a tile: an emoji, or the game's own drawing (g.pic, around 0,0 in a square of 100)
   const pics = new Map();
@@ -59,9 +75,16 @@
     }
     return pics.get(g.id);
   }
+  App.picture = (g) => { // a copy of it, for the map of the trip
+    const p = picture(g);
+    if (typeof p === 'string') return p;
+    const cv = document.createElement('canvas'); cv.width = p.width; cv.height = p.height; cv.getContext('2d').drawImage(p, 0, 0);
+    return cv;
+  };
 
   let opening = false;
   function layoutGrid() {
+    if (cat === 'trip') { App.Trip.layout(); return; }
     const n = grid.children.length;
     const W = grid.clientWidth, H = grid.clientHeight;
     if (!n || !W) return;
@@ -69,6 +92,7 @@
     const gap = parseFloat(getComputedStyle(grid).rowGap) || 16;
     const max = Math.max(160, Math.min(W, H) * 0.55);
     let cols = land ? Math.min(n, Math.max(3, Math.ceil(n / 2))) : 2;
+    if (n === 4) cols = land && W > H * 2.2 ? 4 : 2; // no single tile in a second row
     if (n > 12) { // a big section: the arrangement with the largest, squarest tiles and few empty places
       const size = (c) => { const r = Math.ceil(n / c); return Math.min((W - gap * (c - 1)) / c, ((H - gap * (r - 1)) / r) * 1.2) * (1 - 0.08 * (c * r - n)); };
       for (let c = 2; c <= Math.ceil(n / 2); c++) if (size(c) > size(cols)) cols = c;
@@ -89,7 +113,10 @@
     cat = id;
     App.store.set('cat', id);
     tabs.forEach((t) => t.b.classList.toggle('on', t.c.id === id));
+    App.Trip.hide();
     grid.innerHTML = '';
+    grid.classList.toggle('trip', id === 'trip');
+    if (id === 'trip') { grid.removeAttribute('style'); App.Trip.show(grid); return; }
     gamesIn(id).forEach((g, i) => {
       const b = el('button', 'tile');
       b.style.cssText = `--c1:${g.colors[0]};--c2:${g.colors[1]};--c3:${g.colors[2]};--i:${i}`;
@@ -109,19 +136,45 @@
     layoutGrid();
   }
   addEventListener('resize', layoutGrid);
+  // the sign over the menu: «عالم الصغار», or the name of the child
+  const signs = [...document.querySelectorAll('.logo')];
+  function sign() {
+    const own = App.Who.sign();
+    signs.forEach((n) => {
+      n.style.fontSize = '';
+      n.toggleAttribute('data-raw', !!own);
+      n.textContent = own || (App.lang === 'en' ? 'Kids World' : 'عالم الصغار');
+      const w = n.scrollWidth, max = n.clientWidth;
+      if (max && w > max + 1) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * max) / w + 'px';
+    });
+  }
+  addEventListener('resize', sign);
   App.EN.apply();
   nameTabs();
   showCat(cat, false);
-  const goHome = App.home;
-  App.home = () => {
-    if (App.stale) { // a newer version is ready on the device: this is the quiet moment to change to it
+  showTabs();
+  sign();
+  App.Who.changed = () => { nameTabs(); showCat(cat, false); sign(); };
+  const goHome = App.home, openGame = App.open;
+  App.home = (id) => { // id: the section to show
+    goHome();
+    if (id && !App.hidden(id)) showCat(id, false); else layoutGrid();
+    if (App.stale && !App.covered()) renew();
+    App.Trip.back();
+  };
+  App.open = (def) => { if (App.Trip.over()) App.Trip.end(); else openGame(def); }; // the time for today is used up (src/trip.js)
+  // a newer version is ready on the device: change to it now, as soon as everything the child made is stored
+  let renewing = false;
+  function renew() {
+    if (renewing) return;
+    renewing = true;
+    App.Keep.settled().then(() => {
       try { sessionStorage.setItem('kw_menu', '1'); } catch (e) {}
       location.reload();
-      return;
-    }
-    goHome();
-    layoutGrid();
-  };
+    });
+  }
+  // does something lie over the menu (the album, the parents' page …)?
+  App.covered = () => [...document.querySelectorAll('.over')].some((n) => !n.hidden);
 
   // Buttons that must not work by accident. One touch on the house used to close the game, and one on the loudspeaker
   // to silence the app for good. The first touch now only asks («لمسة أخرى للعودة»), the second one does it.
@@ -156,6 +209,7 @@
     App.setLang(l);
     nameTabs();
     showCat(cat);
+    sign();
     renderLang();
     Voice.say('هيا نلعب بالعربية!');
   }
@@ -171,11 +225,30 @@
     Sound.unlock();
     Sound.win();
     setTimeout(() => App.SFX.preload(), 1500);
-    Voice.say('أهلاً يا بطل! اختر لعبة');
+    const known = App.Who.start();
     $('#splash').hidden = true;
     $('#home').hidden = false;
-    layoutGrid();
+    first();
+    if (!App.Who.me.asked) { App.Who.ask(welcome); return; }
     FX.confetti(90);
+    Promise.race([known, new Promise((r) => setTimeout(r, 700))]).then(welcome);
+  }
+  // the menu begins with the trip of the day, as long as it is not finished
+  function first() {
+    if (!App.hidden('trip') && !App.Trip.finished) showCat('trip', false); else layoutGrid();
+    sign();
+  }
+  function welcome() {
+    if (App.current || App.covered()) return;
+    if (App.Trip.over()) { App.Trip.back(); return; }
+    const name = App.Who.after('hello'), t0 = performance.now();
+    Voice.say(name.length ? 'أهلاً!' : 'أهلاً يا بطل!', { tail: name });
+    const go = () => {
+      if (App.current || App.covered()) return;
+      if (performance.now() - t0 < 900 || (Voice.busy() && performance.now() - t0 < 4500)) { setTimeout(go, 100); return; }
+      Voice.say(cat === 'trip' && !App.Trip.finished ? 'هيا إلى رحلة اليوم! المس صورة، ونبدأ اللعب!' : 'اختر لعبة');
+    };
+    go();
   }
   $('#playBtn').addEventListener('click', start);
   // back in the menu after changing to a newer version: no first screen again
@@ -185,12 +258,13 @@
       started = true;
       $('#splash').hidden = true;
       $('#home').hidden = false;
-      layoutGrid();
-      document.addEventListener('touchend', () => App.SFX.preload(), { once: true });
+      first();
+      document.addEventListener('touchend', () => { App.SFX.preload(); App.Who.start(); if (!App.Who.me.asked) App.Who.ask(welcome); }, { once: true });
     }
   } catch (e) {}
 
   askFirst($('#homeBtn'), () => 'لمسة أخرى للعودة', () => { Sound.tap(); App.home(); });
+  document.querySelectorAll('.pa-btn').forEach((b) => { b.innerHTML = App.Parents.ICON; b.addEventListener('click', () => { Sound.tap(); App.Parents.open(); }); });
 
   // the sound: off takes two touches, on takes one, and when it is off the first screen says so
   const sb = $('#soundBtn'), soundOn = $('#soundOn');
@@ -216,7 +290,7 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !(e.target.closest && e.target.closest('.scroll'))) e.preventDefault(); }, { passive: false }); // only the parents' page scrolls
   // every tap makes sure the sound engine is alive (rebuilt if iOS left it stopped or silent)
   ['pointerdown', 'touchend', 'click'].forEach((t) => document.addEventListener(t, () => { if (started) Sound.wake(); }, true));
   const away = () => { Voice.stop(); Sound.reset(); };
@@ -237,7 +311,7 @@
       if (!v || v === mine || App.stale) return;
       if (!started) { location.reload(); return; }
       App.stale = true;
-      setInterval(() => { if (!App.current && !document.hidden && !Voice.busy() && performance.now() - touched > 4000) App.home(); }, 1000);
+      setInterval(() => { if (!App.current && !App.covered() && !document.hidden && !Voice.busy() && performance.now() - touched > 4000) renew(); }, 1000);
     });
     addEventListener('pointerdown', () => { touched = performance.now(); }, true);
     sw.register('sw.js').then((r) => { reg = r; }).catch(() => {});

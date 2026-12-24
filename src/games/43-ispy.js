@@ -68,8 +68,9 @@
     bg: '#9fdcff',
     cat: 'logic',
     start(g) {
-      let sceneNo = 0, order = [], scene = null, items = [], targets = [], tIdx = 0, target = null;
-      let busy = true, wrong = 0, idleN = 0, askT = null, lastScene = null;
+      const L = App.Learn.start(g, { set: 'pic', key: (it) => it.e, name: (it) => it.n });
+      let slips = 0, order = [], scene = null, items = [], targets = [], tIdx = 0, target = null;
+      let busy = true, idleN = 0, askT = null, lastScene = null;
       const sceneEl = el('div', 'is-scene');
       const play = el('div', 'is-play');
       const ask = el('button', 'is-ask', '<span class="is-lens"><span class="is-glass"><span></span></span></span><span class="t"></span><span class="spk">🔊</span>');
@@ -78,7 +79,7 @@
       const glassE = ask.querySelector('.is-glass span');
       const askText = ask.querySelector('.t');
 
-      const sayAsk = () => { if (target) g.say(`أين ${target.n}؟`); };
+      const sayAsk = (L.repeat = () => { if (target) g.say(`أين ${target.n}؟`); });
 
       // place items at random spots, keeping them apart (shrinks a little if it can't fit them all)
       function scatter() {
@@ -116,11 +117,11 @@
       }
 
       function newScene() {
-        busy = true; tIdx = 0;
+        busy = true; tIdx = 0; slips = 0;
         if (!order.length) order = shuffle(SCENES.filter((s) => s !== lastScene));
         scene = order.shift();
         lastScene = scene;
-        const n = Math.min(scene.items.length, 10 + sceneNo * 2, 20);
+        const n = Math.min(scene.items.length, 10 + Math.floor(L.step / 3) * 2, 20);
         sceneEl.className = 'is-scene ' + scene.id;
         play.classList.remove('out');
         play.innerHTML = '';
@@ -135,7 +136,7 @@
         });
         scatter();
         items.forEach((it, i) => App.popIn(it.node.firstChild, i * 45));
-        targets = shuffle(items).slice(0, 3);
+        targets = L.some(items, 3);
         g.progress(0, 3);
         Sound.whoosh();
         g.timeout(nextTarget, 400 + items.length * 45);
@@ -143,7 +144,8 @@
 
       function nextTarget() {
         target = targets[tIdx];
-        wrong = 0; idleN = 0;
+        L.ask(target);
+        idleN = 0;
         lens.classList.remove('found');
         glassE.textContent = target.e;
         glassE.classList.remove('pop'); void glassE.offsetWidth; glassE.classList.add('pop');
@@ -161,6 +163,7 @@
         const p = App.center(it.node.getBoundingClientRect());
         if (it === target) {
           busy = true;
+          L.good();
           it.found = true;
           it.node.classList.remove('hint');
           it.node.classList.add('found');
@@ -174,14 +177,15 @@
           tIdx++;
           g.progress(tIdx, 3);
           if (tIdx >= 3) {
-            g.timeout(() => g.celebrate({ emoji: scene.e, then: () => { sceneNo++; play.classList.add('out'); g.timeout(newScene, 400); } }), 1500);
+            g.timeout(() => g.celebrate({ prize: slips < 4, emoji: scene.e, then: () => { play.classList.add('out'); g.timeout(newScene, 400); } }), 1500);
           } else {
             g.timeout(nextTarget, 1900);
           }
           return;
         }
         if (it.found) { Sound.tap(); g.say(ind(it.n)); return; }
-        wrong++;
+        const wrong = L.bad(it);
+        slips++;
         it.node.classList.remove('wig'); void it.node.offsetWidth; it.node.classList.add('wig');
         g.timeout(() => it.node.classList.remove('wig'), 600);
         Sound.tone({ freq: 300, slide: 460, dur: 0.18, vol: 0.16, type: 'triangle' });

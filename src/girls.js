@@ -49,8 +49,7 @@
   ];
   const make = (C, o = {}) => new Doll({ name: C.n, ...C, ...o, hair: { ...C.hair, ...(o.hair || {}) } });
 
-  const CHEER = ['أحسنتِ!', 'رائعة!', 'ممتازة!', 'شاطرة!', 'يا سلام!', 'أنتِ بطلة!', 'ما أجمل هذا!'];
-  const cheer = () => pick(CHEER);
+  const cheer = () => { const l = App.Who.cheers({ cat: 'girls' }); return Math.random() < 0.15 ? 'ما أجمل هذا!' : pick(l); };
 
   // ---------- a stage: a still picture behind and a live canvas in front, plus fingers ----------
   function stage(g, o) {
@@ -181,8 +180,14 @@
     return Sh;
   }
 
-  // ---------- souvenir photo: flash, a framed picture, confetti and a star ----------
+  // ---------- souvenir photo: flash, a framed picture and confetti; it is kept in the album ----------
   function shutter() { Sound.noise({ dur: 0.05, vol: 0.5, freq: 3800, q: 0.8 }); Sound.noise({ dur: 0.07, vol: 0.45, freq: 2200, q: 0.8, delay: 0.11 }); }
+  // a part of the stage as a canvas; rect in css px
+  function shot(S, r, src = [S.bg, S.fg]) {
+    const cv = el('canvas'), c = cv.getContext('2d'), d = S.dpr; cv.width = Math.round(r.w * d); cv.height = Math.round(r.h * d);
+    for (const s of src) c.drawImage(s, r.x * d, r.y * d, r.w * d, r.h * d, 0, 0, cv.width, cv.height);
+    return cv;
+  }
   // o: src (canvas list, drawn in order), rect in css px, text, say, then
   function photo(g, S, o) {
     shutter();
@@ -197,11 +202,12 @@
       card.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(14deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.06) rotate(-5deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%,-50%) scale(1) rotate(-3deg)', opacity: 1 }], { duration: 620, delay: 260, easing: 'ease-out', fill: 'both' });
     } catch (e) { card.style.transform = 'translate(-50%,-50%) rotate(-3deg)'; }
     g.timeout(() => { if (o.soft) { [72, 76, 79, 84].forEach((m, i) => chime(m, 0.14, i * 0.17)); FX.confetti(50); } else { Sound.win(); FX.confetti(130); FX.fireworks(3); } g.say(o.say || o.text || cheer()); }, 420);
-    g.timeout(() => App.addStar(innerWidth / 2, innerHeight / 2), 1100);
+    g.timeout(() => App.reward(), 1100);
+    App.Keep.save({ canvas: cv, game: g.def.id });
     g.timeout(() => {
-      try { card.animate([{ transform: 'translate(-50%,-50%) scale(1) rotate(-3deg)', opacity: 1 }, { transform: 'translate(-50%,-160%) scale(.4) rotate(12deg)', opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' }); } catch (e) {}
-      g.timeout(() => card.remove(), 430);
-      if (o.then) o.then(cv);
+      App.toAlbum(card); // it flies into the child's album
+      card.remove();
+      g.finished(() => { if (o.then) o.then(cv); });
     }, o.ms || 3800);
     return cv;
   }
@@ -488,7 +494,8 @@
     c.fillStyle = o.b; c.beginPath(); c.ellipse(0, 40, 40, 29, 0, 0, TAU); c.fill();
     for (const s of [-1, 1]) { c.save(); c.translate(s * 41 + q.lx * 5, 2 + q.ly * 4); if (q.eyes === 'button') { const b = o.dark ? '#fff' : '#3a2638', h = o.dark ? '#4b4560' : '#fff'; c.fillStyle = b; c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.fill(); c.lineWidth = 2.4; c.strokeStyle = h; c.beginPath(); c.arc(0, 0, 11.5, 0, TAU); c.stroke(); c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-4.4, -4.4); c.lineTo(4.4, 4.4); c.moveTo(4.4, -4.4); c.lineTo(-4.4, 4.4); c.stroke(); } else if (q.happy > 0) { c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.moveTo(-15, 6); c.quadraticCurveTo(0, -17, 15, 6); c.stroke(); } else if (blink < 1) { c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(0, 13, 14, 0); c.stroke(); } else { c.fillStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.ellipse(0, 0, 15, 19, 0, 0, TAU); c.fill(); if (o.dark) { c.fillStyle = '#2b2236'; c.beginPath(); c.ellipse(q.lx * 3, 1, 11, 14, 0, 0, TAU); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-4.5, -7, 5.6, 6.6, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(5, 7, 2.8, 0, TAU); c.fill(); } c.restore(); }
     c.fillStyle = o.k === 'koala' ? '#4c4660' : o.k === 'cat' || o.k === 'bunny' ? '#ff7fa8' : '#5a3a36'; c.beginPath(); c.ellipse(0, o.k === 'koala' ? 20 : 25, o.k === 'koala' ? 15 : 11, o.k === 'koala' ? 21 : 8, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-3, o.k === 'koala' ? 10 : 22, 4, 2.4, -0.3, 0, TAU); c.fill();
-    c.lineCap = 'round'; c.lineWidth = 4.4; c.strokeStyle = '#7d3f4e'; const m = q.mouth; if (m > 0.08) { c.beginPath(); c.ellipse(0, 52, 13, 14 * m + 2, 0, 0, TAU); c.fillStyle = '#a02848'; c.fill(); c.save(); c.clip(); c.fillStyle = '#ff8aa5'; c.beginPath(); c.ellipse(0, 52 + 12 * m, 9, 8 * m, 0, 0, TAU); c.fill(); c.restore(); c.stroke(); } else { c.beginPath(); c.moveTo(-17, 44); c.quadraticCurveTo(-9, 55, 0, 44); c.quadraticCurveTo(9, 55, 17, 44); c.stroke(); }
+    c.lineCap = 'round'; c.lineWidth = 4.4; c.strokeStyle = '#7d3f4e'; const m = q.mouth; if (m > 0.08) { c.beginPath(); c.ellipse(0, 52, 13, 14 * m + 2, 0, 0, TAU); c.fillStyle = '#a02848'; c.fill(); c.save(); c.clip(); c.fillStyle = '#ff8aa5'; c.beginPath(); c.ellipse(0, 52 + 12 * m, 9, 8 * m, 0, 0, TAU); c.fill(); c.restore(); c.stroke(); } else if (q.sad > 0) { c.beginPath(); c.moveTo(-15, 57); c.quadraticCurveTo(0, 41, 15, 57); c.stroke(); } else { c.beginPath(); c.moveTo(-17, 44); c.quadraticCurveTo(-9, 55, 0, 44); c.quadraticCurveTo(9, 55, 17, 44); c.stroke(); }
+    if (q.sad > 0) { c.lineWidth = 6; c.strokeStyle = o.dark ? '#fff' : '#3a2638'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 60, -24); c.quadraticCurveTo(s * 46, -38, s * 26, -40); c.stroke(); } }
     if (o.k === 'cat' || o.k === 'fox') { c.strokeStyle = css(o.l, 0.6); c.lineWidth = 3; for (const s of [-1, 1]) for (const y of [34, 46]) { c.beginPath(); c.moveTo(s * 62, y); c.lineTo(s * 98, y - 5 + (y - 34) * 1.1); c.stroke(); } }
     // party things on the head
     if (top === 'hat') { body(c, () => { c.beginPath(); c.moveTo(-34, -84); c.lineTo(6, -168); c.lineTo(40, -80); c.quadraticCurveTo(4, -68, -34, -84); c.closePath(); }, lg(c, -34, 0, 40, 0, css(light(o.col, 0.3)), o.col), 4); c.fillStyle = '#ffe27a'; for (const [x, y] of [[-6, -98], [18, -106], [6, -130]]) { star(c, x, y, 9, 0.5); c.fill(); } c.beginPath(); c.arc(6, -168, 13, 0, TAU); c.fillStyle = '#ffe27a'; c.fill(); c.lineWidth = 3.6; c.strokeStyle = LN; c.stroke(); } else if (top === 'crown') { body(c, () => { c.beginPath(); c.moveTo(-40, -84); c.lineTo(-46, -128); c.lineTo(-20, -108); c.lineTo(0, -140); c.lineTo(20, -108); c.lineTo(46, -128); c.lineTo(40, -84); c.quadraticCurveTo(0, -74, -40, -84); c.closePath(); }, lg(c, 0, -140, 0, -80, '#fff0a0', '#ffc52e'), 4); heart(c, 0, -98, 9); c.fillStyle = '#ff5f9e'; c.fill(); } else if (top === 'bow') bow(c, 50, -78, 29, '#ff6fb5', 0.35); else if (top === 'flower') { flower(c, 52, -72, 25, '#ff8fc4', '#ffe27a', 6, t * 0.1); flower(c, 24, -88, 14, '#ffd257', '#ff9d3c', 5, 0); }
@@ -542,5 +549,5 @@
   const union = (c, path, fill, lw = 5, line = LN) => { path(); c.lineJoin = 'round'; c.lineWidth = lw * 2; c.strokeStyle = line; c.stroke(); c.fillStyle = fill; c.fill(); };
   const discs = (c, a) => { c.beginPath(); for (const [x, y, r] of a) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } };
 
-  App.Girls = { CAST, make, CHEER, cheer, stage, tray, shelf, button, paintIcon, photo, shutter, chime, TUNES, phrase, music, applause, curtain, crowd, spot, bubble, smileStar, hand, crescent, TOOL, ICON, Puffs, SCENE, PAINT, DUMMY, RAINBOW, rainbow, rr, lg, body, LN, sparks, GUESTS, toy, toyHead, plush, paw, SWEET, slide, kaw, thick, union, discs };
+  App.Girls = { CAST, make, cheer, stage, tray, shelf, button, paintIcon, photo, shot, shutter, chime, TUNES, phrase, music, applause, curtain, crowd, spot, bubble, smileStar, hand, crescent, TOOL, ICON, Puffs, SCENE, PAINT, DUMMY, RAINBOW, rainbow, rr, lg, body, LN, sparks, GUESTS, toy, toyHead, plush, paw, SWEET, slide, kaw, thick, union, discs };
 })();

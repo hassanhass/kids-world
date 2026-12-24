@@ -688,7 +688,7 @@ void main(){
             poke();
             if (presses % 15 === 0) {
               const r = stage.getBoundingClientRect();
-              App.addStar(r.left + r.width / 2, r.top + r.height / 2);
+              App.reward(r.left + r.width / 2, r.top + r.height / 2);
             } else if (presses % 9 === 0 && Math.random() < 0.6) {
               g.say(App.pick(TOYS[idx].f ? SOFT_F : SOFT_M));
             }

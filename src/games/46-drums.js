@@ -154,7 +154,8 @@
     cat: 'music',
     start(g) {
       const SET = 3, BEAT = 560;
-      let mode = 'free', seq = [], use = [], pos = 0, wrong = 0, wins = 0, level = 0, tok = 0, hits = 0, invited = false, idleN = 0;
+      const M = App.Learn.start(g, { board: true });
+      let mode = 'free', seq = [], use = [], pos = 0, wrong = 0, wins = 0, level = M.step, tok = 0, hits = 0, invited = false, idleN = 0;
 
       const poke = g.idle(9000, () => {
         if (mode === 'play') {
@@ -331,7 +332,7 @@
         mode = 'win';
         const my = ++tok;
         wins++;
-        level++;
+        M.setStep(++level);
         g.progress(wins, SET);
         g.timeout(() => {
           if (my !== tok) return;

@@ -162,9 +162,9 @@
     cat: 'music',
     start(g) {
       const SET = 5;
-      let W = 0, H = 0, now = 0, nextSpawn = 1, asked = 0, streak = 0, wrong = 0;
+      let W = 0, H = 0, now = 0, nextSpawn = 1, streak = 0;
+      const L = App.Learn.start(g, { set: 'pic', key: (k) => k.e, name: (k) => k.the });
       let busy = true, target = null, askT = null, hintOn = false;
-      const recent = [];
       const live = new Set();
       const slots = [
         { lane: 'sky', dir: 1, alt: true },
@@ -174,7 +174,7 @@
         { lane: 'water', dir: 1, alt: true },
       ].map((s) => Object.assign(s, { v: null, readyAt: 0, want: null, y: 0, size: 80 }));
 
-      const ask = () => { if (target) g.say(`أين ${target.the}؟`); };
+      const ask = (L.repeat = () => { if (target) g.say(`أين ${target.the}؟`); });
       const poke = g.idle(9000, () => {
         if (busy || !target) return;
         ask();
@@ -245,7 +245,7 @@
           kind, slot, node, s, len, dir,
           x: mid ? rand(W * 0.1, Math.max(W * 0.1, W * 0.75 - len)) : dir > 0 ? -len - 4 : W + 4,
           y: slot.y + (slot.size - s) * 0.92,
-          v: ((W + len) / kind.T) * (1 + Math.min(asked, 10) * 0.02),
+          v: ((W + len) / kind.T) * (1 + Math.min(L.step, 10) * 0.02),
           boost: 1, boostUntil: 0, leave: false, t: rand(0, 6), sndUntil: 0, puff: rand(0.3, 1),
         };
         slot.v = o;
@@ -285,7 +285,7 @@
         sl.want = target;
       }
 
-      const maxLive = () => (asked < 3 ? 3 : asked < 8 ? 4 : 5);
+      const maxLive = () => (L.step < 3 ? 3 : L.step < 8 ? 4 : 5);
 
       function spawner() {
         const kindsLive = new Set([...live].map((o) => o.kind));
@@ -338,13 +338,10 @@
       }
 
       function nextQ() {
-        busy = false; wrong = 0;
+        busy = false;
         hideHint();
-        const pool = KINDS.filter((k) => !recent.includes(k));
-        const vis = pool.filter((k) => [...live].some((o) => o.kind === k && !o.leave && onScreen(o)));
-        target = vis.length && Math.random() < 0.6 ? pick(vis) : pick(pool);
-        recent.push(target);
-        if (recent.length > 3) recent.shift();
+        const vis = KINDS.filter((k) => k !== target && [...live].some((o) => o.kind === k && !o.leave && onScreen(o)));
+        target = L.next(vis.length && Math.random() < 0.6 ? vis : KINDS);
         qT.textContent = `أين ${target.the}؟`;
         qE.textContent = target.e;
         ensureTarget();
@@ -370,7 +367,7 @@
         if (askT) { g.clear(askT); askT = null; }
         if (k === target) {
           busy = true;
-          streak++; asked++;
+          if (L.good()) streak++;
           hideHint();
           o.node.classList.remove('hint');
           g.timeout(() => Sound.good(), 150);
@@ -386,7 +383,7 @@
             g.timeout(nextQ, 2700);
           }
         } else {
-          wrong++;
+          const wrong = L.bad(k);
           g.say(`${k.f ? 'هذه' : 'هذا'} ${k.n}`);
           askT = g.timeout(() => { askT = null; ask(); }, 2100);
           if (wrong >= 2) { showHint(); ensureTarget(); }

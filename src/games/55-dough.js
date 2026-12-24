@@ -57,7 +57,8 @@
     bg: 'repeating-linear-gradient(90deg,#f3d3a6 0 9vmin,#ecc694 9vmin 18vmin)',
     cat: 'squishy',
     start(g) {
-      let round = 0, D = null, T = null, need = 2, made = 0, cur = null, busy = false, wrongs = 0;
+      const M = App.Learn.start(g, { set: 'shape', key: (S) => S.n, board: true });
+      let round = M.step, D = null, T = null, need = 2, made = 0, cur = null, busy = false, wrongs = 0;
       const ask = el('button', 'dg-ask', '<span class="spk">🔊</span><span class="ic"></span><span class="t"></span>');
       const main = el('div', 'dg-main');
       const sheet = el('div', 'dg-sheet');
@@ -168,7 +169,7 @@
               g.say(NUMS[made]);
               if (made >= need) {
                 g.timeout(() => {
-                  round++;
+                  M.setStep(++round);
                   g.celebrate({ emoji: '🍪', then: newRound });
                 }, 700);
               } else busy = false;

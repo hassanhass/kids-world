@@ -50,7 +50,8 @@
     cat: 'nature',
     start(g) {
       const SET = 5;
-      let round = 0, streak = 0, target = null, last = null, wrong = 0, busy = false, cards = [], askT = null;
+      const L = App.Learn.start(g, { set: 'pic', key: (a) => a.e, name: (a) => a.n });
+      let streak = 0, target = null, busy = false, cards = [], askT = null;
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
       const row = el('div', 'an-row');
@@ -58,8 +59,9 @@
       row.append(wrap);
       g.root.append(row, q);
 
-      const nOpts = () => (round < 3 ? 2 : round < 8 ? 3 : 4);
+      const nOpts = () => (L.step < 3 ? 2 : L.step < 8 ? 3 : 4);
       const ask = () => g.say(`أين ${target.n}؟`);
+      L.repeat = ask;
 
       function layout() {
         const W = row.clientWidth, H = row.clientHeight, n = cards.length;
@@ -74,10 +76,9 @@
       g.onResize(layout);
 
       function next() {
-        busy = false; wrong = 0;
-        const opts = shuffle(ANIMALS.filter((a) => a !== last)).slice(0, nOpts());
-        target = pick(opts);
-        last = target;
+        busy = false;
+        target = L.next(ANIMALS);
+        const opts = shuffle([target, ...L.others(ANIMALS, nOpts() - 1)]);
         wrap.innerHTML = '';
         cards = opts.map((a, i) => {
           const c = el('button', 'an-card', `<span>${a.e}</span>`);
@@ -97,7 +98,7 @@
         poke();
         if (askT) g.clear(askT);
         if (a === target) {
-          busy = true; streak++; round++;
+          busy = true; if (L.good()) streak++;
           c.classList.add('right');
           cards.forEach((o) => { if (o.c !== c) o.c.classList.add('fade'); });
           const p = App.center(c.getBoundingClientRect());
@@ -113,7 +114,7 @@
             g.timeout(next, 2300 + d * 1000);
           }
         } else {
-          wrong++;
+          const wrong = L.bad(a);
           App.anim(c, 'shake', 550);
           Sound.oops();
           const w = a.f ? 'هذه' : 'هذا';

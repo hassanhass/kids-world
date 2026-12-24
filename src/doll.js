@@ -535,7 +535,7 @@
       this.wear = { dress: DEF_DRESS, shoes: null, head: null, wings: null, hand: null, neck: null, ears: null, ...(o.wear || {}) };
       this.sway = 0; this.swayV = 0; this.flare = 0; this.spinV = 0; this.squash = 0; this.squashV = 0; this.bob = 0; this.hop = 0; this.hopV = 0; this.breath = 1;
       this.lastX = null; this.lastYaw = 0; this.blush = 1;
-      this.earring = false;
+      this.earring = false; this.boy = !!o.boy;
     }
     // ---------- acting ----------
     mood(name, sec = 0) { this.moodName = name; this.moodT = sec; if (!sec) this.baseMood = name; }
@@ -660,6 +660,7 @@
         for (const s of [-1, 1]) {
           const L = this.legPts(s), tights = D.tights ? rgb(D.tights) : null, shoe = W.bare === s ? null : W.shoes; // one shoe may be lost
           this.limb(c, L, 23, tights || sk, tights ? dark(tights, 0.35) : ln);
+          if (D.pants) { const e = D.shorts ? 0.05 : 0.8, a = L[1], b = L[2], P = [L[0], a, [lerp(a[0], b[0], e), lerp(a[1], b[1], e)]]; c.lineCap = 'butt'; this.limb(c, P, 33, D.pants, dark(D.pants, 0.42)); }
           const an = (s < 0 ? this.pose.hL + this.pose.kL : this.pose.hR + this.pose.kR) * Math.cos(this.turn);
           if (shoe && shoe.type === 'ballet' && Math.abs(an) > 0.02) { c.save(); c.translate(L[2][0], L[2][1]); c.rotate(-s * an); this.drawShoe(c, 0, 0, s, shoe); c.restore(); } else this.drawShoe(c, L[2][0], L[2][1], s, shoe);
         }
@@ -752,7 +753,7 @@
       // cheeks
       for (const s of [-1, 1]) {
         const p = this.at(s * 60, 48); if (!p[3]) continue;
-        const r = 24, k = (M === 'laugh' || M === 'love' ? 0.62 : 0.42) * this.blush;
+        const r = 24, k = (M === 'laugh' || M === 'love' ? 0.62 : 0.42) * this.blush * (this.boy ? 0.7 : 1);
         const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(255,96,120,${k})`); g.addColorStop(0.55, `rgba(255,110,130,${k * 0.55})`); g.addColorStop(1, 'rgba(255,110,130,0)');
         c.save(); c.translate(p[0], p[1]); c.scale(p[2] * 1.05, 0.78); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.restore();
       }
@@ -766,7 +767,7 @@
         const b = this.at(s * 40, M === 'wow' ? -22 : M === 'sad' ? -14 : -17); if (!b[3]) continue;
         c.save(); c.translate(b[0], b[1]); c.scale(b[2] * s, 1);
         const br = this.hair ? dark(this.hair.base, 0.25) : dark(sk2, 0.5);
-        c.strokeStyle = css(br); c.lineCap = 'round'; c.lineWidth = 4.6;
+        c.strokeStyle = css(br); c.lineCap = 'round'; c.lineWidth = this.boy ? 6.4 : 4.6;
         c.beginPath();
         if (M === 'sad') { c.moveTo(-14, -6); c.quadraticCurveTo(0, -2, 14, 6); } else { c.moveTo(-14, 1); c.quadraticCurveTo(1, -8.5, 16, 1.5); }
         c.stroke();
@@ -782,7 +783,7 @@
     drawEye(c, s, open, M) { // drawn for the right-hand side of the screen; mirrored for the left
       const lash = css(dark(this.hair ? mix(this.hair.base, [40, 20, 30], 0.72) : [60, 35, 40], 0.3));
       c.lineCap = 'round'; c.lineJoin = 'round';
-      const lashes = (pts, w = 3.4) => { c.strokeStyle = lash; c.lineWidth = w; for (const [a, b, d, e, f, g] of pts) { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(d, e, f, g); c.stroke(); } };
+      const lashes = (pts, w = 3.4) => { if (this.boy) return; c.strokeStyle = lash; c.lineWidth = w; for (const [a, b, d, e, f, g] of pts) { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(d, e, f, g); c.stroke(); } };
       if (M === 'laugh') {
         c.strokeStyle = lash; c.lineWidth = 6.2;
         c.beginPath(); c.moveTo(-18, 8); c.quadraticCurveTo(0, -20, 19, 8); c.stroke();
@@ -815,6 +816,7 @@
       c.restore();
       // upper lash line, thick and tapered, with a little wing
       c.fillStyle = lash;
+      if (this.boy) { c.strokeStyle = lash; c.lineWidth = 4.4; c.beginPath(); c.moveTo(-w + 1, -h * 0.42); c.bezierCurveTo(-w * 0.7, -h * 0.95, -w * 0.4, -h - 1, 1, -h - 1); c.bezierCurveTo(w * 0.6, -h - 1, w, -h * 0.75, w + 2, -h * 0.3); c.stroke(); return; }
       c.beginPath(); c.moveTo(-w - 1.5, 0); c.bezierCurveTo(-w - 2, -h * 1.02, -w * 0.45, -h - 5.5, 1, -h - 5.5); c.bezierCurveTo(w * 0.7, -h - 5.5, w + 5, -h * 0.72, w + 9, -h * 0.32);
       c.quadraticCurveTo(w + 3, -h * 0.34, w + 1, -h * 0.1); c.bezierCurveTo(w - 1, -h * 0.72, w * 0.55, -h + 0.5, 1, -h + 0.5); c.bezierCurveTo(-w * 0.45, -h + 0.5, -w + 1, -h * 0.9, -w - 1.5, 0); c.fill();
       lashes([[w * 0.72, -h * 0.86, w + 3, -h - 1, w + 7, -h - 4], [w + 1, -h * 0.55, w + 8, -h * 0.72, w + 11, -h * 0.95]], 3.2);

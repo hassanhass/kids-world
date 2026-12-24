@@ -35,7 +35,8 @@
     cat: 'colors',
     start(g) {
       const NEED = 5;
-      let level = 0, target = null, prev = null, got = 0, busy = false;
+      const L = App.Learn.start(g, { set: 'color', key: (c) => c.s, board: true });
+      let target = null, got = 0, slips = 0, busy = false;
       let W = 0, H = 0, size = 100;
       const live = new Set();
 
@@ -52,12 +53,12 @@
       measure();
       g.onResize(measure);
 
-      const pool = () => COLORS.slice(0, Math.min(COLORS.length, 4 + Math.floor(level / 2)));
+      const pool = () => COLORS.slice(0, Math.min(COLORS.length, 4 + Math.floor(L.step / 2)));
       const ask = () => g.say(`فرقع البالون ${target.n}!`);
 
       function newRound() {
-        target = pick(pool().filter((c) => c !== prev));
-        prev = target; got = 0; busy = false;
+        target = L.next(pool());
+        got = 0; slips = 0; busy = false;
         banner.querySelector('.bl-dot').style.setProperty('--c', target.c);
         banner.querySelector('.bl-txt').textContent = `البالون ${target.n}`;
         g.progress(0, NEED);
@@ -80,7 +81,7 @@
         const o = {
           node: b, col, s,
           x: rand(0, Math.max(0, W - s)), y: H + rand(10, 80),
-          vy: H * rand(0.085, 0.12) * (1 + Math.min(level, 8) * 0.04),
+          vy: H * rand(0.085, 0.12) * (1 + Math.min(L.step, 8) * 0.04),
           ph: rand(0, 6), amp: rand(8, 24), f: rand(0.8, 1.6), t: 0,
         };
         live.add(o);
@@ -124,12 +125,17 @@
           g.timeout(() => Sound.ding(), 80);
           if (got >= NEED) {
             busy = true;
-            level++;
+            if (!slips) L.good();
+            L.board(slips);
             g.celebrate({ emoji: '🎈', then: newRound });
           } else {
             g.say(pick([`${target.s}!`, 'أحسنت!', 'نعم!', `${target.s}! رائع`]));
           }
         } else {
+          // another colour: nothing bursts into stars, and one of the dots goes out again
+          if (!slips++) L.bad(o.col);
+          if (got) g.progress(--got, NEED);
+          Sound.oops();
           g.say(`هذا ${o.col.s}`);
         }
       }

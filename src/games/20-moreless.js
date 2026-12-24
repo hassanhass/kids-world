@@ -47,7 +47,8 @@
     cat: 'numbers',
     start(g) {
       const SET = 5;
-      let round = 0, streak = 0, busy = true, revealed = false, mode = 'more', item = null, lastItem = null, askT = null;
+      const L = App.Learn.start(g);
+      let streak = 0, dot = false, busy = true, revealed = false, mode = 'more', item = null, lastItem = null, askT = null;
       let cnt = { r: 1, l: 2 };
 
       const q = el('button', 'q-bubble', '<span class="spk">🔊</span><span class="t"></span>');
@@ -71,7 +72,7 @@
         return mode === 'more' ? more : other(more);
       };
       const qText = () => (mode === 'more' ? 'أين الأكثر؟' : 'أين الأقل؟');
-      const ask = () => g.say(qText());
+      const ask = (L.repeat = () => g.say(qText()));
 
       function tilt(d) {
         beam.style.transform = `rotate(${d}deg)`;
@@ -125,11 +126,12 @@
       function next() {
         busy = true; revealed = false;
         tilt(0);
-        const tier = round < 3 ? 0 : round < 6 ? 1 : 2;
+        L.ask();
+        const tier = L.step < 3 ? 0 : L.step < 6 ? 1 : 2;
         let [a, b] = pick(PAIRS[tier]);
         if (Math.random() < 0.5) [a, b] = [b, a];
         cnt = { r: a, l: b };
-        mode = round >= 5 && Math.random() < 0.45 ? 'less' : 'more';
+        mode = L.step >= 5 && Math.random() < 0.45 ? 'less' : 'more';
         item = pick(ITEMS.filter((i) => i !== lastItem));
         lastItem = item;
         sizeIt();
@@ -186,7 +188,7 @@
       }
 
       function success() {
-        streak++; round++;
+        if (dot) streak++;
         g.progress(streak, SET);
         if (streak >= SET) {
           streak = 0;
@@ -220,7 +222,9 @@
           return;
         }
         busy = true;
+        dot = false;
         if (right) {
+          dot = L.good();
           P.p.classList.add('good');
           Sound.good();
           const c = App.center(P.p.getBoundingClientRect());
@@ -229,6 +233,7 @@
           g.say(`${g.cheer()} لنعدّ!`);
           reveal(success);
         } else {
+          L.bad();
           Sound.oops();
           App.anim(P.inn, 'shake', 550);
           g.say(mode === 'more' ? 'هذا أقل! لنعدّ معاً' : 'هذا أكثر! لنعدّ معاً');

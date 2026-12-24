@@ -68,7 +68,8 @@
     bg: 'radial-gradient(circle at 9% 24%,#fff6c0 0 3%,rgba(255,210,63,.6) 3.4% 5.2%,transparent 6%),linear-gradient(180deg,#a9e4ff 0%,#dcf6ff 45%,#c9f0a8 45.5%,#9fdc7c 100%)',
     cat: 'logic',
     start(g) {
-      let solved = 0, N = 3, cells = [], start = null, goal = null, bee = null, trail = [];
+      const Mem = App.Learn.start(g, { board: true });
+      let solved = Mem.step, N = 3, cells = [], start = null, goal = null, bee = null, trail = [];
       let busy = true, held = null, lastBonk = 0, lastSpark = 0, lastCall = 0;
       let B = 0, M = 0, C = 0, T = 0, dpr = 1;
       const beePos = { x: 0, y: 0 }, beeTo = { x: 0, y: 0 };
@@ -306,7 +307,7 @@
           FX.burst(x, y, { count: 34, colors: ['#ffd23f', '#ffffff', '#ff8fd1', '#ffb000'] });
           FX.floatUp(x, y, ['💛', '🍯', '✨'], 4);
           g.say(`وصلت النحلة إلى الزهرة! ${g.cheer()}`);
-          solved++;
+          Mem.setStep(++solved);
           g.timeout(() => g.celebrate({ emoji: '🐝', then: newMaze }), 2200);
         }, 250);
       }

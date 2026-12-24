@@ -44,7 +44,8 @@
     bg: 'linear-gradient(180deg,#fff1d6 0%,#ffe2b8 100%)',
     cat: 'logic',
     start(g) {
-      let rounds = 0, placed = 0, n = 2, busy = false, pieces = [], holes = [];
+      const L = App.Learn.start(g, { set: 'shape', key: (s) => s.n, board: true });
+      let slips = 0, placed = 0, n = 2, busy = false, pieces = [], holes = [];
       const board = el('div', 'sh-board');
       const tray = el('div', 'sh-tray');
       g.root.append(board, tray);
@@ -57,10 +58,11 @@
       }
 
       function round() {
-        busy = false; placed = 0;
-        n = Math.min(5, 2 + Math.floor(rounds / 2));
+        busy = false; placed = 0; slips = 0;
+        n = Math.min(5, 2 + Math.floor(L.step / 2));
+        L.ask();
         board.innerHTML = ''; tray.innerHTML = '';
-        const set = shuffle(SHAPES).slice(0, n);
+        const set = L.some(SHAPES, n);
         sizeIt();
         holes = shuffle(set).map((sh) => {
           const h = el('div', 'sh-hole', holeSVG(sh));
@@ -91,6 +93,7 @@
           st.snapTo(mc, 1);
           st.lock();
           item.done = true;
+          L.good(item.sh);
           item.p.classList.add('placed');
           mine.h.classList.add('filled');
           Sound.drop();
@@ -100,8 +103,8 @@
           g.progress(placed, n);
           if (placed === n) {
             busy = true;
-            rounds++;
-            g.timeout(() => g.celebrate({ emoji: '🧩', then: round }), 700);
+            const prize = L.board(slips, 1, Math.max(2, n));
+            g.timeout(() => g.celebrate({ prize, emoji: '🧩', then: round }), 700);
           } else {
             g.say(`${item.sh.n}! ${g.cheer()}`);
           }
@@ -109,6 +112,8 @@
         }
         const other = holes.find((o) => o.sh !== item.sh && App.dist(pt, App.center(o.h.getBoundingClientRect())) < s * 0.62);
         if (other) {
+          slips++;
+          L.bad(other.sh, item.sh);
           Sound.oops();
           g.say(`هذا مكان ${other.sh.n}. حاول مرة ثانية`);
         }

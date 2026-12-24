@@ -5,12 +5,12 @@
    changes, the browser fetches the whole new version in the background, checks that every file is complete and
    belongs to it, and only then puts it in place of the old one. The page is told, and shows it at a quiet moment
    (App.install in src/app.js). */
-const VERSION = '3d5ceb9ac8';
+const VERSION = 'bb806b3aff';
 const FILES = {
-  "./index.html": "b2a4bd51ed25e4ecea4836c54ad60304fe825e38",
+  "./index.html": "0b7d4a8ba2a5a104b1cbfe2389409a2c21c5d632",
   "./manifest.webmanifest": "1aad4829689326488c67a8a77413cbb2a9a10f65",
-  "./voice/index.json": "9a4dee290418a0ecb95d73c37fcf4c146774e2bd",
-  "./voice-en/index.json": "6d60b8e7b4fca28e230c3fe92a423612224c86a2",
+  "./voice/index.json": "04aab518f70a2fd80fe6443752d3e20265b6fec9",
+  "./voice-en/index.json": "6470fe6c4d84fd333f27008d437f9c86078f4eaf",
   "./sfx/index.json": "b8038c482c738bcf949df85df8077703f2c48efb",
   "./icons/icon-180.png": "51e520a880c7f029949b3667a4d2f4bf4f03de78",
   "./icons/icon-192.png": "ffed375265cc1806fe77a33b46dda2ebad8ae9ce",

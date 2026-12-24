@@ -79,7 +79,8 @@
     cat: 'logic',
     start(g) {
       const SET = 5;
-      let solved = 0, streak = 0, busy = true, wrong = 0, idleN = 0, readTok = 0, first = true;
+      const M = App.Learn.start(g);
+      let dot = false, streak = 0, busy = true, idleN = 0, readTok = 0, first = true;
       let seq = [], items = [], answer = 0, rowItems = [], opts = [], slot = null, lastKey = '';
 
       const q = el('button', 'q-bubble', '<span>🔁</span><span class="t">ما التالي؟</span><span class="spk">🔊</span>');
@@ -89,7 +90,9 @@
       const tray = el('div', 'pt-opts');
       g.root.append(row, tray, q);
 
+      M.repeat = () => g.say('ما التالي؟');
       function level() {
+        const solved = M.step;
         if (solved < 5) return { types: ['AB'], n: 2, shapes: false };
         if (solved < 10) return { types: ['AB', 'AAB'], n: solved < 7 ? 2 : 3, shapes: true };
         if (solved < 15) return { types: ['AAB', 'ABB', 'AB'], n: 3, shapes: true };
@@ -139,7 +142,7 @@
       }
 
       function build() {
-        busy = true; wrong = 0; idleN = 0;
+        busy = true; idleN = 0;
         readTok++;
         track.classList.remove('out');
         tray.classList.remove('out');
@@ -215,6 +218,7 @@
         opts.forEach((o, i) => App.popIn(o.v, rowItems.length * step + 250 + i * 120));
         g.timeout(() => {
           busy = false;
+          M.ask();
           g.say(first ? 'انظر إلى الصف. ما التالي؟' : 'ما التالي؟');
           first = false;
           poke();
@@ -225,6 +229,7 @@
         const right = opts.find((x) => x.kind === answer);
         if (o.kind === answer) {
           busy = true;
+          dot = M.good();
           readTok++;
           o.node.classList.remove('hint');
           o.node.classList.add('placed');
@@ -236,7 +241,7 @@
           g.timeout(() => sing(o), 480);
           return true;
         }
-        wrong++;
+        const wrong = M.bad();
         Sound.oops();
         App.anim(o.v, 'shake', 550);
         const it = items[o.kind];
@@ -262,7 +267,7 @@
           Sound.good();
           const r = track.getBoundingClientRect();
           FX.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 32 });
-          solved++; streak++;
+          if (dot) streak++;
           g.progress(streak, SET);
           g.say(g.cheer());
           if (streak >= SET) {

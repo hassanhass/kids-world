@@ -155,6 +155,14 @@
       const tabsEl = panel.firstChild, optsEl = panel.lastChild;
       const eng = App.Squish.create(g, stage, { fit: 0.88 });
 
+      // the squishy for the album
+      const work = g.work(() => {
+        const k = document.createElement('canvas'), c = k.getContext('2d'); k.width = k.height = 900;
+        const q = c.createRadialGradient(450, 430, 40, 450, 450, 620); q.addColorStop(0, '#fff'); q.addColorStop(1, '#ffd3ee'); c.fillStyle = q; c.fillRect(0, 0, 900, 900);
+        c.drawImage(App.Squish.thumb(makeItem(st), 760), 70, 70, 760, 760);
+        return k;
+      });
+
       const TABS = [
         { e: '🔷', n: 'الشكل', key: 'shape', list: SHAPES },
         { e: '🎨', n: 'اللون', key: 'color', list: COLORS },
@@ -200,6 +208,8 @@
           b.addEventListener('click', () => {
             if (!g.alive) return;
             const changedShape = T.key === 'shape' && st.shape !== i;
+            if (made) { made = 0; work.next(); } // a change after «done»: this is a new one
+            if (st[T.key] !== i) work.touch();
             st[T.key] = i;
             App.store.set('maker', st);
             Sound.pop();
@@ -228,9 +238,10 @@
 
       done.addEventListener('click', () => {
         if (!g.alive) return;
+        if (!made) work.touch();
         made++;
         eng.wiggle();
-        g.celebrate({ emoji: '🍡', text: 'سكويشي جميل!', say: 'واو! سكويشي جميل!' });
+        g.celebrate({ work, emoji: '🍡', text: 'سكويشي جميل!', say: 'واو! سكويشي جميل!' });
       });
       ask.addEventListener('click', () => { Sound.tap(); g.say('اصنع سكويشي! اختر الشكل واللون'); });
       const poke = g.idle(14000, () => { g.say('اضغط على السكويشي!'); eng.wiggle(); });
