@@ -184,6 +184,11 @@
     } else if (D.type === 'tutu') {
       for (let i = 3; i >= 0; i--) skirt(c, d, { ...base, a: light(D.a, 0.3 - i * 0.05), b: mix(D.b, '#ffffff', 0.5 - i * 0.16), y1: 262 - i * 9 + 18, w1: 112 - (3 - i) * 10, bulge: 0.96, depth: 13 + i * 2, lobes: 16, amp: 10, folds: 16, trim: null, lift: 12, pat: i === 0 ? PATS.glitter() : null, line: dark(D.b, 0.22) });
     }
+    else if (D.type === 'skater') { // short and wide, two layers with a soft white hem
+      skirt(c, d, { ...base, a: light(D.a, 0.4), b: mix(D.b, '#ffffff', 0.55), y1: 338, w1: 106, bulge: 0.8, depth: 14, lobes: 11, amp: 9, folds: 11, pat: null, trim: null });
+      skirt(c, d, { ...base, y1: 318, w1: 104, bulge: 0.82, depth: 14, lobes: 9, amp: 8, folds: 10, trimW: 13 });
+    }
+    else if (D.type === 'sea') skirt(c, d, { ...base, y1: 238, w1: 57, bulge: 0.85, depth: 10, lobes: 9, amp: 9, folds: 9 }); // a mermaid's top ends in a frill
     bodice(c, d, D, back);
     if (D.belt) {
       const w = 33 * k; c.beginPath(); c.moveTo(-w, 199); c.quadraticCurveTo(0, 207, w, 199); c.lineTo(w, 208); c.quadraticCurveTo(0, 216, -w, 208); c.closePath();
@@ -278,6 +283,10 @@
       c.beginPath(); c.moveTo(-14, -26); c.lineTo(13, -26); c.lineTo(13, -9); c.bezierCurveTo(27, -5, 27, 9, 14, 9); c.lineTo(-8, 9); c.bezierCurveTo(-17, 9, -14, -8, -14, -26); c.closePath(); c.fillStyle = css(a); c.fill(); c.strokeStyle = L; c.stroke();
       c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-20, -13, -6]) { c.moveTo(0, k); c.lineTo(12, k + 3); } c.stroke();
       for (const k of [-7, 4, 15]) { c.beginPath(); c.arc(k, 14, 5.6, 0, TAU); c.fillStyle = css(shoe.b); c.fill(); c.lineWidth = 2; c.strokeStyle = css(dark(shoe.b, 0.4)); c.stroke(); }
+    } else if (shoe.type === 'ice') { // a high white boot on a steel blade
+      c.beginPath(); c.moveTo(-13, 8); c.lineTo(-10, 16); c.lineTo(-18, 16); c.quadraticCurveTo(-21, 21, -14, 21); c.lineTo(20, 21); c.quadraticCurveTo(30, 20, 28, 12); c.quadraticCurveTo(24, 16, 16, 16); c.lineTo(17, 8); c.lineTo(9, 8); c.lineTo(10, 16); c.lineTo(-3, 16); c.lineTo(-4, 8); c.closePath(); const m = c.createLinearGradient(0, 8, 0, 21); m.addColorStop(0, '#8fa9cc'); m.addColorStop(0.5, '#ffffff'); m.addColorStop(1, '#a9c0dd'); c.fillStyle = m; c.fill(); c.lineWidth = 2; c.strokeStyle = '#5a6f9c'; c.stroke(); c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(-14, -36); c.lineTo(13, -36); c.lineTo(13, -10); c.bezierCurveTo(27, -6, 27, 9, 14, 9); c.lineTo(-8, 9); c.bezierCurveTo(-17, 9, -14, -8, -14, -36); c.closePath(); const g = c.createLinearGradient(-14, 0, 20, 0); g.addColorStop(0, css(dark(a, 0.1))); g.addColorStop(0.4, css(light(a, 0.5))); g.addColorStop(1, css(a)); c.fillStyle = g; c.fill(); c.strokeStyle = L; c.stroke();
+      c.strokeStyle = css(shoe.b); c.lineWidth = 2.6; c.beginPath(); for (const k of [-27, -19, -11]) { c.moveTo(0, k); c.lineTo(12, k + 3); } c.stroke(); c.beginPath(); c.ellipse(0, -36, 17, 6.5, 0, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = css(dark('#ffffff', 0.25)); c.stroke();
     }
     c.restore();
   };
@@ -296,6 +305,7 @@
   // a point on the ball of the head: azimuth, elevation (radians), radius → [x, y, depth]
   const ball = (d, az, elv, r = 107) => { const a = az + d.yaw, k = Math.cos(elv) * r; return [k * Math.sin(a), -Math.sin(elv) * r + d.pitch * 10 * Math.cos(a), Math.cos(a) * Math.cos(elv)]; };
   Doll.headwear = (c, h, d, back) => {
+    if (h.draw) { if (!back) h.draw(c, d); return; } // a game's own hat
     const S = Math.sin(d.yaw), t = d.t;
     c.lineJoin = 'round'; c.lineCap = 'round';
     if (h.type === 'crown') {

@@ -3,3 +3,4 @@ artifact.html
 .DS_Store
 samples/
 tools/.sfx-download/
+tools/.test/

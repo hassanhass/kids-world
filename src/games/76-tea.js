@@ -2,47 +2,11 @@
 (() => {
   const { rand, pick, shuffle, Sound, FX, Doll } = App;
   const { TAU, clamp, lerp, ease, css, light, dark, star, heart, flower, bow } = Doll.util;
-  const G = App.Girls, { rr, lg, body, LN } = G, P = G.PAINT;
+  const G = App.Girls, { rr, lg, body, LN, GUESTS, toy, paw } = G, P = G.PAINT;
 
-  const GUESTS = [
-    { k: 'bear', a: '#dca770', b: '#fdebd0', l: '#8a5930', ear: 'round', col: '#ff6fb5', top: 'hat' }, { k: 'bunny', a: '#fff1f7', b: '#ffffff', l: '#c98aab', ear: 'long', col: '#8fb8ff', top: 'flower' },
-    { k: 'cat', a: '#c6beec', b: '#f6f3ff', l: '#766cab', ear: 'tri', col: '#ffc53d', top: 'crown' }, { k: 'panda', a: '#ffffff', b: '#ffffff', l: '#4b4560', ear: 'round', dark: true, col: '#7bd88a', top: 'bow' },
-    { k: 'fox', a: '#ffa05c', b: '#fff3e2', l: '#b0591c', ear: 'tri', col: '#7a63e8', top: 'hat' }, { k: 'koala', a: '#bcc8da', b: '#eff4fb', l: '#69789a', ear: 'big', col: '#ff7aa8', top: 'flower' },
-  ];
   const DRINKS = { tea: { ask: 'أريد شاياً من فضلكِ!', col: '#c9702c' }, milk: { ask: 'أريد حليباً من فضلكِ!', col: '#fffaf0' }, juice: { ask: 'أريد عصيراً من فضلكِ!', col: '#ff9f2e' } };
   const SUGAR = ['', 'أريد قطعة سكر واحدة!', 'أريد قطعتي سكر!', 'أريد ثلاث قطع سكر!', 'أريد أربع قطع سكر!', 'أريد خمس قطع سكر!'];
   const TREATS = [{ k: '🍰', ask: 'أريد الكعكة من فضلكِ!' }, { k: '🧁', ask: 'أريد الكب كيك من فضلكِ!' }, { k: '🍩', ask: 'أريد الدونات من فضلكِ!' }, { k: '🍪', ask: 'أريد البسكويت من فضلكِ!' }, { k: '🥐', ask: 'أريد الكرواسون من فضلكِ!' }, { k: '🍨', ask: 'أريد البوظة من فضلكِ!' }];
-
-  // ---------- a soft toy; units: head of radius 100 at 0,0, the body goes on down behind the table ----------
-  function toy(c, q, t) {
-    const o = q.o, bd = (p, f, w = 5) => { p(); c.lineJoin = 'round'; c.fillStyle = f; c.fill(); c.lineWidth = w; c.strokeStyle = o.l; c.stroke(); }, sway = Math.sin(t * 1.8 + q.i * 2) * 0.03 + q.tilt, blink = Math.sin(t * 0.9 + q.i * 2.4) > 0.9965 ? 0 : 1;
-    const dk = '#4b4560', limb = o.dark ? dk : o.a;
-    // body, with a little cape and a bow
-    bd(() => { c.beginPath(); c.moveTo(-34, 74); c.bezierCurveTo(-88, 92, -106, 160, -104, 250); c.lineTo(104, 250); c.bezierCurveTo(106, 160, 88, 92, 34, 74); c.closePath(); }, lg(c, 0, 74, 0, 250, limb, css(dark(limb, 0.1))));
-    c.beginPath(); c.ellipse(0, 212, 56, 84, 0, 0, TAU); c.fillStyle = o.b; c.fill();
-    const cape = () => { c.beginPath(); c.moveTo(-46, 82); c.bezierCurveTo(-84, 96, -98, 124, -104, 154); for (let i = 0; i < 6; i++) { const x0 = -104 + i * 34.7; c.quadraticCurveTo(x0 + 17, 184 - Math.abs(i - 2.5) * 6, x0 + 34.7, i === 5 ? 154 : 160); } c.bezierCurveTo(98, 124, 84, 96, 46, 82); c.closePath(); };
-    cape(); c.fillStyle = lg(c, 0, 80, 0, 180, css(light(o.col, 0.25)), o.col); c.fill(); c.lineWidth = 5; c.strokeStyle = css(dark(o.col, 0.4)); c.stroke(); c.fillStyle = '#fff'; for (const [x, y] of [[-66, 134], [-34, 154], [34, 154], [66, 134]]) { c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); }
-    c.save(); c.translate(0, 80); c.rotate(sway); c.translate(0, -80);
-    // ears
-    for (const s of [-1, 1]) {
-      const ec = o.dark ? dk : o.a;
-      if (o.ear === 'round') { bd(() => { c.beginPath(); c.arc(s * 72, -70, 33, 0, TAU); }, ec); if (!o.dark) { c.fillStyle = o.b; c.beginPath(); c.arc(s * 73, -71, 17, 0, TAU); c.fill(); } } else if (o.ear === 'big') { bd(() => { c.beginPath(); c.ellipse(s * 98, -40, 44, 47, 0, 0, TAU); }, ec); c.fillStyle = '#ffd3e2'; c.beginPath(); c.ellipse(s * 101, -38, 26, 29, 0, 0, TAU); c.fill(); } else if (o.ear === 'tri') { bd(() => { c.beginPath(); c.moveTo(s * 28, -84); c.quadraticCurveTo(s * 62, -152, s * 84, -146); c.quadraticCurveTo(s * 104, -108, s * 98, -34); c.closePath(); }, ec); c.fillStyle = o.k === 'fox' ? '#5c3524' : '#ffb1d2'; c.beginPath(); c.moveTo(s * 52, -90); c.quadraticCurveTo(s * 70, -128, s * 80, -126); c.quadraticCurveTo(s * 90, -100, s * 86, -66); c.closePath(); c.fill(); } else { c.save(); c.translate(s * 40, -78); c.rotate(s * (0.2 + 0.05 * Math.sin(t * 2.3 + s))); bd(() => { c.beginPath(); c.ellipse(0, -50, 23, 68, 0, 0, TAU); }, ec); c.fillStyle = '#ffb1d2'; c.beginPath(); c.ellipse(0, -48, 11, 50, 0, 0, TAU); c.fill(); c.restore(); }
-    }
-    bd(() => { c.beginPath(); c.ellipse(0, 0, 106, 94, 0, 0, TAU); }, lg(c, 0, -94, 0, 94, css(light(o.a, 0.25)), o.a, css(dark(o.a, 0.06))));
-    if (o.k === 'fox') { c.save(); c.beginPath(); c.ellipse(0, 0, 103, 91, 0, 0, TAU); c.clip(); c.fillStyle = o.b; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 72, 52, 62, 48, s * -0.4, 0, TAU); c.fill(); } c.restore(); }
-    if (o.dark) for (const s of [-1, 1]) { c.fillStyle = dk; c.beginPath(); c.ellipse(s * 41, 4, 27, 32, s * 0.5, 0, TAU); c.fill(); }
-    // face
-    c.fillStyle = 'rgba(255,110,150,.4)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 72, 36, 19, 12, 0, 0, TAU); c.fill(); }
-    c.fillStyle = o.b; c.beginPath(); c.ellipse(0, 40, 40, 29, 0, 0, TAU); c.fill();
-    for (const s of [-1, 1]) { c.save(); c.translate(s * 41 + q.lx * 5, 2 + q.ly * 4); if (q.happy > 0) { c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.moveTo(-15, 6); c.quadraticCurveTo(0, -17, 15, 6); c.stroke(); } else if (blink < 1) { c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(0, 13, 14, 0); c.stroke(); } else { c.fillStyle = o.dark ? '#fff' : '#3a2638'; c.beginPath(); c.ellipse(0, 0, 15, 19, 0, 0, TAU); c.fill(); if (o.dark) { c.fillStyle = '#2b2236'; c.beginPath(); c.ellipse(q.lx * 3, 1, 11, 14, 0, 0, TAU); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-4.5, -7, 5.6, 6.6, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(5, 7, 2.8, 0, TAU); c.fill(); } c.restore(); }
-    c.fillStyle = o.k === 'koala' ? '#4c4660' : o.k === 'cat' || o.k === 'bunny' ? '#ff7fa8' : '#5a3a36'; c.beginPath(); c.ellipse(0, o.k === 'koala' ? 20 : 25, o.k === 'koala' ? 15 : 11, o.k === 'koala' ? 21 : 8, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-3, o.k === 'koala' ? 10 : 22, 4, 2.4, -0.3, 0, TAU); c.fill();
-    c.lineCap = 'round'; c.lineWidth = 4.4; c.strokeStyle = '#7d3f4e'; const m = q.mouth; if (m > 0.08) { c.beginPath(); c.ellipse(0, 52, 13, 14 * m + 2, 0, 0, TAU); c.fillStyle = '#a02848'; c.fill(); c.save(); c.clip(); c.fillStyle = '#ff8aa5'; c.beginPath(); c.ellipse(0, 52 + 12 * m, 9, 8 * m, 0, 0, TAU); c.fill(); c.restore(); c.stroke(); } else { c.beginPath(); c.moveTo(-17, 44); c.quadraticCurveTo(-9, 55, 0, 44); c.quadraticCurveTo(9, 55, 17, 44); c.stroke(); }
-    if (o.k === 'cat' || o.k === 'fox') { c.strokeStyle = css(o.l, 0.6); c.lineWidth = 3; for (const s of [-1, 1]) for (const y of [34, 46]) { c.beginPath(); c.moveTo(s * 62, y); c.lineTo(s * 98, y - 5 + (y - 34) * 1.1); c.stroke(); } }
-    // party things on the head
-    if (o.top === 'hat') { body(c, () => { c.beginPath(); c.moveTo(-34, -84); c.lineTo(6, -168); c.lineTo(40, -80); c.quadraticCurveTo(4, -68, -34, -84); c.closePath(); }, lg(c, -34, 0, 40, 0, css(light(o.col, 0.3)), o.col), 4); c.fillStyle = '#ffe27a'; for (const [x, y] of [[-6, -98], [18, -106], [6, -130]]) { star(c, x, y, 9, 0.5); c.fill(); } c.beginPath(); c.arc(6, -168, 13, 0, TAU); c.fillStyle = '#ffe27a'; c.fill(); c.lineWidth = 3.6; c.strokeStyle = LN; c.stroke(); } else if (o.top === 'crown') { body(c, () => { c.beginPath(); c.moveTo(-40, -84); c.lineTo(-46, -128); c.lineTo(-20, -108); c.lineTo(0, -140); c.lineTo(20, -108); c.lineTo(46, -128); c.lineTo(40, -84); c.quadraticCurveTo(0, -74, -40, -84); c.closePath(); }, lg(c, 0, -140, 0, -80, '#fff0a0', '#ffc52e'), 4); heart(c, 0, -98, 9); c.fillStyle = '#ff5f9e'; c.fill(); } else if (o.top === 'bow') bow(c, 50, -78, 29, '#ff6fb5', 0.35); else { flower(c, 52, -72, 25, '#ff8fc4', '#ffe27a', 6, t * 0.1); flower(c, 24, -88, 14, '#ffd257', '#ff9d3c', 5, 0); }
-    c.restore();
-  }
-  const paw = (c, x, y, q) => { const o = q.o, a = o.dark ? '#4b4560' : o.a; c.beginPath(); c.ellipse(x, y, 25, 19, 0, 0, TAU); c.fillStyle = a; c.fill(); c.lineWidth = 4.6; c.strokeStyle = o.l; c.stroke(); c.lineCap = 'round'; c.lineWidth = 3; for (const k of [-8, 1, 10]) { c.beginPath(); c.moveTo(x + k, y + 6); c.lineTo(x + k, y + 14); c.stroke(); } };
 
   // ---------- things on the table; each about 100 × 100 around 0,0; the spouts look left ----------
   const SPOUT = [-49, -22];

@@ -51,10 +51,14 @@
     const W = grid.clientWidth, H = grid.clientHeight;
     if (!n || !W) return;
     const land = W > H;
-    const cols = land ? Math.min(n, Math.max(3, Math.ceil(n / 2))) : 2;
-    const rows = Math.ceil(n / cols);
     const gap = parseFloat(getComputedStyle(grid).rowGap) || 16;
     const max = Math.max(160, Math.min(W, H) * 0.55);
+    let cols = land ? Math.min(n, Math.max(3, Math.ceil(n / 2))) : 2;
+    if (n > 12) { // a big section: the arrangement with the largest, squarest tiles and few empty places
+      const size = (c) => { const r = Math.ceil(n / c); return Math.min((W - gap * (c - 1)) / c, ((H - gap * (r - 1)) / r) * 1.2) * (1 - 0.08 * (c * r - n)); };
+      for (let c = 2; c <= Math.ceil(n / 2); c++) if (size(c) > size(cols)) cols = c;
+    }
+    const rows = Math.ceil(n / cols);
     const cw = Math.min((W - gap * (cols - 1)) / cols, max);
     const rh = Math.min((H - gap * (rows - 1)) / rows, max);
     grid.style.gridTemplateColumns = `repeat(${cols},${cw}px)`;

@@ -609,6 +609,7 @@
       c.save(); c.translate(hx, hy);
       // squash and stretch around the feet
       c.translate(0, 410); c.scale(1 - this.squash * 0.1, 1 + this.squash * 0.1); c.translate(0, -410);
+      if (o.under) o.under(c, this);
       this.drawBody(c, full, back);
       c.save(); c.translate(0, this.headDy()); c.translate(0, 88); c.rotate(this.roll); c.translate(0, -88);
       this.drawHead(c, back);
