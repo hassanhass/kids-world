@@ -58,10 +58,13 @@
     starts: (w, L) => `${cap(w)} starts with ${L[0]}! ${say.snd(L, w)}`.trim(),
   };
   const words = LETTERS.map((L) => [L[0], L[2], L[3]]).concat(EXTRA);
+  // easy words to put together out of their letters (src/games/c0-myname.js)
+  const NAMED = [['MOM', '👩'], ['DAD', '👨'], ['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['BUS', '🚌'], ['BEE', '🐝'], ['COW', '🐮'], ['PIG', '🐷'], ['FOX', '🦊'], ['EGG', '🥚'], ['OWL', '🦉'], ['KEY', '🔑'], ['FISH', '🐟'], ['LION', '🦁'], ['DUCK', '🦆'], ['BEAR', '🐻'], ['FROG', '🐸'], ['STAR', '⭐'], ['MOON', '🌙'], ['CAKE', '🎂'], ['TREE', '🌳'], ['MILK', '🥛'], ['BALL', '⚽'], ['BOOK', '📖'], ['APPLE', '🍎'], ['HOUSE', '🏠'], ['HORSE', '🐴'], ['TRAIN', '🚂'], ['PANDA', '🐼'], ['TIGER', '🐯'], ['ROBOT', '🤖']];
   // the full list, for the voice clips (tools/english.mjs)
   const phrases = () => [
     ...LETTERS.flatMap((L) => [say.color, say.word, say.done, say.ask, say.yes, say.wrong, say.name, say.place].map((f) => f(L))),
     ...words.flatMap(([l, w]) => [say.first(w), say.starts(w, [l])]),
+    ...NAMED.map(([w]) => say.pic(w.toLowerCase())),
   ];
-  App.ABC = { LETTERS, EXTRA, ALIKE, PAIRS, TRIPLES, SOUND, cap, say, phrases };
+  App.ABC = { LETTERS, EXTRA, ALIKE, PAIRS, TRIPLES, SOUND, NAMED, cap, say, phrases };
 })();

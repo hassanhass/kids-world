@@ -373,6 +373,7 @@
     ['home', 'بيوت الحيوانات', 'Animal homes', 'homes', 'ابحثوا معه عن عش أو بيت نمل.', 'Look for a nest or an ant hill together.'],
     ['kind', 'الفواكه والخضار', 'Fruit and vegetables', 'fruitveg', 'دعوه يرتب الفواكه والخضار بعد السوق.', 'Let your child sort the fruit and vegetables after shopping.'],
     ['weather', 'الطقس والملابس', 'Weather and clothes', 'weather', 'اسألوه قبل الخروج: ماذا نلبس اليوم؟', 'Before going out ask: what shall we wear today?'],
+    ['planet', 'الكواكب', 'The planets', 'planets', 'انظروا معه مساءً إلى السماء، وعدّوا النجوم.', 'In the evening look at the sky together and count the stars.'],
   ];
   // everything in the memory, by set: { knows, learns, again }
   function report() {

@@ -132,7 +132,7 @@
     emoji: '🎂',
     colors: ['#ffc7da', '#ff8fb1', '#d65a82'],
     bg: 'radial-gradient(circle at 50% 42%,rgba(255,255,255,.85) 0 22%,rgba(255,255,255,0) 52%),repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6vmin,rgba(255,255,255,0) 6vmin 12vmin),linear-gradient(180deg,#ffe3ef 0%,#ffd6e6 60%,#f8c6db 100%)',
-    cat: 'colors',
+    cat: 'colors', also: { cakes: 2 },
     start(g) {
       let kIdx = Math.floor(Math.random() * CAKES.length), busy = false, candles = [], decoCount = 0, lastMiss = 0, vmin = 8, cw = 300;
       const q = el('button', 'q-bubble', '<span class="t">زيّن الكعكة!</span><span class="spk">🔊</span>');

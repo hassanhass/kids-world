@@ -58,7 +58,7 @@
     id: 'bath',
     name: 'حمّام الجرو',
     emoji: '🛁',
-    cat: 'nature',
+    cat: 'nature', also: { clean: 7 },
     colors: ['#8fd6ff', '#3fa9ff', '#1f72c9'],
     bg: 'linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px) 0 0/11vmin 11vmin,linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px) 0 0/11vmin 11vmin,linear-gradient(180deg,#bfe9ff 0%,#a8def8 100%)',
     start(g) {

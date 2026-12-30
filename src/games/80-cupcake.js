@@ -103,7 +103,7 @@
     emoji: '🧁',
     colors: ['#ffe0f0', '#ff9ac6', '#d6508f'],
     bg: '#fff3e8',
-    cat: 'girls',
+    cat: 'girls', also: { cakes: 7 },
     rank: 11,
     start(g) {
       const puffs = new G.Puffs(320);

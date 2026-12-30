@@ -426,6 +426,8 @@ def collect(texts_by_game=None, marks=None):
             return  # page markup: written, never said
         if gid == "*" and len(DIAC.sub("", text).strip()) == 1:
             return  # a letter in a table of the program (the letters that are said belong to the letter games)
+        if gid == "myname" and not re.search("[ !]", text):
+            return  # its tables of letters and of the words that are only written
         cs = vclauses(text)
         for c in cs:
             clauses.setdefault(c, f.name)

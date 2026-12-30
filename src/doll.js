@@ -221,6 +221,7 @@
     // the head: position (units), yaw, roll
     step(dt, head, o = {}) {
       this.t += dt;
+      for (const k of this.locks) { const j = (k.m - 1) * 3; if (!Number.isFinite(k.p[j] + k.p[j + 1] + k.p[j + 2])) { this.ready = false; break; } } // laid anew
       if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt * 2.2); if (this.blend === 1) for (const k of this.locks) { k.pin = k.pin2; k.from = null; } }
       const bl = ease(this.blend), cy = Math.cos(head.yaw), sy = Math.sin(head.yaw), cr = Math.cos(head.roll || 0), sr = Math.sin(head.roll || 0);
       const place = (x, y, z) => { // head space → world units
@@ -541,7 +542,7 @@
     mood(name, sec = 0) { this.moodName = name; this.moodT = sec; if (!sec) this.baseMood = name; }
     setPose(name, sec = 0, speed = 7) { this.goal = typeof name === 'string' ? POSES[name] || POSES.rest : name; this.poseName = typeof name === 'string' ? name : 'custom'; this.poseT = sec; this.poseSpeed = speed; }
     look(px, py) { // a point on the screen, or null
-      if (px == null) { this.wantX = 0; this.wantY = 0; return; }
+      if (px == null || !this.placed) { this.wantX = 0; this.wantY = 0; return; }
       const dx = (px - this.x) / (this.s * 260), dy = (py - this.y) / (this.s * 260);
       this.wantX = clamp(dx, -1, 1); this.wantY = clamp(dy, -1, 1);
     }
@@ -556,7 +557,13 @@
     toUnits(px, py) { return [px / this.s, py / this.s]; }
     toLocal(px, py) { return [px / this.s - this.worldX, py / this.s - this.worldY]; }
 
+    // before the screen has its size there is no place to stand; and one number that is none would spoil the hair for good
+    get placed() { return this.s > 0 && Number.isFinite(this.x + this.y); }
+    heal() { for (const k of ['wantX', 'wantY', 'lookX', 'lookY', 'roll', 'turn', 'spinV', 'sway', 'swayV', 'flare', 'squash', 'squashV', 'hop', 'hopV']) if (!Number.isFinite(this[k])) { this[k] = 0; this.lastX = null; if (this.hair) this.hair.ready = false; } }
+
     update(dt) {
+      if (!this.placed) return;
+      this.heal();
       this.t += dt;
       dt = Math.min(dt, 0.05);
       // blinking
@@ -594,6 +601,7 @@
 
     // ---------- drawing ----------
     draw(ctx, o = {}) {
+      if (!this.placed) return;
       const c = ctx, full = o.legs !== false;
       const hx = this.worldX, hy = this.worldY;
       c.save();

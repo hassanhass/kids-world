@@ -65,28 +65,46 @@
       S.repaint();
     };
     const pt = (e) => { const r = fg.getBoundingClientRect(); return { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const end = (p, lost) => { S.ptr.delete(p.id); if (o.up) o.up(p, S, lost); };
+    // small children often only tap. o.alone(p, S) tells how the finger goes on by itself after a short tap:
+    // { to: [x, y], up } carries what it holds to a place, { path: (e) => [x, y] } follows a line, { r } rubs in small circles; s = seconds; 0 = the tap is over
+    const step = (p, e) => {
+      const a = p.auto, z = e * e * (3 - 2 * e), w = e * (a.s || 0.5) * 25;
+      const [x, y] = a.path ? a.path(z) : a.to ? [p.x0 + (a.to[0] - p.x0) * z, p.y0 + (a.to[1] - p.y0) * z - Math.sin(z * Math.PI) * (a.up || 0)] : [p.x0 + Math.sin(w) * a.r, p.y0 + (1 - Math.cos(w)) * a.r * 0.8];
+      p.e = e; p.vx += x - p.x; p.vy += y - p.y; p.x = x; p.y = y;
+      if (o.move) o.move(p, S);
+      if (e >= 1) end(p, false);
+    };
     g.on(fg, 'pointerdown', (e) => {
       e.preventDefault();
+      for (const q of [...S.ptr.values()]) if (q.auto && (q.id === e.pointerId || !(q.auto.r >= 0))) step(q, 1); // the next tap: what is still on its way arrives at once
       try { fg.setPointerCapture(e.pointerId); } catch (_) {}
-      const p = pt(e); p.px = p.x; p.py = p.y; p.vx = 0; p.vy = 0; p.t = 0; p.x0 = p.x; p.y0 = p.y;
+      // small children hold the tablet with a thumb on the glass: where things are carried (o.thumb), a finger that lies still lets go as soon as another one comes
+      if (o.thumb) for (const q of [...S.ptr.values()]) if (q.still > 1.4) { S.ptr.delete(q.id); if (o.up) o.up(q, S, false); }
+      const p = pt(e); p.px = p.x; p.py = p.y; p.vx = 0; p.vy = 0; p.t = 0; p.x0 = p.ax = p.x; p.y0 = p.ay = p.y; p.still = 0;
       S.ptr.set(p.id, p);
       if (o.down) o.down(p, S);
     });
     g.on(fg, 'pointermove', (e) => {
-      const p = S.ptr.get(e.pointerId); if (!p) return;
+      const p = S.ptr.get(e.pointerId); if (!p || p.auto) return;
       const q = pt(e); p.vx += q.x - p.x; p.vy += q.y - p.y; p.x = q.x; p.y = q.y;
+      if (Math.hypot(p.x - p.ax, p.y - p.ay) > 8) { p.ax = p.x; p.ay = p.y; p.still = 0; }
       if (o.move) o.move(p, S);
     });
-    const up = (e) => { const p = S.ptr.get(e.pointerId); if (!p) return; S.ptr.delete(p.id); if (o.up) o.up(p, S, e.type === 'pointercancel'); };
+    const up = (e) => {
+      const p = S.ptr.get(e.pointerId); if (!p || p.auto) return;
+      const lost = e.type === 'pointercancel', a = o.alone && !lost && p.t < 0.35 && Math.hypot(p.x - p.x0, p.y - p.y0) < 16 ? o.alone(p, S) : 0;
+      if (a) { p.auto = a; p.e = 0; } else end(p, lost);
+    };
     g.on(fg, 'pointerup', up); g.on(fg, 'pointercancel', up); g.on(fg, 'lostpointercapture', up);
-    g.onResize(S.size);
+    S.frame = (dt) => { S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); S.ctx.clearRect(0, 0, S.W, S.H); if (o.draw) o.draw(S.ctx, S, dt); };
+    S.now = () => { try { S.frame(0); } catch (_) {} }; // a new size empties the canvas: no empty picture after a turn, nor in a photo taken at that moment
+    g.onResize(() => { S.size(); S.now(); });
     S.run = () => g.loop((dt) => {
       S.t += dt;
-      S.ptr.forEach((p) => { p.t += dt; });
+      for (const p of [...S.ptr.values()]) { p.t += dt; p.still += dt; if (p.auto) step(p, Math.min(1, p.e + dt / (p.auto.s || 0.5))); }
       if (o.tick) o.tick(dt, S);
-      S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-      S.ctx.clearRect(0, 0, S.W, S.H);
-      if (o.draw) o.draw(S.ctx, S, dt);
+      S.frame(dt);
       S.ptr.forEach((p) => { p.vx = 0; p.vy = 0; });
     });
     return S;
@@ -191,6 +209,7 @@
   // o: src (canvas list, drawn in order), rect in css px, text, say, then
   function photo(g, S, o) {
     shutter();
+    if (S.now) S.now();
     const f = el('div', 'gl-flash'); g.root.append(f); g.timeout(() => f.remove(), 800);
     const r = o.rect, k = Math.min((S.W * 0.62) / r.w, (S.H * 0.56) / r.h, 1.15), pw = Math.round(r.w * k), ph = Math.round(r.h * k);
     const cv = el('canvas'); cv.width = pw * S.dpr; cv.height = ph * S.dpr; cv.style.width = pw + 'px'; cv.style.height = ph + 'px';

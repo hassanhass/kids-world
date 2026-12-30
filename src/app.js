@@ -5,19 +5,22 @@
   FX.init();
 
   // menu: category tabs, each showing its own grid of game tiles
-  const CATS = [ // label: the short name under the picture; the voice says the whole one
-    { id: 'trip', name: 'رحلة اليوم', label: 'رحلة اليوم', emoji: '🗺️', c: '#ff8a1f' }, // no games of its own: src/trip.js
-    { id: 'together', name: 'نلعب معاً', label: 'معاً', emoji: '🤝', c: '#16a34a' },
-    { id: 'stories', name: 'قصص', label: 'قصص', emoji: '📚', c: '#c2571a' },
-    { id: 'squishy', name: 'سكويشي', label: 'سكويشي', emoji: '🍡', c: '#12b5a5' },
-    { id: 'camera', name: 'الكاميرا', label: 'كاميرا', emoji: '📷', c: '#ff6a3d' },
-    { id: 'girls', name: 'ألعاب بنات', label: 'بنات', emoji: '👸', c: '#ef5fb4' },
-    { id: 'colors', name: 'ألوان وفن', label: 'ألوان', emoji: '🎨', c: '#ff4f8b' },
-    { id: 'numbers', name: 'أرقام', label: 'أرقام', emoji: '🧮', c: '#f5a300' },
-    { id: 'words', name: 'حروف وكلمات', label: 'حروف', emoji: '📖', c: '#6f57ff' },
-    { id: 'nature', name: 'حيوانات وطبيعة', label: 'حيوانات', emoji: '🐾', c: '#2fae45' },
-    { id: 'logic', name: 'ذكاء وألغاز', label: 'ألغاز', emoji: '🧩', c: '#2f86ff' },
-    { id: 'music', name: 'موسيقى وحركة', label: 'موسيقى', emoji: '🎵', c: '#a63fff' },
+  const CATS = [ // label, en: the short name under the picture; the voice says the whole one
+    { id: 'trip', name: 'رحلة اليوم', label: 'رحلة اليوم', en: 'Trip', emoji: '🗺️', c: '#ff8a1f' }, // no games of its own: src/trip.js
+    { id: 'learn', name: 'نتعلّم ونلعب', label: 'تعلّم', en: 'Learn', emoji: '🎓', c: '#3f7ff0' },
+    { id: 'clean', name: 'ألعاب التنظيف', label: 'تنظيف', en: 'Clean', emoji: '🧼', c: '#14a3cf' },
+    { id: 'cakes', name: 'صنع الكيك', label: 'كيك', en: 'Cakes', emoji: '🍰', c: '#e8557f' },
+    { id: 'together', name: 'نلعب معاً', label: 'معاً', en: 'Together', emoji: '🤝', c: '#16a34a' },
+    { id: 'stories', name: 'قصص', label: 'قصص', en: 'Stories', emoji: '📚', c: '#c2571a' },
+    { id: 'squishy', name: 'سكويشي', label: 'سكويشي', en: 'Squishy', emoji: '🍡', c: '#12b5a5' },
+    { id: 'camera', name: 'الكاميرا', label: 'كاميرا', en: 'Camera', emoji: '📷', c: '#ff6a3d' },
+    { id: 'girls', name: 'ألعاب بنات', label: 'بنات', en: 'Girls', emoji: '👸', c: '#ef5fb4' },
+    { id: 'colors', name: 'ألوان وفن', label: 'ألوان', en: 'Art', emoji: '🎨', c: '#ff4f8b' },
+    { id: 'numbers', name: 'أرقام', label: 'أرقام', en: 'Numbers', emoji: '🧮', c: '#f5a300' },
+    { id: 'words', name: 'حروف وكلمات', label: 'حروف', en: 'Letters', emoji: '📖', c: '#6f57ff' },
+    { id: 'nature', name: 'حيوانات وطبيعة', label: 'حيوانات', en: 'Animals', emoji: '🐾', c: '#2fae45' },
+    { id: 'logic', name: 'ذكاء وألغاز', label: 'ألغاز', en: 'Puzzles', emoji: '🧩', c: '#2f86ff' },
+    { id: 'music', name: 'موسيقى وحركة', label: 'موسيقى', en: 'Music', emoji: '🎵', c: '#a63fff' },
   ];
   App.CATS = CATS;
   const grid = $('#grid');
@@ -33,7 +36,7 @@
   // names in the current language
   const gameName = (g) => (App.lang === 'en' ? App.EN.name(g) : g.name);
   const catName = (c) => (App.lang === 'en' ? App.EN.show('*', c.name) : c.name);
-  const catLabel = (c) => (App.lang === 'en' ? catName(c) : c.label);
+  const catLabel = (c) => (App.lang === 'en' ? c.en : c.label);
   App.gameName = (g) => (App.lang === 'en' ? App.EN.name(g) : App.Who.fix(g.name));
 
   // sections that the parents have switched off (src/parents.js)

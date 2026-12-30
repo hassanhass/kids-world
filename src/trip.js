@@ -8,8 +8,8 @@
   const today = Learn.today;
 
   // ---------- which three games? ----------
-  const LEARN = { balloons: 'color', colorsort: 'color', shapes: 'shape', count: 'count', pick: 'count', fishing: 'num', letterfind: 'letter', firstletter: 'first', words: 'pic', animals: 'pic', ispy: 'pic', vehicles: 'pic', body: 'body', feelings: 'feel', opposites: 'opp', feed: 'food', homes: 'home', fruitveg: 'kind', weather: 'weather', lettermatch: '', memory: '', shadows: '', moreless: '', train: '', dice: '', patterns: '', sizes: '', oddone: '', maze: '', cups: '', peekaboo: '', jigsaw: '', connect: '', simon: '' };
-  const MAKE = 'draw coloring mirror cake mixing maker slime dough garden bath aquarium xylo fireworks salon dressup nails necklace unicorn baby tea icecream cupcake designer teddy mermaid ice vet dollhouse'.split(' ');
+  const LEARN = { balloons: 'color', colorsort: 'color', shapes: 'shape', count: 'count', pick: 'count', fishing: 'num', letterfind: 'letter', firstletter: 'first', words: 'pic', animals: 'pic', ispy: 'pic', vehicles: 'pic', body: 'body', feelings: 'feel', opposites: 'opp', feed: 'food', homes: 'home', fruitveg: 'kind', weather: 'weather', lettermatch: '', memory: '', shadows: '', moreless: '', train: '', dice: '', patterns: '', sizes: '', oddone: '', maze: '', cups: '', peekaboo: '', jigsaw: '', connect: '', simon: '', myname: '', market: '', floats: '', dino: '', build: '', traffic: '', planets: 'planet' };
+  const MAKE = 'draw coloring mirror cake mixing maker slime dough garden bath aquarium xylo fireworks salon dressup nails necklace unicorn baby tea icecream cupcake designer teddy mermaid ice vet dollhouse carwash dishes laundry tidy trunk teeth bigcake tower cakeshop share donut'.split(' ');
   const MOVE = 'ball lift wings missions bears hood hare lion ball lift wings missions drums stars popit bubblewrap ballet cinderella'.split(' '); // the games for two and the stories stand here twice: they come more often
   const T = Object.assign({ day: 0, stops: [], done: [], n: 0, old: [] }, store.get('trip', {}));
   const keep = () => store.set('trip', T);
@@ -183,6 +183,7 @@
       D.draw(c); puffs.draw(c);
     });
     M.walk = (n, then) => {
+      if (M.x == null) [M.x, M.y] = spot(M.at); // a tap before the first picture
       const p = [[M.x, M.y]], a = M.at; for (let i = a; i !== n; i += Math.sign(n - a)) if (i !== a) p.push([S.F[i][0], S.F[i][1] + S.B * 0.05]); p.push(spot(n));
       const len = p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
       M.at = n; M.way = { p, i: 0, d: 0, t: 0, foot: -1, v: Math.max(S.B * 1.5, len / 1.5), then };

@@ -46,7 +46,7 @@
   App.register({
     id: 'missions', name: 'مهمات الأبطال', emoji: '🦊', colors: ['#ffe2b8', '#ff9d4d', '#d9601a'], bg: '#ffe9c9', cat: 'together', rank: 4,
     start(g) {
-      const tip = el('button', 'q-bubble', '<span class="t"></span><span class="spk">🔊</span>'), words = tip.firstChild;
+      const tip = el('button', 'q-bubble', '<span class="t"></span><span class="spk">🔊</span>'), words = tip.firstChild; tip.style.visibility = 'hidden'; // until the first mission is there
       const go = el('button', 'ms-go off', '<i></i><span></span>'), other = el('button', 'ms-new', '🔄'); other.setAttribute('aria-label', 'مهمة أخرى');
       g.root.append(tip, go, other);
       let list = [], at = 0, M = null, t = 0, state = 'wait', beat = 0, stop = null, grow = 0;
@@ -112,7 +112,7 @@
       }
       const say = () => { if (M) g.say(M.t); };
       function begin() {
-        M = list[at]; t = 0; beat = 0; grow = 0; state = 'do'; words.textContent = M.t; go.lastChild.textContent = M.b; go.className = 'ms-go off'; go.style.setProperty('--p', 0); other.hidden = false;
+        M = list[at]; t = 0; beat = 0; grow = 0; state = 'do'; words.textContent = M.t; tip.style.visibility = ''; go.lastChild.textContent = M.b; go.className = 'ms-go off'; go.style.setProperty('--p', 0); other.hidden = false;
         App.anim(tip, 'pulse', 500); Sound.whoosh(); g.progress(at, list.length); say();
         if (M.sfx) g.timeout(() => { if (state === 'do') SFX.play(M.sfx, { vol: 0.7 }); }, 2300);
         if (stop) stop(); stop = null; if (M.music) g.timeout(() => { if (M.music && state === 'do') stop = G.music(g, 'sugar', 0.3, 0.16); }, 1500);

@@ -23,7 +23,7 @@ FONTS = (
 
 css = (SRC / "style.css").read_text(encoding="utf-8")
 body = (SRC / "body.html").read_text(encoding="utf-8")
-BEFORE = ["core", "en", "abc", "keep", "learn", "who", "mic", "squish", "motion", "doll", "dollwear", "girls", "story"]  # what the games use
+BEFORE = ["core", "en", "abc", "keep", "learn", "who", "mic", "squish", "motion", "doll", "dollwear", "girls", "kit", "story"]  # what the games use
 AFTER = ["album", "trip", "parents", "app"]  # what uses the games
 js_parts = [SRC / f"{n}.js" for n in BEFORE] + sorted((SRC / "games").glob("*.js")) + [SRC / f"{n}.js" for n in AFTER]
 js = "\n".join(p.read_text(encoding="utf-8") for p in js_parts if p.exists())
@@ -37,7 +37,7 @@ index = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>{NAME}</title>
-<meta name="description" content="ألعاب تعليمية ممتعة للأطفال الصغار بالعربية والإنجليزية: الألوان، الأرقام، الحروف، الحيوانات، الألغاز، الموسيقى، ألعاب بنات، وألعاب بالكاميرا.">
+<meta name="description" content="ألعاب تعليمية ممتعة للأطفال الصغار بالعربية والإنجليزية: الألوان، الأرقام، الحروف، الحيوانات، التنظيف، صنع الكيك، الألغاز، الموسيقى، ألعاب بنات، وألعاب بالكاميرا.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
